@@ -92,6 +92,23 @@
                 </a>
             </li>
 
+            <!-- GROUP: PRODUKSI & KOMODITAS PERTANIAN -->
+            <li class="nav-section-header">Produksi &amp; Komoditas Pertanian</li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/ltt-reports*') ? 'active' : '' }}" href="{{ route('dashboard.ltt.index') }}">
+                    <i class="material-icons">grass</i>
+                    <span>Luas Tambah Tanam (LTT)</span>
+                    <span class="sidebar-badge-pill badge-soft-success">LTT</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/opt-reports*') ? 'active' : '' }}" href="{{ route('dashboard.opt.index') }}">
+                    <i class="material-icons">health_and_safety</i>
+                    <span>Pengendalian OPT &amp; EWS</span>
+                    <span class="sidebar-badge-pill badge-soft-warning">EWS</span>
+                </a>
+            </li>
+
             <!-- GROUP 3: MONITORING & EVALUASI -->
             <li class="nav-section-header">Monitoring &amp; Audit</li>
             <li class="nav-item">
@@ -150,6 +167,23 @@
                 <a class="nav-link {{ request()->segment(2) == 'data-support' ? 'active' : '' }}" href="{{ route('dashboard.data-support') }}">
                     <i class="material-icons">volunteer_activism</i>
                     <span>Data Bantuan</span>
+                </a>
+            </li>
+
+            <!-- GROUP: PRODUKSI & KOMODITAS PERTANIAN -->
+            <li class="nav-section-header">Produksi &amp; Komoditas Pertanian</li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/ltt-reports*') ? 'active' : '' }}" href="{{ route('dashboard.ltt.index') }}">
+                    <i class="material-icons">grass</i>
+                    <span>Luas Tambah Tanam (LTT)</span>
+                    <span class="sidebar-badge-pill badge-soft-success">LTT</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/opt-reports*') ? 'active' : '' }}" href="{{ route('dashboard.opt.index') }}">
+                    <i class="material-icons">health_and_safety</i>
+                    <span>Pengendalian OPT &amp; EWS</span>
+                    <span class="sidebar-badge-pill badge-soft-warning">EWS</span>
                 </a>
             </li>
 

@@ -12,7 +12,8 @@ class Kernel extends ConsoleKernel
      */
     protected function schedule(Schedule $schedule): void
     {
-        // $schedule->command('inspire')->hourly();
+        // Analisis Rutin Mingguan Risiko Serangan OPT vs LTT (Setiap Senin Jam 06:00)
+        $schedule->command('sinorma:analyze-opt')->weeklyOn(1, '06:00')->runInBackground();
     }
 
     /**

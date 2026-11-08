@@ -7,6 +7,8 @@ use App\Http\Controllers\FarmerController;
 use App\Http\Controllers\FarmerGroupController;
 use App\Http\Controllers\FuncController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\LttReportController;
+use App\Http\Controllers\OptReportController;
 use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Response;
@@ -54,6 +56,15 @@ Route::middleware('check.token')->group(function () {
         Route::post('data-support/update-location/{id}', [DataHelpController::class, 'updateLocation'])
             ->name('dashboard.data-support.update-location');
         // Route Laporan Alsintan
+        // Modul Produksi & Komoditas Pertanian: LTT
+        Route::get('ltt-reports', [LttReportController::class, 'index'])->name('dashboard.ltt.index');
+        Route::get('ltt-reports/data', [LttReportController::class, 'getData'])->name('dashboard.ltt.data');
+
+        // Modul Produksi & Komoditas Pertanian: Pengendalian OPT & EWS
+        Route::get('opt-reports', [OptReportController::class, 'index'])->name('dashboard.opt.index');
+        Route::get('opt-reports/data', [OptReportController::class, 'getData'])->name('dashboard.opt.data');
+        Route::post('opt-reports/trigger-ai', [OptReportController::class, 'triggerAi'])->name('dashboard.opt.trigger-ai');
+
         Route::get('laporan-alsintan', [AlsintanReportController::class, 'index'])->name('dashboard.alsintan.index');
         Route::get('laporan-alsintan/export', [AlsintanReportController::class, 'export'])->name('dashboard.alsintan.export');
 
