@@ -75,6 +75,9 @@
             </h4>
         </div>
         <div class="col-12 col-md-5 text-md-right mt-2 mt-md-0">
+            <button class="btn btn-outline-info btn-sm shadow-sm mr-2" id="btn-sync-weather" data-toggle="tooltip" title="Tarik ramalan cuaca 14 hari terkini dari Open-Meteo">
+                <i class="fas fa-cloud-sun-rain mr-1"></i> Tarik Cuaca 14 Hari
+            </button>
             <button class="btn btn-outline-secondary btn-sm shadow-sm mr-2" id="btn-reset-filter">
                 <i class="fas fa-undo mr-1"></i> Reset Filter
             </button>
@@ -255,12 +258,19 @@
         <!-- Peta EWS Spasial Leaflet -->
         <div class="col-12 col-lg-8 mb-3 mb-lg-0">
             <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
-                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
-                    <h6 class="m-0 font-weight-bold text-dark d-flex align-items-center">
-                        <i class="material-icons text-danger mr-2">warning</i>
-                        Peta Early Warning System (EWS) Zonasi Kerawanan OPT
+                <div class="card-header bg-white border-bottom py-2 d-flex justify-content-between align-items-center flex-wrap">
+                    <h6 class="m-0 font-weight-bold text-dark d-flex align-items-center my-1">
+                        <i class="material-icons text-danger mr-2" id="map-header-icon">warning</i>
+                        <span id="map-header-title">Peta Early Warning System (EWS) Zonasi Kerawanan OPT</span>
                     </h6>
-                    <small class="text-muted">Zonasi: Hijau (Aman) | Kuning (Waspada) | Merah (Bahaya)</small>
+                    <div class="btn-group btn-group-sm my-1 shadow-sm" role="group">
+                        <button type="button" class="btn btn-primary active btn-map-mode px-3" data-mode="opt">
+                            <i class="fas fa-shield-alt mr-1"></i> Risiko OPT
+                        </button>
+                        <button type="button" class="btn btn-outline-primary btn-map-mode px-3" data-mode="weather">
+                            <i class="fas fa-cloud-sun-rain mr-1"></i> Agroklimat 14 Hari
+                        </button>
+                    </div>
                 </div>
                 <div class="card-body p-2 position-relative">
                     <div id="opt-map"></div>
@@ -353,6 +363,8 @@ $(document).ready(function() {
     let chartMonthlyOpt = null;
     let chartMethods = null;
     let currentMapData = {};
+    let currentWeatherData = {};
+    let currentMapMode = 'opt'; // 'opt' or 'weather'
     let currentPage = 1;
 
     // Helper warna zonasi risiko EWS
@@ -360,6 +372,58 @@ $(document).ready(function() {
         if (status === 'danger') return '#ef4444'; // Merah
         if (status === 'warning') return '#f59e0b'; // Kuning
         return '#10b981'; // Hijau (Aman)
+    }
+
+    // Helper warna ramalan cuaca (Biru)
+    function getWeatherColor(info) {
+        if (!info) return '#e2e8f0';
+        if (info.is_kondusif) return '#0284c7'; // Sangat Rawan Jamur/Hama (Biru Tua)
+        if (info.total_hujan > 30) return '#38bdf8'; // Hujan Sedang (Biru Muda)
+        if (info.total_hujan > 5) return '#bae6fd';  // Hujan Ringan
+        return '#f1f5f9'; // Kering/Normal
+    }
+
+    function updateMapStyles() {
+        if (!geojsonLayer) return;
+        geojsonLayer.eachLayer(function(layer) {
+            let f = layer.feature;
+            let kec = (f.properties.NAME_3 || f.properties.KECAMATAN || f.properties.WADMKC || f.properties.name || '').toLowerCase().trim();
+            let displayName = f.properties.NAME_3 || f.properties.KECAMATAN || f.properties.WADMKC || kec;
+
+            if (currentMapMode === 'opt') {
+                let info = currentMapData[kec] || { status: 'safe', ltsj: 0, ltsp: 0, kendal: 0, ratio: 100 };
+                layer.setStyle({ fillColor: getEwsColor(info.status) });
+
+                let badgeClass = info.status === 'danger' ? 'danger' : (info.status === 'warning' ? 'warning' : 'success');
+                let statusLabel = info.status === 'danger' ? 'BAHAYA' : (info.status === 'warning' ? 'WASPADA' : 'AMAN');
+                layer.setPopupContent('<strong>Kecamatan: ' + displayName + '</strong><br>' +
+                                      '<span class="badge badge-' + badgeClass + ' mb-2">Status: ' + statusLabel + '</span><br>' +
+                                      'Luas Terserang (LTSJ): <strong>' + info.ltsj.toLocaleString('id-ID') + ' Ha</strong><br>' +
+                                      'Kerusakan Puso: <strong>' + info.ltsp.toLocaleString('id-ID') + ' Ha</strong><br>' +
+                                      'Luas Terkendali: <strong>' + info.kendal.toLocaleString('id-ID') + ' Ha</strong> (' + info.ratio + '%)');
+            } else {
+                let winfo = currentWeatherData[kec] || { total_hujan: 0, avg_rh: 0, is_kondusif: false, kondusif_days: 0 };
+                layer.setStyle({ fillColor: getWeatherColor(winfo) });
+
+                let alertBadge = winfo.is_kondusif 
+                    ? '<span class="badge badge-primary mb-2"><i class="fas fa-exclamation-triangle mr-1"></i>SANGAT RAWAN SPORA HAMA</span>' 
+                    : '<span class="badge badge-light border mb-2">Cuaca Normal</span>';
+
+                layer.setPopupContent('<strong>Kecamatan: ' + displayName + '</strong><br>' + alertBadge + '<br>' +
+                                      'Proyeksi Hujan 14 Hari: <strong>' + winfo.total_hujan + ' mm</strong><br>' +
+                                      'Kelembapan Rata-rata: <strong>' + winfo.avg_rh + '%</strong><br>' +
+                                      'Hari Rawan Ekstrem (RH>85%): <strong>' + winfo.kondusif_days + ' Hari</strong>');
+            }
+        });
+    }
+
+    function loadWeatherData() {
+        $.getJSON('{{ route("dashboard.opt.weather") }}', function(res) {
+            currentWeatherData = res.weather_map || {};
+            if (currentMapMode === 'weather') {
+                updateMapStyles();
+            }
+        });
     }
 
     // Inisialisasi Peta Leaflet EWS
@@ -740,9 +804,68 @@ $(document).ready(function() {
         loadOptData(targetPage);
     });
 
+    // Toggle Mode Peta (Risiko OPT vs Agroklimat Cuaca)
+    $('.btn-map-mode').on('click', function() {
+        $('.btn-map-mode').removeClass('btn-primary active').addClass('btn-outline-primary');
+        $(this).removeClass('btn-outline-primary').addClass('btn-primary active');
+        currentMapMode = $(this).data('mode');
+
+        if (currentMapMode === 'weather') {
+            $('#map-header-icon').removeClass('text-danger').addClass('text-info').text('cloud');
+            $('#map-header-title').text('Peta Proyeksi Agroklimat 14 Hari (Open-Meteo) & Kerawanan Hama');
+            $('.leaflet-opt-legend').html('<strong>Proyeksi Cuaca 14 Hari</strong><br>' +
+                '<i style="background:#0284c7"></i> <strong>Sangat Rawan (RH>85% & Hujan)</strong><br>' +
+                '<i style="background:#38bdf8"></i> <strong>Hujan Sedang (>30mm)</strong><br>' +
+                '<i style="background:#bae6fd"></i> <strong>Hujan Ringan (>5mm)</strong><br>' +
+                '<i style="background:#f1f5f9"></i> <strong>Kering / Normal</strong>');
+        } else {
+            $('#map-header-icon').removeClass('text-info').addClass('text-danger').text('warning');
+            $('#map-header-title').text('Peta Early Warning System (EWS) Zonasi Kerawanan OPT');
+            $('.leaflet-opt-legend').html('<strong>Zonasi Risiko EWS OPT</strong><br>' +
+                '<i style="background:#ef4444"></i> <strong>Bahaya (Outbreak/Puso)</strong><br>' +
+                '<i style="background:#f59e0b"></i> <strong>Waspada (Populasi Naik)</strong><br>' +
+                '<i style="background:#10b981"></i> <strong>Aman (Terkendali)</strong>');
+        }
+
+        updateMapStyles();
+    });
+
+    // Tombol Tarik Cuaca 14 Hari (Open-Meteo Manual Trigger)
+    $('#btn-sync-weather').on('click', function() {
+        let btn = $(this);
+        let orig = btn.html();
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Menarik Cuaca...');
+
+        $.ajax({
+            url: '{{ route("dashboard.opt.sync-weather") }}',
+            type: 'POST',
+            data: { _token: '{{ csrf_token() }}' },
+            success: function(res) {
+                btn.prop('disabled', false).html(orig);
+                if (res.success) {
+                    loadWeatherData();
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Data Cuaca Terupdate!',
+                            text: res.message,
+                            timer: 3000,
+                            showConfirmButton: false
+                        });
+                    }
+                }
+            },
+            error: function(xhr) {
+                btn.prop('disabled', false).html(orig);
+                alert('Gagal menyinkronkan data cuaca Open-Meteo: ' + (xhr.responseJSON ? xhr.responseJSON.message : xhr.statusText));
+            }
+        });
+    });
+
     // Inisialisasi Pertama Kali
     initMap();
     loadOptData(1);
+    loadWeatherData();
 });
 </script>
 @endpush

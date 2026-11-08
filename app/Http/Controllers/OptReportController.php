@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AgroklimatForecast;
 use App\Models\AiPestAnalysis;
 use App\Models\District;
 use App\Models\OptReport;
+use App\Services\OpenMeteoService;
 use App\Services\PestAiService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -216,5 +218,58 @@ class OptReportController extends Controller
                 'message' => 'Gagal menjalankan analisis AI: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Endpoint Sinkronisasi Ramalan Cuaca Agroklimat 14 Hari (Open-Meteo)
+     */
+    public function syncWeather(OpenMeteoService $weatherService)
+    {
+        try {
+            $res = $weatherService->syncDistrictForecasts(14);
+            return response()->json($res);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal menarik data cuaca: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Endpoint Data Ramalan Cuaca Agroklimat 14 Hari untuk Peta & Grafik
+     */
+    public function getWeatherForecast(Request $request)
+    {
+        $district = $request->get('district');
+        $query = AgroklimatForecast::where('subdistrict_id', 0)
+            ->whereBetween('tanggal_ramalan', [now()->format('Y-m-d'), now()->addDays(14)->format('Y-m-d')])
+            ->orderBy('tanggal_ramalan', 'asc');
+
+        if ($district) {
+            $query->where('kecamatan', $district);
+        }
+
+        $records = $query->get();
+
+        // Agregasi per kecamatan untuk Layer Cuaca di Peta Leaflet
+        $weatherMap = [];
+        foreach ($records->groupBy('kecamatan') as $kecName => $days) {
+            $totalHujan = (float)$days->sum('curah_hujan_mm');
+            $avgRh = round((float)$days->avg('kelembapan_rata_persen'), 1);
+            $kondusifDays = $days->where('indikator_cuaca_opt', 'kondusif_hama')->count();
+
+            $weatherMap[strtolower(trim($kecName))] = [
+                'total_hujan' => round($totalHujan, 1),
+                'avg_rh' => $avgRh,
+                'is_kondusif' => $kondusifDays > 0,
+                'kondusif_days' => $kondusifDays,
+            ];
+        }
+
+        return response()->json([
+            'weather_map' => $weatherMap,
+            'forecasts' => $records,
+        ]);
     }
 }

@@ -63,6 +63,8 @@ Route::middleware('check.token')->group(function () {
         // Modul Produksi & Komoditas Pertanian: Pengendalian OPT & EWS
         Route::get('opt-reports', [OptReportController::class, 'index'])->name('dashboard.opt.index');
         Route::get('opt-reports/data', [OptReportController::class, 'getData'])->name('dashboard.opt.data');
+        Route::get('opt-reports/weather', [OptReportController::class, 'getWeatherForecast'])->name('dashboard.opt.weather');
+        Route::post('opt-reports/sync-weather', [OptReportController::class, 'syncWeather'])->name('dashboard.opt.sync-weather');
         Route::post('opt-reports/trigger-ai', [OptReportController::class, 'triggerAi'])->name('dashboard.opt.trigger-ai');
 
         Route::get('laporan-alsintan', [AlsintanReportController::class, 'index'])->name('dashboard.alsintan.index');

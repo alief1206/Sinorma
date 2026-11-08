@@ -146,6 +146,9 @@ class PestAiService
 
         $dominantOpt = $topOpt->first() ? $topOpt->first()->opt : 'Tidak Terdata';
 
+        // Tarik Ringkasan Proyeksi Agroklimat 14 Hari Kedepan dari Open-Meteo
+        $agroklimatSummary = app(OpenMeteoService::class)->get14DaySummaryForAi();
+
         // Hitung status kerawanan per kecamatan untuk pewarnaan peta Leaflet
         $districtRisks = [];
         $allKecData = OptReport::where('tahun', $tahun)
@@ -197,6 +200,7 @@ class PestAiService
             'top_opt' => $topOpt->toArray(),
             'top_kecamatan' => $topKecamatan->toArray(),
             'district_risks' => $districtRisks,
+            'agroklimat_summary' => $agroklimatSummary,
         ];
     }
 
@@ -206,7 +210,7 @@ class PestAiService
     protected function callGemini(array $stats): ?array
     {
         $prompt = "Anda adalah Pakar Epidemiologi Penyakit Tanaman & Agroklimat Dinas Pertanian Kabupaten Banyuwangi.
-Analisis data rekapitulasi Luas Tambah Tanam (LTT) dan Organisme Pengganggu Tumbuhan (OPT) berikut:
+Analisis data rekapitulasi Luas Tambah Tanam (LTT), Organisme Pengganggu Tumbuhan (OPT), dan Proyeksi Ramalan Agroklimat 14 Hari berikut:
 - Periode: Tahun {$stats['tahun']}" . ($stats['bulan'] ? " Bulan {$stats['bulan']}" : "") . "
 - Total Luas Tambah Tanam (LTT): " . number_format($stats['total_ltt'], 2) . " Ha
 - Total Luas Serangan Hama (LTSJ): " . number_format($stats['total_ltsj'], 2) . " Ha
@@ -215,11 +219,13 @@ Analisis data rekapitulasi Luas Tambah Tanam (LTT) dan Organisme Pengganggu Tumb
 - Tindakan Pengendalian: Kimia {$stats['total_kimia']} Ha, Hayati (APH) {$stats['total_hayati']} Ha, Eradikasi {$stats['total_eradikasi']} Ha, Total Terkendali: {$stats['total_dikendalikan']} Ha (Rasio Pengendalian: {$stats['rasio_pengendalian']}%)
 - Hama Dominan: " . json_encode($stats['top_opt']) . "
 - Hotspot Kecamatan Tertinggi: " . json_encode($stats['top_kecamatan']) . "
+- PROYEKSI AGROKLIMAT CUACA 14 HARI (OPEN-METEO):
+{$stats['agroklimat_summary']}
 
 Instruksi Tugas:
 1. Tentukan status risiko keseluruhan: 'safe' (Aman), 'warning' (Waspada), atau 'danger' (Bahaya).
-2. Buat ringkasan eksekutif (2-3 kalimat lugas) tentang situasi serangan, faktor pemicu (pola tanam/kelembapan iklim), dan ancaman migrasi hama antar-komoditas pangan & hortikultura di Banyuwangi.
-3. Buat 4 poin rekomendasi teknis mitigasi lapangan yang spesifik dan praktis untuk Petugas PPL & Kelompok Tani.
+2. Buat ringkasan eksekutif (2-3 kalimat lugas) yang memadukan situasi serangan historis dengan proyeksi cuaca 14 hari ke depan (khususnya jika ada kelembapan >85% atau curah hujan ekstrem pemicu ledakan jamur/bakteri) serta ancaman migrasi hama antar-komoditas.
+3. Buat 4 poin rekomendasi teknis mitigasi lapangan yang spesifik dan preventif (Lead-Time 7-10 hari) untuk Petugas PPL & Kelompok Tani sebelum spora/hama berkembang biak.
 
 KEMBALIKAN HANYA FORMAT JSON VALID TANPA MARKDOWN BACKTICKS DENGAN SKEMA:
 {
@@ -285,9 +291,14 @@ KEMBALIKAN HANYA FORMAT JSON VALID TANPA MARKDOWN BACKTICKS DENGAN SKEMA:
             $summary = "Kondisi Terkendali & Aman: Populasi hama berada di bawah ambang ekonomi dengan total serangan {$ltsj} Ha dan tingkat pengendalian efektif mencapai {$ratio}%. Penggunaan agens hayati (APH) dan pengamatan rutin berjalan optimal.";
         }
 
+        // Integrasikan Peringatan Dini Agroklimat 14 Hari
+        if (!empty($stats['agroklimat_summary']) && str_contains($stats['agroklimat_summary'], 'rawan kelembapan tinggi')) {
+            $summary .= " Peringatan Agroklimat 14 Hari: Terdeteksi proyeksi hari berkelembapan tinggi (>85%) dan hujan di beberapa kecamatan sentra yang kondusif bagi spora jamur/bakteri.";
+        }
+
         $recommendations = [
             "Perkuat pengamatan lapangan (monitoring dini) menggunakan lampu perangkap (light trap) secara serentak di titik rawan {$dominant}.",
-            "Tingkatkan aplikasi Agens Pengendali Hayati (APH) seperti Beauveria bassiana dan Trichoderma sp. untuk menjaga musuh alami lahan pangan dan hortikultura.",
+            "Tingkatkan aplikasi Agens Pengendali Hayati (APH) seperti Paenibacillus polymyxa / Trichoderma sp. SEBELUM hujan lebat turun (Lead-Time 5-7 hari).",
             "Lakukan gerakan sanitasi lingkungan pasca-panen dan pembersihan pematang untuk memutus siklus inang perantara hama polifag.",
             "Sosialisasikan jadwal tanam serempak dalam satu hamparan irigasi untuk menghindari ketersediaan pakan hama yang berkesinambungan."
         ];
