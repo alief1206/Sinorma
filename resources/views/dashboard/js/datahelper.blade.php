@@ -1,0 +1,1399 @@
+@push('styles')
+    <!-- Aset CSS Plugin Fullscreen (Updated to jsDelivr) -->
+    <link href="https://cdn.jsdelivr.net/npm/leaflet-fullscreen/dist/leaflet.fullscreen.css" rel="stylesheet" />
+    
+    <!-- Asset Select2 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    
+    <style>
+        .select2-container--default .select2-selection--multiple {
+            border: 1px solid #e1e5eb !important;
+            border-radius: .25rem !important;
+            min-height: 38px !important;
+            max-height: 38px !important;
+            overflow-y: auto !important;
+            padding: 2px 6px !important;
+            display: flex !important;
+            align-items: center !important;
+            flex-wrap: nowrap !important;
+        }
+        .select2-container .select2-search--inline {
+            margin-top: 0 !important;
+        }
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            margin-top: 0 !important;
+            padding: 1px 6px !important;
+            font-size: 11px !important;
+        }
+    </style>
+@endpush
+
+@push('script')
+    <!-- Aset JS Plugin Fullscreen (Updated to jsDelivr) -->
+    <script src="https://cdn.jsdelivr.net/npm/leaflet-fullscreen/dist/Leaflet.fullscreen.min.js"></script>
+
+    <!-- Aset Select2 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+        let markersLayer;
+        let globalMap;
+
+        // ==========================================
+        // 1. CLASS MANAGER DATA HELPER & CRUD
+        // ==========================================
+        class DataHelperManager {
+            constructor() {
+                this.init();
+            }
+
+            init() {
+                this.load_datahelper();
+                this.bindEvents();
+            }
+
+            bindEvents() {
+                // RESET MODAL TAMBAH DATA
+                $(document).on('click', '.btn-tambah', () => {
+                    $('#modalCRUD .nama').html('');
+                    $('#modalCRUD form')[0].reset();
+                    
+                    // Reset koordinat hint & feedback
+                    if ($('#inputKoordinat').length) {
+                        $('#inputKoordinat').val('');
+                    }
+                    hideCoordinateFeedback();
+                    $('#koordinat-hint').html(
+                        '<i class="fas fa-info-circle"></i> Opsional. Pakai koma sebagai pemisah. ' +
+                        'Ketik spasi saja juga otomatis jadi koma. ' +
+                        'Jika dikosongkan, peta otomatis pakai titik desa.'
+                    ).removeClass('text-success text-warning text-danger').addClass('text-muted');
+                    
+                    // Reset petani
+                    if (window.farmerChoicesSelect) {
+                        window.farmerChoicesSelect.removeActiveItems();
+                        window.farmerChoicesSelect.clearChoices();
+                        window.farmerChoicesSelect.setChoices([{
+                            value: '',
+                            label: '⏳ Pilih kecamatan dulu',
+                            disabled: true
+                        }], 'value', 'label', false);
+                    }
+                    
+                    // Hapus lock indicator
+                    $('#lock-district-indicator, #lock-subdistrict-indicator').hide();
+                    
+                    // Reset info kelompok tani
+                    $('#info-kelompok-tani-wrapper').hide();
+                    
+                    // Reset search input
+                    $('#inputFarmerSearch').val('');
+                    $('#inputFarmerSearchInfo').html(
+                        '<i class="fas fa-lock"></i> Pilih <strong>Kecamatan</strong> terlebih dahulu.'
+                    );
+                    
+                    // Reset dropdowns
+                    if (window.inputDistrictChoices) {
+                        window.inputDistrictChoices.removeActiveItems();
+                    }
+                    if (window.inputSubdistrictChoices) {
+                        window.inputSubdistrictChoices.removeActiveItems();
+                    }
+                    $('#inputDistrict').val(null).trigger('change');
+
+                    $('#modalCRUD .btn-tambah-data').removeClass('d-none');
+                    $('#modalCRUD .btn-ubah-data').addClass('d-none');
+
+                    if ($('#inputProgram option').length <= 1) {
+                        loadModalPrograms();
+                    }
+                });
+
+                // AUTO EXTRACT EXIF GPS FOTO KEGIATAN
+                $(document).on('change', '#inputKegiatan', function(e) {
+                    const file = e.target.files[0];
+                    if (!file) return;
+
+                    $('#inputKoordinat').val('Sedang mengekstrak koordinat GPS...').addClass('text-muted');
+
+                    EXIF.getData(file, function() {
+                        const lat = EXIF.getTag(this, "GPSLatitude");
+                        const latRef = EXIF.getTag(this, "GPSLatitudeRef");
+                        const lon = EXIF.getTag(this, "GPSLongitude");
+                        const lonRef = EXIF.getTag(this, "GPSLongitudeRef");
+
+                        if (lat && lon) {
+                            const convertToDecimal = (gpsData, ref) => {
+                                let d = gpsData[0].numerator / gpsData[0].denominator;
+                                let m = gpsData[1].numerator / gpsData[1].denominator;
+                                let s = gpsData[2].numerator / gpsData[2].denominator;
+                                let dd = d + (m / 60) + (s / 3600);
+                                if (ref === "S" || ref === "W") dd = dd * -1;
+                                return dd.toFixed(6);
+                            };
+
+                            const latitude = convertToDecimal(lat, latRef);
+                            const longitude = convertToDecimal(lon, lonRef);
+
+                            $('#inputKoordinat').val(`${latitude}, ${longitude}`).removeClass('text-muted').trigger('blur');
+                        } else {
+                            $('#inputKoordinat').val('').removeClass('text-muted')
+                                .attr('placeholder', 'Foto tidak memiliki data GPS. Silakan isi manual.');
+                            hideCoordinateFeedback();
+                        }
+                    });
+                });
+
+                // SIMPAN DATA BANTUAN
+                $(document).on('click', '.btn-tambah-data', (e) => {
+                    e.preventDefault();
+                    const button = $(e.currentTarget);
+                    if (button.hasClass('disabled')) return;
+                    button.addClass('disabled');
+
+                    setLoading(button, true);
+
+                    const data = {
+                        farmer_id: $('#modalCRUD [name=farmer_id]').val(),
+                        program_id: $('#modalCRUD [name=program_id]').val(),
+                        unit: $('#modalCRUD [name=unit]').val(),
+                        year: $('#modalCRUD [name=year]').val(),
+                        status: $('#modalCRUD [name=status]').val(),
+                        satuan: $('#modalCRUD [name=satuan]').val(),
+                        koordinat: $('#modalCRUD [name=koordinat]').val(),
+                        picture: $('#modalCRUD [name=picture]').val(),
+                        district_id: $('#modalCRUD [name=district_id]').val() || '',
+                        subdistrict_id: $('#modalCRUD [name=subdistrict_id]').val() || '',
+                    };
+
+                    this.createDataHelper(data, () => {
+                        button.removeClass('disabled');
+                        setLoading(button, false);
+                    });
+                });
+
+                // PERSIAPAN EDIT DATA
+                $(document).on('click', '.btn-ubah', (e) => {
+                    const data = decodeData($(e.currentTarget).attr('data-bantuan'));
+                    this.currentDataHelper = data;
+
+                    $('#modalCRUD [name=unit]').val(data.unit);
+                    $('#modalCRUD [name=year]').val(data.year);
+                    $('#modalCRUD [name=koordinat]').val(data.koordinat).trigger('blur');
+
+                    let valSatuan = (data.satuan && data.satuan !== 'null') ? data.satuan : 'Ha';
+                    $('#modalCRUD [name=satuan]').val(valSatuan);
+
+                    if (window.farmerChoicesSelect && data.farmer_id) {
+                        let farmerLabel = data.farmer_name ? `${data.farmer_name} (${data.farmer_nik || ''})` : 'Petani Terpilih';
+                        
+                        window.farmerChoicesSelect.setChoices([{
+                            value: data.farmer_id,
+                            label: farmerLabel,
+                            selected: true
+                        }], 'value', 'label', true);
+                        
+                        window.farmerChoicesSelect.setChoiceByValue(data.farmer_id);
+                        showFarmerGroupInfo(data.farmer_id);
+                        autoFillAndLockDistrictAndSubdistrict(data.farmer_id);
+                    }
+
+                    $('#modalCRUD [name=program_id]').val(data.program_id);
+                    
+                    $('#modalCRUD .btn-ubah-data').removeClass('d-none');
+                    $('#modalCRUD .btn-tambah-data').addClass('d-none');
+
+                    loadStatusByProgram(data.program_id).then(() => {
+                        if (data.status) {
+                            $('#modalCRUD [name=status]').val(data.status);
+                        }
+                    });
+                });
+
+                // UPDATE DATA BANTUAN
+                $(document).on('click', '.btn-ubah-data', (e) => {
+                    e.preventDefault();
+                    const button = $(e.currentTarget);
+                    if (button.hasClass('disabled')) return;
+                    button.addClass('disabled');
+
+                    setLoading(button, true);
+
+                    const data = {
+                        unit: $('#modalCRUD [name=unit]').val(),
+                        year: $('#modalCRUD [name=year]').val(),
+                        status: $('#modalCRUD [name=status]').val(),
+                        satuan: $('#modalCRUD [name=satuan]').val(),
+                        koordinat: $('#modalCRUD [name=koordinat]').val(),
+                        district_id: $('#modalCRUD [name=district_id]').val() || '',
+                        subdistrict_id: $('#modalCRUD [name=subdistrict_id]').val() || '',
+                    };
+
+                    const fileInput = $('#modalCRUD [name=picture]').prop('files');
+                    if (fileInput.length > 0) {
+                        data.picture = fileInput[0];
+                    }
+
+                    this.updateDataHelper(this.currentDataHelper.id, data, () => {
+                        button.removeClass('disabled');
+                        setLoading(button, false);
+                    });
+                });
+
+                // HAPUS DATA BANTUAN
+                $(document).on('click', '.btn-hapus', (e) => {
+                    const data = decodeData($(e.currentTarget).attr('data-bantuan'));
+                    this.currentDataHelper = data;
+                    Swal.fire({
+                        title: `Ingin menghapus data dengan ID "${data.id}"?`,
+                        text: "Data yang dihapus tidak dapat dipulihkan!",
+                        icon: "warning",
+                        showCancelButton: true,
+                        confirmButtonText: "Hapus!",
+                        cancelButtonText: "Batal",
+                        customClass: {
+                            confirmButton: "btn btn-primary me-2",
+                            cancelButton: "btn btn-label-secondary"
+                        },
+                        buttonsStyling: false
+                    }).then((result) => {
+                        if (result.value) {
+                            this.deleteDataHelper(data.id);
+                        }
+                    });
+                });
+            }
+
+            load_datahelper() {
+                $(".table-main table.table").DataTable().destroy();
+                $(".table-main table.table").DataTable({
+                    "deferRender": true,
+                    "responsive": true,
+                    'serverSide': true,
+                    'processing': true,
+                    "ordering": false,
+                    "searching": true,
+                    "ajax": {
+                        "url": "{{ route('api.datahelper.index') }}",
+                        "type": "GET",
+                        "headers": {
+                            "Authorization": getAuthorization()
+                        },
+                        "data": function(d) {
+                            d.selected_districts     = $('#filter-district').val() || [];
+                            d.selected_subdistricts  = getActiveSubdistrictValues();
+                            d.selected_farmer_groups = $('#filter-farmer-group').val() || [];
+                            d.selected_programs      = $('#filter-program').val() || [];
+                            d.selected_years         = $('#filter-year').val() || [];
+                            return d;
+                        },
+                        "dataSrc": function(json) {
+                            return json.data;
+                        }
+                    },
+                    "columns": [
+                        {
+                            data: null,
+                            render: function(data, type, row, meta) {
+                                return meta.row + meta.settings._iDisplayStart + 1 + '.';
+                            }
+                        },
+                        { data: 'district' },
+                        { data: 'subdistrict' },
+                        { data: 'farmer_name' },
+                        { data: 'farmer_nik' },
+                        { data: 'farmer_group' },
+                        { data: 'program_name' },
+                        { 
+                            data: 'unit',
+                            render: function(data, type, row) {
+                                let valUnit = data ?? '-';
+                                let valSatuan = (row.satuan && row.satuan !== 'null') ? row.satuan : '';
+                                return `${valUnit} ${valSatuan}`.trim();
+                            }
+                        },
+                        { data: 'year' },
+                        { data: 'status' },
+                        { data: 'koordinat' },
+                        {
+                            data: 'picture',
+                            render: function(data, type, row) {
+                                if (data && data !== 'null' && data.trim() !== '') {
+                                    return `<a href="/uploads/${data}" data-lightbox="activity-photo" data-title="Foto Kegiatan"><img src="/uploads/${data}" alt="Activity Photo" style="width: 100px; height: 100px; object-fit: cover; border-radius:4px;" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\\'text-danger small\\'><i>Foto tidak ditemukan</i></span>';"></a>`;
+                                } else {
+                                    return '<span>Belum ada foto kegiatan</span>';
+                                }
+                            }
+                        },
+                        {
+                            data: null,
+                            render: function(data, type, row) {
+                                return `
+                                    <button class="btn m-2 btn-primary btn-sm btn-ubah" data-bantuan="${encodeData(row)}" data-toggle="modal" data-target="#modalCRUD">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-danger btn-sm btn-hapus" data-bantuan="${encodeData(row)}" href="javascript:void(0)">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                `;
+                            }
+                        }
+                    ]
+                });
+            }
+
+            createDataHelper(data, callback) {
+                const url = `{{ route('api.datahelper.store') }}`;
+                let formData = new FormData();
+
+                for (let key in data) {
+                    if (data.hasOwnProperty(key)) {
+                        formData.append(key, data[key]);
+                    }
+                }
+                let pictureInput = document.querySelector('input[name="picture"]');
+                if (pictureInput && pictureInput.files.length > 0) {
+                    formData.append('picture', pictureInput.files[0]);
+                }
+
+                apiRequest('POST', url, formData, (res) => {
+                    if (res.status) {
+                        $('.btn-close-modal').trigger('click');
+                        showMessage('success', res.message);
+                        this.load_datahelper();
+                    }
+                    if (callback) callback();
+                }, (xhr, status, err) => {
+                    const res = xhr.responseJSON;
+                    if (res && !res.status) {
+                        showMessage('error', res.message);
+                    }
+                    if (callback) callback();
+                }, {
+                    processData: false,
+                    contentType: false
+                });
+            }
+
+            updateDataHelper(id, data, callback) {
+                const url = `{{ route('api.datahelper.update', ['datahelper' => ':datahelper']) }}`.replace(':datahelper', id);
+                let formData = new FormData();
+                for (const key in data) {
+                    if (data.hasOwnProperty(key)) {
+                        formData.append(key, data[key]);
+                    }
+                }
+                if (data.picture && data.picture instanceof File) {
+                    formData.append('picture', data.picture);
+                }
+                formData.append('_method', 'PUT');
+                apiRequest('POST', url, formData, (res) => {
+                    if (res.status) {
+                        $('.btn-close-modal').trigger('click');
+                        showMessage('success', res.message);
+                        this.load_datahelper();
+                    }
+                    if (callback) callback();
+                }, (xhr, status, err) => {
+                    const res = xhr.responseJSON;
+                    if (res && !res.status) {
+                        showMessage('error', res.message);
+                    }
+                    if (callback) callback();
+                }, {
+                    processData: false,
+                    contentType: false
+                });
+            }
+
+            deleteDataHelper(id) {
+                const url = `{{ route('api.datahelper.destroy', ['datahelper' => ':datahelper']) }}`.replace(':datahelper', id);
+                apiRequest('DELETE', url, null, (res) => {
+                    if (res.status) {
+                        showMessage('success', res.message);
+                        this.load_datahelper();
+                    }
+                }, (xhr, status, err) => {
+                    const res = xhr.responseJSON;
+                    if (res && !res.status) {
+                        showMessage('error', res.message);
+                    }
+                });
+            }
+        }
+
+        // ==========================================
+        // 2. FUNGSI INISIALISASI PETA
+        // ==========================================
+        function initializeMap() {
+            var mapEl = $('#map-bantuan');
+            if (mapEl.length === 0) return null;
+
+            $('#loading-overlay').show();
+            var map = L.map('map-bantuan').setView([-8.2139, 114.3684], 11);
+
+            try {
+                map.addControl(new L.Control.Fullscreen({
+                    title: { 'false': 'Lihat Layar Penuh', 'true': 'Keluar Layar Penuh' }
+                }));
+            } catch (e) {
+                console.warn('Fullscreen control gagal dimuat:', e);
+            }
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap'
+            }).addTo(map);
+
+            $('#loading-overlay').fadeOut();
+            markersLayer = L.layerGroup().addTo(map);
+            return map;
+        }
+
+        // ==========================================
+        // 3. FUNGSI PEMUATAN DATA PETA (AJAX + EDIT 4 PATCH)
+        // ==========================================
+        function loadMapData(map, start = 0, length = 100) {
+            if (!map) return;
+            $('#loading-overlay').show();
+
+            const districts = $('#filter-map-district').val() || [];
+            const years = $('#filter-map-year').val() || [];
+            const officers = $('#filter-map-officer').val() || [];
+            const programs = $('#filter').val() || [];
+            const subdistricts = getActiveSubdistrictValues();
+            const farmerGroups = $('#filter-farmer-group').val() || [];
+
+            const queryParams = $.param({
+                start: start,
+                length: length,
+                selected_programs: programs,
+                selected_districts: districts,
+                selected_subdistricts: subdistricts,
+                selected_farmer_groups: farmerGroups,
+                selected_years: years,
+                selected_officers: officers
+            });
+
+            $.ajax({
+                url: get_api_url() + `/datahelper?` + queryParams,
+                type: 'GET',
+                headers: { Authorization: getAuthorization() },
+                error: function (err) {
+                    $('#loading-overlay').fadeOut();
+                    console.error('Error:', err);
+                },
+                success: function (res) {
+                    $('#loading-overlay').fadeOut();
+                    
+                    if (markersLayer) {
+                        markersLayer.clearLayers();
+                    }
+
+                    let rawData = res.data ? res.data : (Array.isArray(res) ? res : []);
+
+                    if (rawData && rawData.length > 0) {
+                        rawData.forEach(function (item) {
+                            let rawCoord = item.koordinat;
+                            let finalCoordinate = null;
+                            let isDefaultPoktan = false;
+                            
+                            // 🆕 STEP 1: Sanitize raw coordinate dari input user
+                            if (rawCoord && String(rawCoord).trim() !== '' && rawCoord !== 'null') {
+                                finalCoordinate = sanitizeCoordinate(String(rawCoord));
+                            }
+                            
+                            // 🆕 STEP 2: Jika koordinat presisi invalid atau kosong → fallback ke poktan
+                            if (!finalCoordinate) {
+                                if (item.farmer_group_coordinate && 
+                                    String(item.farmer_group_coordinate).trim() !== '' && 
+                                    item.farmer_group_coordinate !== 'null') {
+                                    finalCoordinate = sanitizeCoordinate(String(item.farmer_group_coordinate));
+                                    isDefaultPoktan = true;
+                                }
+                            }
+                            
+                            // 🆕 STEP 3: Jika masih invalid → fallback ke desa
+                            if (!finalCoordinate) {
+                                if (item.subdistrict_coordinate && 
+                                    String(item.subdistrict_coordinate).trim() !== '' && 
+                                    item.subdistrict_coordinate !== 'null') {
+                                    finalCoordinate = sanitizeCoordinate(String(item.subdistrict_coordinate));
+                                    isDefaultPoktan = true;
+                                }
+                            }
+                            
+                            // 🆕 STEP 4: Validasi akhir + render marker
+                            if (finalCoordinate && finalCoordinate.includes(',')) {
+                                const coords = finalCoordinate.split(',');
+                                const lat = parseFloat(coords[0].trim());
+                                const lng = parseFloat(coords[1].trim());
+                                const color = item.program_color ? item.program_color : '#3caea3';
+
+                                if (!isNaN(lat) && !isNaN(lng) && lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+                                    const markerRadius = isDefaultPoktan ? 6 : 9;
+                                    const markerFillOpacity = isDefaultPoktan ? .6 : .85;
+                                    
+                                    const marker = L.circleMarker([lat, lng], {
+                                        radius: markerRadius,
+                                        fillColor: color,
+                                        color: isDefaultPoktan ? '#999' : '#000',
+                                        weight: 1,
+                                        opacity: 1,
+                                        fillOpacity: markerFillOpacity
+                                    }).addTo(markersLayer);
+
+                                    const statusLokasiBadge = isDefaultPoktan 
+                                        ? '<span style="color: #d9534f; font-size: 11px;">⚠️ <b>Lokasi Default</b> (koordinat presisi kosong/invalid)</span>'
+                                        : '<span style="color: #5cb85c; font-size: 11px;">✅ <b>Lokasi Presisi</b></span>';
+
+                                    const imageHtml = item.picture && item.picture !== 'null' && item.picture.trim() !== ''
+                                        ? `<center><img src="/uploads/${escapeHtml(item.picture)}" style="width: auto; height: 100px; object-fit: cover; border-radius: 4px;" onerror="this.style.display='none'"></center><br>`
+                                        : `<div class="text-muted text-center small mb-2"><i>Belum ada foto kegiatan</i></div>`;
+
+                                    const popupContent = `
+                                        ${imageHtml}
+                                        <strong>Nama Petani:</strong> ${escapeHtml(item.farmer_name ?? '-')}<br>
+                                        <strong>NIK Petani:</strong> ${escapeHtml(item.farmer_nik ?? (item.nik ?? '-'))}<br>
+                                        <strong>Kelompok Tani:</strong> ${escapeHtml(item.farmer_group ?? '-')}<br>
+                                        <strong>Kecamatan:</strong> ${escapeHtml(item.district ?? '-')}<br>
+                                        <strong>Desa:</strong> ${escapeHtml(item.subdistrict ?? '-')}<br>
+                                        <strong>Program:</strong> ${escapeHtml(item.program_name ?? '-')}<br>
+                                        <strong>Bantuan:</strong> ${escapeHtml(String(item.unit ?? '-'))} ${escapeHtml(item.satuan ?? '')}<br>
+                                        <strong>Tahun:</strong> ${escapeHtml(item.year ?? (item.tahun ?? '-'))}<br>
+                                        <strong>Petugas:</strong> ${escapeHtml(item.officer_name ?? (item.employee_name ?? '-'))}<br>
+                                        <strong>Status:</strong> ${escapeHtml(item.status ?? '-')}<br>
+                                        <strong>Titik Peta:</strong> ${statusLokasiBadge}<br>
+                                        <strong>Koordinat Tersimpan:</strong> <code>${escapeHtml(item.koordinat || '-')}</code>
+                                    `;
+                                    marker.bindPopup(popupContent);
+                                }
+                            }
+                        });
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // 4. FUNGSI PENDUKUNG FILTER TABEL
+        // ==========================================
+        function getActiveSubdistrictValues() {
+            let result = [];
+            let adminVal = $('#filter-subdistrict').val();
+            let officerVal = $('#filter-subdistrict2').val();
+            if (adminVal && adminVal.length) result = result.concat(adminVal);
+            if (officerVal && officerVal.length) result = result.concat(officerVal);
+            return result.filter(v => v !== '' && v != null);
+        }
+
+        function loadDistrictFilter() {
+            $.ajax({
+                url: get_api_url() + '/distric',
+                type: 'GET',
+                headers: { 'Authorization': getAuthorization() },
+                success: function(response) {
+                    let listData = response.data ? response.data : response;
+                    let select = $('#filter-district');
+                    select.empty();
+                    $.each(listData, function(index, item) {
+                        select.append(`<option value="${item.id}">${item.name}</option>`);
+                    });
+                    select.trigger('change');
+                }
+            });
+        }
+
+        function loadSubdistrictFilter(districtIds = []) {
+            let select = $('#filter-subdistrict').length ? $('#filter-subdistrict') : $('#filter-subdistrict2');
+            select.empty();
+            
+            let url = get_api_url() + '/subdistric';
+            if (districtIds.length > 0) {
+                url += '?id_districts=' + districtIds.join(',');
+            }
+
+            $.ajax({
+                url: url,
+                type: 'GET',
+                headers: { 'Authorization': getAuthorization() },
+                success: function(response) {
+                    let listData = response.data ? response.data : response;
+                    $.each(listData, function(index, item) {
+                        select.append(`<option value="${item.id}">${item.name}</option>`);
+                    });
+                    select.trigger('change');
+                }
+            });
+        }
+
+        function loadSubdistrictForOfficer() {
+            $.ajax({
+                url: get_api_url() + '/getDistrictByID',
+                type: 'GET',
+                headers: { 'Authorization': getAuthorization() },
+                success: function(response) {
+                    let listData = response.data ? response.data : response;
+                    let select = $('#filter-subdistrict2');
+                    select.empty();
+                    $.each(listData, function(index, item) {
+                        select.append(`<option value="${item.id}">${item.name}</option>`);
+                    });
+                    select.trigger('change');
+                }
+            });
+        }
+
+        function loadFarmerGroupFilter(subdistrictIds = []) {
+            let url = get_api_url() + '/farmer-groups-list';
+            if (subdistrictIds.length > 0) {
+                url += '?id_subdistricts=' + subdistrictIds.join(',');
+            }
+            $.ajax({
+                url: url,
+                type: 'GET',
+                headers: { 'Authorization': getAuthorization() },
+                success: function(response) {
+                    let listData = response.data ? response.data : response;
+                    let select = $('#filter-farmer-group');
+                    select.empty();
+                    $.each(listData, function(index, item) {
+                        let label = item.name;
+                        if (item.subdistrict) label += ` — ${item.subdistrict}`;
+                        select.append(`<option value="${item.id}">${label}</option>`);
+                    });
+                    select.trigger('change');
+                }
+            });
+        }
+
+        function loadYearFilter() {
+            let select = $('#filter-year');
+            select.empty();
+            let currentYear = new Date().getFullYear();
+            for (let y = currentYear; y >= 2020; y--) {
+                select.append(`<option value="${y}">${y}</option>`);
+            }
+            select.trigger('change');
+        }
+
+        function loadProgramFilter() {
+            $.ajax({
+                url: get_api_url() + '/programs',
+                type: 'GET',
+                headers: { 'Authorization': getAuthorization() },
+                success: function(response) {
+                    let listData = response.data ? response.data : response;
+                    let select = $('#filter-program');
+                    select.empty();
+                    $.each(listData, function(index, item) {
+                        select.append(`<option value="${item.id}">${item.name}</option>`);
+                    });
+                    select.trigger('change');
+                }
+            });
+        }
+
+        function resetAllFilters() {
+            $('#filter-district, #filter-subdistrict, #filter-subdistrict2, #filter-farmer-group, #filter-year, #filter-program').val(null).trigger('change');
+            let districtIds = $('#filter-district').val() || [];
+            loadSubdistrictFilter(districtIds);
+            loadFarmerGroupFilter(getActiveSubdistrictValues());
+        }
+
+        // ==========================================
+        // 5. CLIENT-SIDE COORDINATE SANITIZER & REALTIME HINT
+        // ==========================================
+        const COORD_PATTERN = /^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$/;
+        
+        function sanitizeCoordinate(rawValue) {
+            if (!rawValue) return null;
+            let coord = String(rawValue).trim();
+            if (coord === '') return null;
+            
+            coord = coord.replace(/\s+/g, ' ');
+            coord = coord.replace(/^([-+]?\d+(?:\.\d+)?)\.\s+([-+]?\d+(?:\.\d+)?)$/, '$1, $2');
+            coord = coord.replace(/\s*\.\s*\.\s*/g, '. ');
+            coord = coord.replace(/,{2,}/g, ',');
+            coord = coord.replace(/[;|]/g, ',');
+            
+            if (coord.indexOf(',') === -1 && /^[-+]?\d+(?:\.\d+)?\s+[-+]?\d+(?:\.\d+)?$/.test(coord)) {
+                coord = coord.replace(/\s+/, ', ');
+            }
+            
+            coord = coord.trim().replace(/^[\s,.]+|[\s,.]+$/g, '');
+            coord = coord.replace(/,\s*/g, ', ');
+            
+            return COORD_PATTERN.test(coord) ? coord : null;
+        }
+
+        function escapeHtml(s) {
+            if (s === null || s === undefined) return '';
+            return String(s)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function showCoordinateFeedback(type, html) {
+            const $fb = $('#koordinat-feedback');
+            $fb.removeClass('text-success text-warning text-danger');
+            if (type === 'success') $fb.addClass('text-success');
+            else if (type === 'warning') $fb.addClass('text-warning');
+            else if (type === 'danger') $fb.addClass('text-danger');
+            $fb.html(html).show();
+        }
+
+        function hideCoordinateFeedback() {
+            $('#koordinat-feedback').hide().html('');
+        }
+
+        // AUTO-FIX ON BLUR
+        $(document).on('blur', '#inputKoordinat', function () {
+            const $field = $(this);
+            const original = $field.val();
+            const cleaned = sanitizeCoordinate(original);
+            
+            if (original && original.trim() !== '') {
+                if (cleaned && cleaned !== original.trim()) {
+                    $field.val(cleaned);
+                    showCoordinateFeedback('success', 
+                        `<i class="fas fa-magic"></i> Otomatis dikoreksi menjadi: <code>${escapeHtml(cleaned)}</code>`);
+                } else if (cleaned) {
+                    showCoordinateFeedback('success', 
+                        `<i class="fas fa-check-circle"></i> Format koordinat valid`);
+                } else {
+                    showCoordinateFeedback('warning',
+                        `<i class="fas fa-exclamation-triangle"></i> Tidak bisa dikoreksi otomatis. Kosongkan jika tidak ada koordinat presisi, atau masukkan format <code>lat, lng</code>`);
+                }
+            } else {
+                hideCoordinateFeedback();
+            }
+        });
+
+        // REALTIME HINT SAAT MENGETIK
+        $(document).on('input', '#inputKoordinat', function () {
+            const val = $(this).val().trim();
+            const $hint = $('#koordinat-hint');
+            if (val === '') {
+                $hint.html('<i class="fas fa-info-circle"></i> Opsional. Pakai koma sebagai pemisah. Ketik spasi saja juga otomatis jadi koma. Jika dikosongkan, peta otomatis pakai titik desa.');
+                $hint.removeClass('text-danger text-warning text-success').addClass('text-muted');
+                hideCoordinateFeedback();
+            } else if (COORD_PATTERN.test(val)) {
+                $hint.html('<i class="fas fa-check-circle text-success"></i> Format valid');
+                $hint.removeClass('text-danger text-warning text-muted').addClass('text-success');
+                hideCoordinateFeedback();
+            } else {
+                const preview = sanitizeCoordinate(val);
+                if (preview) {
+                    $hint.html(`<i class="fas fa-magic text-warning"></i> Akan otomatis dikoreksi menjadi: <code>${escapeHtml(preview)}</code>`);
+                    $hint.removeClass('text-danger text-muted text-success').addClass('text-warning');
+                } else {
+                    $hint.html(`<i class="fas fa-times-circle text-danger"></i> Format tidak dikenali. Ketik: <code>-8.428564, 114.230966</code>`);
+                    $hint.removeClass('text-muted text-warning text-success').addClass('text-danger');
+                }
+            }
+        });
+
+        // ==========================================
+        // 6. DOCUMENT READY & EVENT HOOKS
+        // ==========================================
+        $(document).ready(function() {
+            window.datahelperManager = new DataHelperManager();
+
+            if ($('#map-bantuan').length > 0) {
+                globalMap = initializeMap();
+                loadMapData(globalMap);
+            }
+
+            $('.filter-multi').select2({
+                width: '100%',
+                placeholder: function() {
+                    return $(this).data('placeholder') || 'Pilih...';
+                },
+                allowClear: true,
+                closeOnSelect: false
+            });
+
+            if ($('.filter-peta-bersih').length > 0) {
+                $('.filter-peta-bersih').select2({
+                    width: '100%',
+                    closeOnSelect: false
+                });
+            }
+
+            @if($user->role === '1')
+                loadDistrictFilter();
+                loadSubdistrictFilter();
+            @elseif($user->role === '2')
+                loadSubdistrictForOfficer();
+            @endif
+            loadFarmerGroupFilter();
+            loadYearFilter();
+            loadProgramFilter();
+
+            if ($('#map-bantuan').length > 0 && $('#filter-map-district').length > 0) {
+                $.ajax({
+                    url: '/api/distric',
+                    type: 'GET',
+                    headers: { 'Authorization': getAuthorization() },
+                    success: function(response) {
+                        var districtSelect = $('#filter-map-district');
+                        districtSelect.empty();
+                        var listData = response.data ? response.data : response;
+                        $.each(listData, function(index, item) {
+                            districtSelect.append(`<option value="${item.id}">${item.name}</option>`);
+                        });
+                        districtSelect.trigger('change.select2');
+                    }
+                });
+
+                $.ajax({
+                    url: '/api/programs',
+                    type: 'GET',
+                    headers: { 'Authorization': getAuthorization() },
+                    success: function(response) {
+                        var progSelect = $('#filter');
+                        progSelect.empty();
+                        var listData = response.data ? response.data : response;
+                        $.each(listData, function(index, item) {
+                            progSelect.append(`<option value="${item.id}">${item.name}</option>`);
+                        });
+                        progSelect.trigger('change.select2');
+                    }
+                });
+
+                var yearSelect = $('#filter-map-year');
+                yearSelect.empty();
+                var currentYear = new Date().getFullYear();
+                for (var y = currentYear; y >= 2020; y--) {
+                    yearSelect.append(`<option value="${y}">${y}</option>`);
+                }
+                yearSelect.trigger('change.select2');
+
+                $.ajax({
+                    url: get_api_url() + '/employee?length=500',
+                    type: 'GET',
+                    headers: { Authorization: getAuthorization() },
+                    success: function(res) {
+                        var officerSelect = $('#filter-map-officer');
+                        officerSelect.empty();
+                        var employees = res.data ? res.data : res;
+                        $.each(employees, function(index, item) {
+                            officerSelect.append(`<option value="${item.id}">${item.name}</option>`);
+                        });
+                        officerSelect.trigger('change.select2');
+                    }
+                });
+            }
+
+            $('#filter-district').on('change', function() {
+                let districtIds = $(this).val() || [];
+                loadSubdistrictFilter(districtIds);
+                $('#filter-subdistrict').val(null).trigger('change');
+                $('#filter-farmer-group').val(null).trigger('change');
+            });
+
+            $('#filter-subdistrict, #filter-subdistrict2').on('change', function() {
+                let subIds = getActiveSubdistrictValues();
+                loadFarmerGroupFilter(subIds);
+            });
+
+            $('#filter-district, #filter-subdistrict, #filter-subdistrict2, #filter-farmer-group, #filter-year, #filter-program').on('change', function() {
+                if (window.datahelperManager) {
+                    window.datahelperManager.load_datahelper();
+                }
+                if (typeof globalMap !== 'undefined' && globalMap) {
+                    loadMapData(globalMap);
+                }
+            });
+
+            $('#btn-reset-filter').on('click', function() {
+                resetAllFilters();
+                if (window.datahelperManager) {
+                    window.datahelperManager.load_datahelper();
+                }
+                if (typeof globalMap !== 'undefined' && globalMap) {
+                    loadMapData(globalMap);
+                }
+            });
+
+            if ($('#map-bantuan').length > 0) {
+                $('#filter, #filter-map-district, #filter-map-year, #filter-map-officer').change(function() {
+                    if (typeof globalMap !== 'undefined' && globalMap) {
+                        loadMapData(globalMap);
+                    }
+                });
+            }
+
+            if ($('#inputDistrict').length > 0) {
+                loadModalDistricts();
+            }
+
+            if ($('#inputFarmer').length > 0) {
+                if (window.farmerChoicesSelect && typeof window.farmerChoicesSelect.destroy === 'function') {
+                    window.farmerChoicesSelect.destroy();
+                }
+
+                window.farmerChoicesSelect = new Choices('#inputFarmer', {
+                    searchResultLimit: 500,
+                    searchEnabled: false,
+                    placeholderValue: 'Pilih Petani (Aktif setelah Kecamatan dipilih)...',
+                    shouldSort: false,
+                    noResultsText: 'Tidak ada hasil',
+                    noChoicesText: 'Pilih kecamatan dulu'
+                });
+            }
+            
+            setModalFormState({
+                district: true,
+                subdistrict: false,
+                search: false,
+                farmer: false
+            });
+
+            $(document).on('change', '#inputDistrict', function() {
+                const districtId = $(this).val();
+                
+                if (!districtId) {
+                    setModalFormState({ district: true, subdistrict: false, search: false, farmer: false });
+                    $('#inputSubdistrict').val(null).trigger('change');
+                    if (window.farmerChoicesSelect) {
+                        window.farmerChoicesSelect.clearChoices();
+                    }
+                    return;
+                }
+                
+                setModalFormState({ district: true, subdistrict: true, search: true, farmer: false });
+                loadModalSubdistricts(districtId);
+                
+                if (window.inputSubdistrictChoices) {
+                    window.inputSubdistrictChoices.removeActiveItems();
+                }
+                
+                if (window.farmerChoicesSelect) {
+                    window.farmerChoicesSelect.clearChoices();
+                }
+                
+                loadDefaultFarmersByFilter({ district: districtId, subdistrict: null, search: '' });
+            });
+
+            $(document).on('change', '#inputSubdistrict', function() {
+                const districtId = $('#inputDistrict').val();
+                const subdistrictId = $(this).val();
+                
+                if (!districtId) return;
+                
+                loadDefaultFarmersByFilter({ 
+                    district: districtId, 
+                    subdistrict: subdistrictId || null, 
+                    search: '' 
+                });
+            });
+
+            let _searchFarmerTimeout = null;
+            $(document).on('input', '#inputFarmerSearch', function() {
+                const $this = $(this);
+                clearTimeout(_searchFarmerTimeout);
+                const query = $this.val();
+                
+                _searchFarmerTimeout = setTimeout(() => {
+                    if (mb_strlen(query) >= 4 || query === '') {
+                        const districtId = $('#inputDistrict').val();
+                        const subdistrictId = $('#inputSubdistrict').val();
+                        loadDefaultFarmersByFilter({
+                            district: districtId,
+                            subdistrict: subdistrictId || null,
+                            search: query
+                        });
+                    }
+                }, 300);
+            });
+
+            $(document).on('click', '#btn-clear-farmer-search', function() {
+                $('#inputFarmerSearch').val('');
+                $('#inputFarmerSearch').trigger('input');
+            });
+
+            $(document).on('change', '#inputFarmer', function() {
+                const farmerId = $(this).val();
+                if (!farmerId) {
+                    $('#info-kelompok-tani-wrapper').hide();
+                    unlockDistrictAndSubdistrict();
+                    return;
+                }
+                
+                showFarmerGroupInfo(farmerId);
+                autoFillAndLockDistrictAndSubdistrict(farmerId);
+            });
+
+            if ($('#inputProgram').length > 0) {
+                loadModalPrograms();
+            }
+
+            $('#inputProgram').change(function() {
+                const programId = $(this).val();
+                if (programId) {
+                    loadStatusByProgram(programId);
+                }
+            });
+        });
+
+        // ==========================================
+        // 7. FUNGSI PENDUKUNG (HELPERS) & FORM HOOKS
+        // ==========================================
+        function setModalFormState(opts) {
+            if (opts.subdistrict !== undefined) {
+                if (opts.subdistrict) $('#inputSubdistrict').prop('disabled', false);
+                else $('#inputSubdistrict').prop('disabled', true);
+                if (window.inputSubdistrictChoices) {
+                    if (opts.subdistrict) window.inputSubdistrictChoices.enable();
+                    else window.inputSubdistrictChoices.disable();
+                }
+            }
+            if (opts.search !== undefined) {
+                $('#inputFarmerSearch').prop('disabled', !opts.search);
+                $('#btn-clear-farmer-search').prop('disabled', !opts.search);
+            }
+            if (opts.farmer !== undefined) {
+                if (opts.farmer) $('#inputFarmer').prop('disabled', false);
+                else $('#inputFarmer').prop('disabled', true);
+                if (window.farmerChoicesSelect) {
+                    if (opts.farmer) window.farmerChoicesSelect.enable();
+                    else window.farmerChoicesSelect.disable();
+                }
+            }
+        }
+
+        function mb_strlen(s) {
+            return s ? [...s].length : 0;
+        }
+
+        function autoFillAndLockDistrictAndSubdistrict(farmerId) {
+            $.ajax({
+                url: '/api/farmers/' + farmerId,
+                type: 'GET',
+                headers: { 'Authorization': getAuthorization() },
+                success: function(response) {
+                    const farmer = response.data || response;
+                    if (!farmer) return;
+                    
+                    const districtId = farmer.subdistrict?.district?.id || null;
+                    const districtName = farmer.subdistrict?.district?.name || null;
+                    const subdistrictId = farmer.subdistrict?.id || null;
+                    const subdistrictName = farmer.subdistrict?.name || null;
+                    
+                    if (districtId && districtName) {
+                        setTimeout(() => {
+                            const districtSelect = document.querySelector('#inputDistrict');
+                            if (districtSelect) {
+                                if (!districtSelect.querySelector(`option[value="${districtId}"]`)) {
+                                    const opt = new Option(districtName, districtId, true, true);
+                                    districtSelect.add(opt);
+                                }
+                                $(districtSelect).val(districtId).trigger('change');
+                            }
+                            
+                            loadModalSubdistricts(districtId, subdistrictId, subdistrictName);
+                        }, 50);
+                    }
+                    
+                    lockDistrictAndSubdistrict();
+                }
+            });
+        }
+
+        function lockDistrictAndSubdistrict() {
+            $('#lock-district-indicator, #lock-subdistrict-indicator').show();
+            $('#inputDistrict').prop('disabled', true);
+            $('#inputSubdistrict').prop('disabled', true);
+            if (window.inputDistrictChoices) window.inputDistrictChoices.disable();
+            if (window.inputSubdistrictChoices) window.inputSubdistrictChoices.disable();
+            
+            $('#inputFarmerHint').html(
+                '<i class="fas fa-lock text-warning"></i> Kecamatan & Desa terkunci sesuai data petani. ' +
+                'Untuk mengubah, <a href="javascript:void(0)" id="btn-edit-farmer-info" class="font-weight-bold">edit petani di modul Data Petani</a>.'
+            );
+            
+            $(document).off('click', '#btn-edit-farmer-info').on('click', '#btn-edit-farmer-info', function() {
+                const farmerId = $('#inputFarmer').val();
+                if (farmerId) {
+                    const farmerEditUrl = `{{ route('dashboard.farmers') }}?edit=${farmerId}`;
+                    window.open(farmerEditUrl, '_blank');
+                } else {
+                    window.open(`{{ url('/farmer') }}`, '_blank');
+                }
+            });
+        }
+
+        function unlockDistrictAndSubdistrict() {
+            $('#lock-district-indicator, #lock-subdistrict-indicator').hide();
+            const hasDistrict = $('#inputDistrict').val();
+            setModalFormState({
+                district: true,
+                subdistrict: !!hasDistrict,
+                search: !!hasDistrict,
+                farmer: false
+            });
+            $('#inputFarmerHint').html(
+                '<i class="fas fa-info-circle"></i> Pilih <strong>Kecamatan</strong> terlebih dahulu. ' +
+                'Opsional: pilih <strong>Desa</strong> untuk hasil lebih spesifik.'
+            );
+        }
+
+        function loadDefaultFarmersByFilter(opts) {
+            const params = { 
+                length: 500,
+                search: opts.search || '' 
+            };
+            if (opts.district) params.id_districts = opts.district;
+            if (opts.subdistrict) params.id_subdistricts = opts.subdistrict;
+            
+            const infoEl = $('#inputFarmerSearchInfo');
+            
+            $.ajax({
+                url: '/api/getfarmers',
+                type: 'GET',
+                dataType: 'json',
+                data: params,
+                headers: { 'Authorization': getAuthorization() },
+                success: function(response) {
+                    const listData = response.data || [];
+                    const total = response.recordsFiltered || listData.length;
+                    
+                    if (!window.farmerChoicesSelect) return;
+                    
+                    window.farmerChoicesSelect.clearChoices();
+                    
+                    if (listData.length === 0) {
+                        window.farmerChoicesSelect.setChoices([{
+                            value: '',
+                            label: mb_strlen(opts.search) < 4
+                                ? '⏳ Ketik ≥ 4 huruf nama/NIK/poktan di kotak atas'
+                                : `❌ Tidak ada petani cocok dengan "${opts.search}" di filter ini`,
+                            disabled: true
+                        }], 'value', 'label', false);
+                        
+                        if (infoEl.length) {
+                            infoEl.html('<i class="fas fa-times-circle text-danger"></i> Tidak ditemukan hasil');
+                        }
+                        return;
+                    }
+                    
+                    const choices = listData.map(function(item) {
+                        return {
+                            value: item.id,
+                            label: item.name + ' (' + item.nik + ')',
+                            customProperties: {
+                                farmer_group: item.farmerGroup?.name ?? '',
+                                district: item.subdistrict?.district?.name ?? '',
+                                subdistrict: item.subdistrict?.name ?? ''
+                            }
+                        };
+                    });
+                    
+                    window.farmerChoicesSelect.setChoices(choices, 'value', 'label', true);
+                    
+                    if (listData.length > 0) {
+                        setModalFormState({ farmer: true });
+                    }
+                    
+                    if (infoEl.length) {
+                        let prefix = '';
+                        if (opts.subdistrict) prefix = '<i class="fas fa-filter"></i> Desa dipilih. ';
+                        else if (opts.district) prefix = '<i class="fas fa-filter"></i> Kecamatan dipilih. ';
+                        
+                        const pesan = mb_strlen(opts.search) >= 4
+                            ? `${prefix} <strong>${total}</strong> cocok dengan "${opts.search}". ${listData.length} ditampilkan.`
+                            : `${prefix} Daftar ${listData.length} dari ${total} petani tersedia.`;
+                        infoEl.html(pesan);
+                    }
+                },
+                error: function(xhr, status, err) {
+                    console.error('Load farmers error:', err);
+                    if (window.farmerChoicesSelect) {
+                        window.farmerChoicesSelect.clearChoices();
+                        window.farmerChoicesSelect.setChoices([{
+                            value: '',
+                            label: '⚠️ Gagal memuat. Coba lagi.',
+                            disabled: true
+                        }], 'value', 'label', false);
+                    }
+                }
+            });
+        }
+
+        function loadModalSubdistricts(districtId = null, autoSelectId = null, autoSelectName = null) {
+            const subdistrictSelect = $('#inputSubdistrict');
+            if (subdistrictSelect.length === 0) return;
+            
+            subdistrictSelect.empty();
+            
+            let url = get_api_url() + '/subdistric';
+            if (districtId) url += '?id_districts=' + encodeURIComponent(districtId);
+            
+            $.ajax({
+                url: url,
+                type: 'GET',
+                headers: { 'Authorization': getAuthorization() },
+                success: function(response) {
+                    const listData = (response.data && Array.isArray(response.data)) ? response.data : (Array.isArray(response) ? response : []);
+                    
+                    subdistrictSelect.append('<option value="">-- Semua Desa di Kecamatan Ini --</option>');
+                    
+                    listData.forEach(function(item) {
+                        subdistrictSelect.append(`<option value="${item.id}">${item.name}</option>`);
+                    });
+                    
+                    if (autoSelectId && autoSelectName) {
+                        subdistrictSelect.append(`<option value="${autoSelectId}" selected>${autoSelectName}</option>`);
+                        subdistrictSelect.val(autoSelectId);
+                    }
+                    
+                    if (window.inputSubdistrictChoices && typeof window.inputSubdistrictChoices.destroy === 'function') {
+                        window.inputSubdistrictChoices.destroy();
+                    }
+                    window.inputSubdistrictChoices = new Choices('#inputSubdistrict', {
+                        searchEnabled: true,
+                        placeholderValue: 'Pilih Desa (Opsional)',
+                        shouldSort: false,
+                        noResultsText: 'Tidak ada desa di kecamatan ini'
+                    });
+                }
+            });
+        }
+
+        function showFarmerGroupInfo(farmerId) {
+            $.ajax({
+                url: '/api/farmers/' + farmerId,
+                type: 'GET',
+                headers: { 'Authorization': getAuthorization() },
+                success: function(response) {
+                    const farmer = response.data || response;
+                    if (!farmer) return;
+                    
+                    let groupName = '-';
+                    let gapoktanName = null;
+
+                    if (farmer.farmer_group && typeof farmer.farmer_group === 'object') {
+                        groupName = farmer.farmer_group.name;
+                        gapoktanName = farmer.farmer_group.gapoktan;
+                    } else if (farmer.farmer_group_id && farmer.farmer_group && typeof farmer.farmer_group === 'string') {
+                        groupName = farmer.farmer_group;
+                    } else if (farmer.farmer_group && typeof farmer.farmer_group === 'string') {
+                        groupName = farmer.farmer_group;
+                    }
+
+                    if (farmer.farmerGroup && typeof farmer.farmerGroup === 'object') {
+                        if (farmer.farmerGroup.name) groupName = farmer.farmerGroup.name;
+                        if (farmer.farmerGroup.gapoktan) gapoktanName = farmer.farmerGroup.gapoktan;
+                    }
+                    
+                    let detailHtml = '';
+                    if (groupName && groupName !== '-' && groupName !== 'null' && groupName !== '[object Object]') {
+                        detailHtml = `<strong>${escapeHtml(groupName)}</strong>`;
+                    } else {
+                        detailHtml = '<em class="text-warning">Tidak terdaftar di kelompok tani manapun</em>';
+                    }
+                    
+                    if (gapoktanName && gapoktanName !== 'null' && gapoktanName !== '') {
+                        detailHtml += `<br><small class="text-white" style="font-weight: 500;">Gapoktan: ${escapeHtml(gapoktanName)}</small>`;
+                    }
+                    
+                    $('#info-kelompok-tani-text').html(detailHtml);
+                    $('#info-kelompok-tani-wrapper').show();
+                },
+                error: function(xhr) {
+                    console.warn('Gagal load farmer details:', xhr);
+                    $('#info-kelompok-tani-text').text('Gagal memuat info kelompok tani');
+                    $('#info-kelompok-tani-wrapper').show();
+                }
+            });
+        }
+
+        function clearDistrictAndSubdistrictDropdown() {
+            if (window.inputDistrictChoices) {
+                window.inputDistrictChoices.removeActiveItems();
+            }
+            if (window.inputSubdistrictChoices) {
+                window.inputSubdistrictChoices.removeActiveItems();
+            }
+            $('#inputDistrict').val(null).trigger('change');
+            $('#inputSubdistrict').val(null).trigger('change');
+        }
+
+        function loadModalDistricts() {
+            const districtSelect = $('#inputDistrict');
+            if (districtSelect.length === 0) return;
+            
+            $.ajax({
+                url: get_api_url() + '/distric',
+                type: 'GET',
+                headers: { 'Authorization': getAuthorization() },
+                success: function(response) {
+                    const listData = (response.data && Array.isArray(response.data)) ? response.data : (Array.isArray(response) ? response : []);
+                    
+                    districtSelect.empty().append('<option value="" disabled selected>Pilih Kecamatan</option>');
+                    listData.forEach(function(item) {
+                        districtSelect.append(`<option value="${item.id}">${item.name}</option>`);
+                    });
+                    
+                    if (window.inputDistrictChoices && typeof window.inputDistrictChoices.destroy === 'function') {
+                        window.inputDistrictChoices.destroy();
+                    }
+                    window.inputDistrictChoices = new Choices('#inputDistrict', {
+                        searchEnabled: true,
+                        placeholderValue: 'Pilih Kecamatan',
+                        shouldSort: false,
+                        noResultsText: 'Tidak ada hasil'
+                    });
+                }
+            });
+        }
+
+        function loadModalPrograms() {
+            $.ajax({
+                url: '/api/programs',
+                type: 'GET',
+                headers: { 'Authorization': getAuthorization() },
+                dataType: 'json',
+                success: function(response) {
+                    var programSelect = $('#inputProgram');
+                    programSelect.empty().append('<option value="" disabled selected>Pilih Program</option>');
+                    var listData = response.data ? response.data : (Array.isArray(response) ? response : []);
+                    $.each(listData, function(index, item) {
+                        programSelect.append(`<option value="${item.id}">${item.name}</option>`);
+                    });
+                }
+            });
+        }
+
+        function loadStatusByProgram(programId) {
+            return new Promise((resolve, reject) => {
+                $.ajax({
+                    url: '/api/getStatus/' + programId,
+                    method: 'GET',
+                    headers: { 'Authorization': getAuthorization() },
+                    success: function(response) {
+                        if (response.status) {
+                            $('#inputStatus').empty().append(new Option('Pilih Status', '', true, true));
+                            const statuses = Array.isArray(response.data) ? response.data : JSON.parse(response.data || '[]');
+
+                            if (statuses.length > 0) {
+                                statuses.forEach(function(status) {
+                                    $('#inputStatus').append(new Option(status, status));
+                                });
+                            }
+                        }
+                        resolve(response);
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error:', error);
+                        reject(error);
+                    }
+                });
+            });
+        }
+    </script>
+@endpush

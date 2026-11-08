@@ -1,0 +1,474 @@
+<!doctype html>
+<html class="no-js h-100" lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>Sinorma - @yield('title')</title>
+    <meta name="description" content="Sinorma">
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+
+    <!-- 1. Font & Icons -->
+    <link href="https://use.fontawesome.com/releases/v5.0.6/css/all.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+
+    <!-- 2. Framework CSS Core (Bootstrap 4 & Shards Dashboard) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
+    <link rel="stylesheet" id="main-stylesheet" data-version="1.1.0" href="{{ url('assets/styles/shards-dashboards.1.1.0.min.css') }}">
+    <link rel="stylesheet" href="{{ url('assets/styles/extras.1.1.0.min.css') }}">
+    <link rel="stylesheet" href="{{ url('assets/styles/accents/danger.1.1.0.css') }}">
+
+    <!-- 3. Plugin CSS (DataTables, Select2, Leaflet + MarkerCluster + Fullscreen, dll) -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/2.0.7/css/dataTables.bootstrap4.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css" />
+    
+    <!-- ⚡ UPDATE CDN FULLSCREEN CSS (jsDelivr) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-fullscreen/dist/leaflet.fullscreen.css" />
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/choices.js/public/assets/styles/choices.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/css/lightbox.min.css" />
+    <link rel="stylesheet" href="{{ url('assets/styles/toastr.min.css') }}">
+    <link rel="stylesheet" href="{{ url('assets/styles/sweetalert2.css') }}">
+    <link rel="stylesheet" href="{{ url('assets/styles/file-upload.css') }}">
+
+    <!-- CSS Custom: Header Transparan Floating & Penyesuaian Layout -->
+    <style>
+        /* ════════════════════════════════════════════════════
+           1. BUAT HEADER / NAVBAR ATAS JADI TRANSPARAN FLOATING
+           ════════════════════════════════════════════════════ */
+        .main-navbar,
+        div.main-navbar {
+            background-color: transparent !important;
+            border-bottom: none !important;
+            box-shadow: none !important;
+            position: absolute !important;
+            top: 0;
+            right: 0;
+            left: auto;
+            width: auto !important;
+            z-index: 1030;
+        }
+
+        .main-navbar nav.navbar {
+            background: transparent !important;
+            border: none !important;
+        }
+
+        /* Hilangkan garis batas dan sesuaikan warna teks Profil */
+        .main-navbar .navbar-nav {
+            border-left: none !important;
+        }
+
+        .main-navbar .nav-link {
+            padding-top: 1rem !important;
+            padding-bottom: 0.5rem !important;
+            color: #3d5170 !important;
+            font-weight: 600;
+        }
+
+        @media (min-width: 768px) {
+            /* 2. KECILKAN SIDEBAR KIRI (Presisi 200px) */
+            .main-sidebar,
+            aside.main-sidebar {
+                width: 200px !important;
+                min-width: 200px !important;
+                max-width: 200px !important;
+            }
+
+            /* 3. GESER KONTEN UTAMA AGAR NAIK PENUH KE ATAS DAN RAPI */
+            .main-content,
+            main.main-content {
+                margin-left: 200px !important;
+                width: calc(100% - 200px) !important;
+                max-width: calc(100% - 200px) !important;
+                flex: 0 0 calc(100% - 200px) !important;
+                padding-top: 1rem !important;
+            }
+
+            /* Rampingkan padding item menu sidebar agar pas dengan teks mentok */
+            .main-sidebar .nav .nav-item .nav-link {
+                padding: 0.6rem 0.8rem !important;
+                font-size: 0.82rem !important;
+                white-space: nowrap !important;
+            }
+
+            .main-sidebar .nav .nav-item .nav-link i {
+                margin-right: 8px !important;
+            }
+        }
+
+        /* 4. TINGGIKAN BOX PETA LEAFLET */
+        #map-bantuan {
+            height: 580px !important;
+            min-height: 500px !important;
+            border-radius: 8px !important;
+        }
+    
+        /* ════════════════════════════════════════════════════
+           5. STANDARISASI MODERN UI: BADGES, STAT CARDS & TABLES
+           ════════════════════════════════════════════════════ */
+        /* Soft Pill Badges */
+        .badge-soft-success {
+            background-color: #dcfce7 !important;
+            color: #15803d !important;
+            border: 1px solid #bbf7d0 !important;
+            font-weight: 600 !important;
+            padding: 4px 10px !important;
+            border-radius: 50rem !important;
+            font-size: 0.78rem !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .badge-soft-warning {
+            background-color: #fef9c3 !important;
+            color: #854d0e !important;
+            border: 1px solid #fef08a !important;
+            font-weight: 600 !important;
+            padding: 4px 10px !important;
+            border-radius: 50rem !important;
+            font-size: 0.78rem !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .badge-soft-danger {
+            background-color: #fee2e2 !important;
+            color: #991b1b !important;
+            border: 1px solid #fecaca !important;
+            font-weight: 600 !important;
+            padding: 4px 10px !important;
+            border-radius: 50rem !important;
+            font-size: 0.78rem !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .badge-soft-info {
+            background-color: #e0f2fe !important;
+            color: #0369a1 !important;
+            border: 1px solid #bae6fd !important;
+            font-weight: 600 !important;
+            padding: 4px 10px !important;
+            border-radius: 50rem !important;
+            font-size: 0.78rem !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .badge-soft-primary {
+            background-color: #ede9fe !important;
+            color: #5b21b6 !important;
+            border: 1px solid #ddd6fe !important;
+            font-weight: 600 !important;
+            padding: 4px 10px !important;
+            border-radius: 50rem !important;
+            font-size: 0.78rem !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .badge-soft-secondary {
+            background-color: #f1f5f9 !important;
+            color: #475569 !important;
+            border: 1px solid #e2e8f0 !important;
+            font-weight: 600 !important;
+            padding: 4px 10px !important;
+            border-radius: 50rem !important;
+            font-size: 0.78rem !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        /* Modern KPI Hero Cards */
+        .hero-metric-card {
+            border: none !important;
+            border-radius: 12px !important;
+            transition: all 0.25s ease-in-out !important;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+            background: #ffffff;
+        }
+        .hero-metric-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.09) !important;
+        }
+        .hero-metric-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            flex-shrink: 0;
+        }
+        .hero-metric-value {
+            font-size: 1.55rem;
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -0.5px;
+            color: #1e293b;
+        }
+        .hero-metric-title {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 700;
+            color: #64748b;
+            margin-bottom: 2px;
+        }
+        .hero-metric-badge {
+            font-size: 0.72rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 20px;
+        }
+
+        /* Modern Table Card */
+        .card-modern {
+            border: none !important;
+            border-radius: 12px !important;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04) !important;
+            overflow: hidden;
+            background: #ffffff;
+        }
+        .card-modern .card-header {
+            background-color: #ffffff !important;
+            border-bottom: 1px solid #f1f5f9 !important;
+            padding: 1rem 1.25rem !important;
+        }
+        .table-modern {
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+            width: 100% !important;
+        }
+        .table-modern thead th {
+            background: #f8fafc !important;
+            color: #475569 !important;
+            font-size: 0.8rem !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.6px !important;
+            font-weight: 700 !important;
+            border-top: none !important;
+            border-bottom: 1px solid #e2e8f0 !important;
+            padding: 12px 14px !important;
+            white-space: nowrap;
+        }
+        .table-modern tbody tr {
+            transition: background-color 0.15s ease;
+        }
+        .table-modern tbody tr:hover {
+            background-color: #f8fafc !important;
+        }
+        .table-modern tbody td {
+            padding: 11px 14px !important;
+            vertical-align: middle !important;
+            border-bottom: 1px solid #f1f5f9 !important;
+            font-size: 0.88rem !important;
+        }
+
+        /* Action Buttons */
+        .btn-action-circle {
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.06);
+        }
+        .btn-action-circle:hover {
+            transform: scale(1.08);
+        }
+    </style>
+
+    <!-- Stack Style untuk Injeksi CSS Khusus dari Blade Child -->
+    @stack('styles')
+</head>
+
+<body class="h-100">
+    <div class="container-fluid">
+        <div class="row">
+            @yield('print')
+
+            @include('dashboard.sidebar')
+
+            <main class="main-content col-lg-10 col-md-9 col-sm-12 p-0 offset-lg-2 offset-md-3">
+                <!-- Main Navbar (Transparan & Floating) -->
+                <div class="main-navbar sticky-top bg-white">
+                    <nav class="navbar align-items-stretch navbar-light flex-md-nowrap p-0">
+                        
+                        <!-- 1. BAGIAN KIRI: Judul Sistem -->
+                        <div class="main-navbar__search w-100 d-none d-md-flex d-lg-flex align-items-center pl-4">
+                            <h5 class="m-0 font-weight-bold text-uppercase" style="color: #2c3e50; letter-spacing: 0.5px;">
+                                Sistem Informasi Monitoring Bantuan Pertanian <span class="text-primary">| Banyuwangi</span>
+                            </h5>
+                        </div>
+
+                        <!-- 2. BAGIAN KANAN: Profil & Logo Banyuwangi -->
+                        <ul class="navbar-nav border-left flex-row ml-auto">
+                            <li class="nav-item dropdown">
+                                <a class="nav-link dropdown-toggle text-nowrap px-3" data-toggle="dropdown" href="#" role="button" aria-haspopup="true" aria-expanded="false">
+                                    
+                                    <!-- Menampilkan Logo Banyuwangi -->
+                                    <img class="user-avatar mr-2" src="/images/logo-banyuwangi.png" alt="Logo Banyuwangi" style="width: 35px; height: 35px; object-fit: contain;">
+                                    
+                                    <span class="d-none d-md-inline-block">{{ $user->name ?? 'Admin' }}</span>
+                                </a>
+                                <div class="dropdown-menu dropdown-menu-small">
+                                    <a class="dropdown-item" href="#" data-toggle="modal" data-target="#profile">
+                                        <i class="material-icons">&#xE7FD;</i> Profile
+                                    </a>
+                                    <div class="dropdown-divider"></div>
+                                    <a class="dropdown-item text-danger btn-logout" href="javascript:void(0)">
+                                        <i class="material-icons text-danger">&#xE879;</i> Logout
+                                    </a>
+                                </div>
+                            </li>
+                        </ul>
+                        <nav class="nav">
+                            <a href="#" class="nav-link nav-link-icon toggle-sidebar d-md-inline d-lg-none text-center border-left" data-toggle="collapse" data-target=".header-navbar" aria-expanded="false" aria-controls="header-navbar">
+                                <i class="material-icons">&#xE5D2;</i>
+                            </a>
+                        </nav>
+                    </nav>
+                </div>
+
+                @yield('content')
+
+                <!-- Footer -->
+                <footer class="main-footer d-flex p-2 px-3 bg-white border-top">
+                    <ul class="nav">
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url('') }}">Home</a>
+                        </li>
+                    </ul>
+                    <span class="copyright ml-auto my-auto mr-2">Copyright © {{ date('Y') }}
+                        <a href="https://www.instagram.com/dispertabwi/?hl=id" target="_blank" rel="noopener noreferrer">Dispertapang & ITernity-ITC</a>
+                    </span>
+                </footer>
+            </main>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SCRIPT LOADER (SESUAI URUTAN SEHARUSNYA)  -->
+    <!-- ========================================== -->
+
+    <!-- 1. jQuery DULU (Tunggal & Utama) -->
+    <script src="{{ url('assets/scripts/jquery-3.6.1.min.js') }}"></script>
+
+    <!-- 2. Popper.js & Bootstrap 4 Bundle -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.3/umd/popper.min.js" integrity="sha384-ZMP7rVo3mIykV+2+9J3UJ46jBk0WLaUAdn689aCwoqbBJiSnjAK/l8WvCWPIPm49" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-Fy6S3B9q64WdZWQUiU+q4/2Lc9npb8tCaSX9FK7E8HnRr0Jz8D6OP9dO5Vg3Q9ct" crossorigin="anonymous"></script>
+
+    <!-- 3. DataTables Core JS -->
+    <script src="https://cdn.datatables.net/2.0.7/js/dataTables.js"></script>
+
+    <!-- 4. DataTables Bootstrap Integration JS -->
+    <script src="https://cdn.datatables.net/2.0.7/js/dataTables.bootstrap4.min.js"></script>
+
+    <!-- 5. Select2 JS -->
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <!-- 6. Chart.js & Shards UI Extensions -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.7.1/Chart.min.js"></script>
+    <script src="https://unpkg.com/shards-ui@latest/dist/js/shards.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sharrre/2.0.1/jquery.sharrre.min.js"></script>
+    <script src="{{ url('assets/scripts/extras.1.1.0.min.js') }}"></script>
+    <script src="{{ url('assets/scripts/shards-dashboards.1.1.0.min.js') }}"></script>
+
+    <!-- 7. Leaflet (Peta / GIS) + MarkerCluster + Fullscreen Plugin -->
+    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+    
+    <!-- ⚡ UPDATE CDN FULLSCREEN JS (jsDelivr) -->
+    <script src="https://cdn.jsdelivr.net/npm/leaflet-fullscreen/dist/Leaflet.fullscreen.min.js"></script>
+
+    <!-- 8. jQuery Cookie (Harus SEBELUM getAuthorization & helper-api.js) -->
+    <script src="{{ url('assets/scripts/jquery-cookie.min.js') }}"></script>
+
+    <!-- 9. Global Variable & Auth Helper -->
+    <script>
+        function get_api_url() {
+            return "<?php echo url('api/'); ?>";
+        }
+        var BASE_URL = "{{ url('') }}";
+
+        function getAuthorization() {
+            return "Bearer " + Cookies.get("{{ env('API_TOKEN') }}");
+        }
+    </script>
+
+    <!-- 10. helper-api.js -->
+    <script src="{{ url('assets/scripts/helper-api.js') }}"></script>
+
+    <!-- 11. Toastr & SweetAlert2 -->
+    <script src="{{ url('assets/scripts/toastr.min.js') }}"></script>
+    <script src="{{ url('assets/scripts/sweetalert2.js') }}"></script>
+
+    <!-- 12. Utilities & Extra Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/choices.js/public/assets/scripts/choices.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/js/lightbox.min.js"></script>
+    <script src="{{ url('assets/scripts/file-upload.js') }}"></script>
+    <script async defer src="https://buttons.github.io/buttons.js"></script>
+
+    <!-- Injeksi Script dari Halaman Anak -->
+    @stack('script')
+
+    <!-- 13. System Global Scripts (Logout & DataTable Fix) -->
+    <script>
+        $(document).ready(function() {
+            // Fix Style Tombol DataTables
+            function change_datatable_button() {
+                $('.dt-button').removeClass("dt-button");
+            }
+            change_datatable_button();
+
+            // Handler Event Logout Global
+            $(document).on('click', '.btn-logout', function(e) {
+                e.preventDefault();
+
+                Swal.fire({
+                    title: 'Logout?',
+                    text: 'Anda ingin melakukan logout!',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3085d6',
+                    cancelButtonColor: '#d33',
+                    confirmButtonText: 'Ya, logout!',
+                    cancelButtonText: 'Tidak'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        apiRequest("POST", "{{ route('api.logout') }}", {}, function(req) {
+                            var pesan = req.message;
+                            if (req.error == true) {
+                                Swal.fire('Gagal melakukan logout!', pesan, 'error');
+                            } else {
+                                Cookies.remove("{{ env('API_TOKEN') }}");
+                                window.location.href = "{{ route('auth.login') }}";
+                            }
+                        }, function(xhr, status, err) {
+                            window.location.href = "{{ route('auth.login') }}";
+                        });
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

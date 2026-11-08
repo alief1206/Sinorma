@@ -1,0 +1,432 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Exports\AlsintanReportExport;
+use App\Models\AlsintanReport;
+use App\Models\District;
+use App\Models\Subdistrict;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\View\View;
+use Maatwebsite\Excel\Facades\Excel;
+
+class AlsintanReportController extends Controller
+{
+    /**
+     * Tampilan utama Dashboard Laporan Pemanfaatan Alsintan
+     */
+    public function index(): View
+    {
+        $user = FuncController::getUser();
+        $districts = District::orderBy('name')->get();
+
+        return view('dashboard.alsintan.index', compact('user', 'districts'));
+    }
+
+    /**
+     * API Server-side DataTables
+     */
+    public function apiIndex(Request $request): JsonResponse
+    {
+        $query = AlsintanReport::query();
+
+        // 1. Search Global
+        $search = $request->input('search.value');
+        if (!empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('alsintan_name', 'like', "%{$search}%")
+                    ->orWhere('kelompok_tani', 'like', "%{$search}%")
+                    ->orWhere('user_and_location', 'like', "%{$search}%")
+                    ->orWhere('kecamatan', 'like', "%{$search}%")
+                    ->orWhere('desa', 'like', "%{$search}%");
+            });
+        }
+
+        // 2. Filter Dinamis
+        if ($request->filled('kecamatan')) {
+            $query->where('kecamatan', $request->kecamatan);
+        }
+
+        if ($request->filled('desa')) {
+            $query->where('desa', $request->desa);
+        }
+
+        if ($request->filled('condition')) {
+            $query->where('condition', $request->condition);
+        }
+
+        if ($request->filled('status_verifikasi')) {
+            $query->where('status_verifikasi', $request->status_verifikasi);
+        }
+
+        if ($request->filled('year')) {
+            $query->whereYear('report_date', $request->year);
+        }
+
+        if ($request->filled('month')) {
+            $query->whereMonth('report_date', $request->month);
+        }
+
+        if ($request->filled('start_date') && $request->filled('end_date')) {
+            $query->whereBetween('report_date', [$request->start_date, $request->end_date]);
+        }
+
+        $recordsTotal = AlsintanReport::count();
+        $recordsFiltered = $query->count();
+
+        // 3. Sorting & Pagination
+        $columns = [
+            0 => 'id',
+            1 => 'report_date',
+            2 => 'kecamatan',
+            3 => 'kelompok_tani',
+            4 => 'alsintan_name',
+            5 => 'total_area',
+            6 => 'condition',
+            7 => 'rental_fee',
+            8 => 'evidence_photo',
+            9 => 'status_verifikasi',
+            10 => 'id',
+        ];
+
+        $orderColIndex = $request->input('order.0.column', 1);
+        $orderDir = $request->input('order.0.dir', 'desc');
+        $orderCol = $columns[$orderColIndex] ?? 'report_date';
+
+        $start = (int) $request->input('start', 0);
+        $length = (int) $request->input('length', 10);
+
+        if ($length > 0) {
+            $data = $query->orderBy($orderCol, $orderDir)
+                ->skip($start)
+                ->take($length)
+                ->get();
+        } else {
+            $data = $query->orderBy($orderCol, $orderDir)->get();
+        }
+
+        // Tambahkan atribut photo_url
+        $data->each(function ($item) {
+            $item->photo_url = $item->photo_url;
+            $item->formatted_report_date = optional($item->report_date)->format('d M Y');
+            $item->formatted_start_date = optional($item->start_date)->format('d M Y');
+            $item->formatted_end_date = optional($item->end_date)->format('d M Y');
+        });
+
+        return response()->json([
+            'draw'            => (int) $request->input('draw', 1),
+            'recordsTotal'    => $recordsTotal,
+            'recordsFiltered' => $recordsFiltered,
+            'data'            => $data,
+        ]);
+    }
+
+    /**
+     * API Detail Laporan (Show)
+     */
+    public function show($id): JsonResponse
+    {
+        $report = AlsintanReport::findOrFail($id);
+        $report->photo_url = $report->photo_url;
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Berhasil mengambil detail laporan alsintan.',
+            'data'    => $report,
+        ]);
+    }
+
+    /**
+     * API Simpan Laporan Manual oleh Admin
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'alsintan_name'     => 'required|string|max:255',
+            'kelompok_tani'     => 'required|string|max:255',
+            'kecamatan'         => 'required|string|max:255',
+            'desa'              => 'required|string|max:255',
+            'start_date'        => 'required|date',
+            'end_date'          => 'required|date|after_or_equal:start_date',
+            'total_area'        => 'required|numeric|min:0',
+            'condition'         => 'required|in:Baik,Rusak Ringan,Rusak Berat',
+            'maintenance_done'  => 'required|string',
+            'description'       => 'nullable|string',
+            'report_date'       => 'required|date',
+            'user_and_location' => 'required|string',
+            'rental_fee'        => 'nullable|numeric|min:0',
+            'coordinate'        => 'nullable|string',
+            'status_verifikasi' => 'required|in:Pending,Terverifikasi,Ditolak',
+            'evidence_photo'    => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $data = $validator->validated();
+
+        if ($request->hasFile('evidence_photo')) {
+            $data['evidence_photo'] = $this->handleUploadPhoto($request->file('evidence_photo'));
+        }
+
+        $report = AlsintanReport::create($data);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Laporan pemanfaatan alsintan berhasil ditambahkan.',
+            'data'    => $report,
+        ], 201);
+    }
+
+    /**
+     * API Update Laporan Alsintan
+     */
+    public function update(Request $request, $id): JsonResponse
+    {
+        $report = AlsintanReport::findOrFail($id);
+
+        $validator = Validator::make($request->all(), [
+            'alsintan_name'     => 'required|string|max:255',
+            'kelompok_tani'     => 'required|string|max:255',
+            'kecamatan'         => 'required|string|max:255',
+            'desa'              => 'required|string|max:255',
+            'start_date'        => 'required|date',
+            'end_date'          => 'required|date|after_or_equal:start_date',
+            'total_area'        => 'required|numeric|min:0',
+            'condition'         => 'required|in:Baik,Rusak Ringan,Rusak Berat',
+            'maintenance_done'  => 'required|string',
+            'description'       => 'nullable|string',
+            'report_date'       => 'required|date',
+            'user_and_location' => 'required|string',
+            'rental_fee'        => 'nullable|numeric|min:0',
+            'coordinate'        => 'nullable|string',
+            'status_verifikasi' => 'required|in:Pending,Terverifikasi,Ditolak',
+            'evidence_photo'    => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $data = $validator->validated();
+
+        if ($request->hasFile('evidence_photo')) {
+            // Hapus foto lama jika ada
+            $this->removeOldPhoto($report->evidence_photo);
+            $data['evidence_photo'] = $this->handleUploadPhoto($request->file('evidence_photo'));
+        } else {
+            unset($data['evidence_photo']);
+        }
+
+        $report->update($data);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Laporan pemanfaatan alsintan berhasil diperbarui.',
+            'data'    => $report,
+        ]);
+    }
+
+    /**
+     * API Hapus Laporan
+     */
+    public function destroy($id): JsonResponse
+    {
+        $report = AlsintanReport::findOrFail($id);
+
+        if ($report->evidence_photo) {
+            $this->removeOldPhoto($report->evidence_photo);
+        }
+
+        $report->delete();
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Laporan pemanfaatan alsintan berhasil dihapus.',
+        ]);
+    }
+
+    /**
+     * Ekspor Data ke Excel / CSV
+     */
+    public function export(Request $request)
+    {
+        $filters = [
+            'kecamatan'         => $request->input('kecamatan'),
+            'desa'              => $request->input('desa'),
+            'condition'         => $request->input('condition'),
+            'status_verifikasi' => $request->input('status_verifikasi'),
+            'year'              => $request->input('year'),
+            'month'             => $request->input('month'),
+            'search'            => $request->input('search'),
+        ];
+
+        $filename = 'laporan_alsintan_' . date('Ymd_His') . '.xlsx';
+
+        return Excel::download(new AlsintanReportExport($filters), $filename);
+    }
+
+    /**
+     * Tampilan Form Publik Mandiri (GET /laporanalsintan)
+     */
+    public function publicCreate(): View
+    {
+        $districts = District::orderBy('name')->get();
+
+        return view('public.laporan_alsintan', compact('districts'));
+    }
+
+    /**
+     * Endpoint Publik untuk Cascading Dropdown Desa (GET /laporanalsintan/subdistricts)
+     */
+    public function getPublicSubdistricts(Request $request): JsonResponse
+    {
+        $query = Subdistrict::query();
+
+        if ($request->filled('id_district')) {
+            $query->where('id_district', $request->id_district);
+        } elseif ($request->filled('name')) {
+            $district = District::where('name', $request->name)->first();
+            if ($district) {
+                $query->where('id_district', $district->id);
+            } else {
+                return response()->json([]);
+            }
+        }
+
+        return response()->json($query->orderBy('name')->get());
+    }
+
+    /**
+     * Method Khusus Integrasi Lanjutan: Form Publik Mandiri
+     * (POST /laporanalsintan) tanpa middleware auth
+     */
+    public function publicStore(Request $request): JsonResponse
+    {
+        $validator = Validator::make($request->all(), [
+            'alsintan_name'     => 'required|string|max:255',
+            'district'          => 'required_without:kecamatan|string|max:100',
+            'kecamatan'         => 'sometimes|string|max:100',
+            'subdistrict'       => 'required_without:desa|string|max:100',
+            'desa'              => 'sometimes|string|max:100',
+            'kelompok_tani'     => 'required|string|max:255',
+            'start_date'        => 'required|date',
+            'end_date'          => 'required|date|after_or_equal:start_date',
+            'total_area'        => 'required|numeric|min:0',
+            'condition'         => 'required|in:Baik,Rusak Ringan,Rusak Berat',
+            'maintenance_done'  => 'required|string',
+            'user_and_location' => 'required|string',
+            'rental_fee'        => 'nullable|numeric|min:0',
+            'description'       => 'nullable|string',
+            'coordinate'        => 'nullable|string',
+            'evidence_photo'    => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first(),
+                'errors'  => $validator->errors(),
+            ], 422);
+        }
+
+        $photoName = null;
+        if ($request->hasFile('evidence_photo')) {
+            $photoName = $this->handleUploadPhoto($request->file('evidence_photo'));
+        }
+
+        $kecamatan = $request->input('district') ?? $request->input('kecamatan');
+        $desa = $request->input('subdistrict') ?? $request->input('desa');
+
+        $report = AlsintanReport::create([
+            'bantuan_id'        => null,
+            'alsintan_name'     => $request->alsintan_name,
+            'kecamatan'         => $kecamatan,
+            'desa'              => $desa,
+            'kelompok_tani'     => $request->kelompok_tani,
+            'start_date'        => $request->start_date,
+            'end_date'          => $request->end_date,
+            'total_area'        => $request->total_area,
+            'condition'         => $request->condition,
+            'maintenance_done'  => $request->maintenance_done,
+            'description'       => $request->description,
+            'report_date'       => now()->toDateString(),
+            'user_and_location' => $request->user_and_location,
+            'rental_fee'        => $request->rental_fee ?? 0,
+            'evidence_photo'    => $photoName,
+            'coordinate'        => $request->coordinate,
+            'status_verifikasi' => 'Terverifikasi',
+        ]);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Laporan pemanfaatan alsintan berhasil dikirim. Terima kasih atas partisipasi Anda!',
+            'data'    => $report,
+        ]);
+    }
+
+    /**
+     * Helper Upload File Foto ke Folder Uploads
+     */
+    private function handleUploadPhoto($photoFile): string
+    {
+        $filename = time() . '_' . Str::random(8) . '.' . $photoFile->getClientOriginalExtension();
+
+        $destPaths = [
+            public_path('uploads'),
+            base_path('../public_html/uploads'),
+        ];
+
+        foreach ($destPaths as $dest) {
+            if (!File::isDirectory($dest)) {
+                File::makeDirectory($dest, 0755, true, true);
+            }
+        }
+
+        // Simpan ke target utama
+        $photoFile->move(public_path('uploads'), $filename);
+
+        // Jika folder cPanel public_html/uploads ada dan berbeda, copy ke sana
+        $cpanelUpload = base_path('../public_html/uploads/' . $filename);
+        $primaryUpload = public_path('uploads/' . $filename);
+        if (File::exists($primaryUpload) && File::isDirectory(base_path('../public_html/uploads')) && $primaryUpload !== $cpanelUpload) {
+            File::copy($primaryUpload, $cpanelUpload);
+        }
+
+        return $filename;
+    }
+
+    /**
+     * Helper Hapus Foto Lama
+     */
+    private function removeOldPhoto(?string $filename): void
+    {
+        if (!$filename) {
+            return;
+        }
+
+        $paths = [
+            public_path('uploads/' . $filename),
+            base_path('../public_html/uploads/' . $filename),
+        ];
+
+        foreach ($paths as $p) {
+            if (File::exists($p)) {
+                File::delete($p);
+            }
+        }
+    }
+}

@@ -1,0 +1,102 @@
+<!-- Main Sidebar -->
+<aside class="main-sidebar col-12 col-md-3 col-lg-2 px-0">
+    <div class="main-navbar">
+      <nav class="navbar align-items-stretch navbar-light bg-white flex-md-nowrap border-bottom p-0">
+        <a class="navbar-brand w-100 mr-0" href="#" style="line-height: 25px;">
+          <div class="d-table m-auto">
+            <img id="main-logo" class="d-inline-block align-top mr-1" style="max-width: 120px;" src="{{ url('assets') }}/images/logo-sinorma.png" alt="Sinorma">
+            {{-- <span class="d-none d-md-inline ml-1">Sinorma</span> --}}
+          </div>
+        </a>
+        <a class="toggle-sidebar d-sm-inline d-md-none d-lg-none">
+          <i class="material-icons">&#xE5C4;</i>
+        </a>
+      </nav>
+    </div>
+    <form action="#" class="main-sidebar__search w-100 border-right d-sm-flex d-md-none d-lg-none">
+      <div class="input-group input-group-seamless ml-3">
+        <div class="input-group-prepend">
+          <div class="input-group-text">
+            <i class="fas fa-search"></i>
+          </div>
+        </div>
+        <input class="navbar-search form-control" type="text" placeholder="Search for something..." aria-label="Search"> </div>
+    </form>
+    <div class="nav-wrapper">
+ @if ($user->role == '1')
+ <ul class="nav flex-column">
+  <li class="nav-item">
+    <a class="nav-link {{ ( request()->segment(2) == 'index' || empty(request()->segment(2)) )?'active':'' }}" href="{{ url('dashboard') }}">
+      <i class="material-icons">dashboard</i>
+      <span>Dashboard</span>
+    </a>
+  </li>
+  <li class="nav-item">
+      <a class="nav-link {{ request()->segment(2) == 'farmers' ? 'active' : '' }}" href="{{ route('dashboard.farmers') }}">
+          <i class="material-icons">analytics</i>
+          <span>Data Petani</span>
+      </a>
+  </li>
+  <li class="nav-item">
+      <a class="nav-link {{ request()->segment(2) == 'farmer-groups' ? 'active' : '' }}" href="{{ route('dashboard.farmer_groups') }}">
+          <i class="material-icons">group_work</i>
+          <span>Kelompok Tani</span>
+      </a>
+  </li>
+  <li class="nav-item">
+      <a class="nav-link {{ request()->segment(2) == 'data-support' ? 'active' : '' }}" href="{{ route('dashboard.data-support') }}">
+          <i class="material-icons">analytics</i>
+          <span>Data Bantuan</span>
+      </a>
+  </li>
+  <li class="nav-item">
+      <a class="nav-link {{ request()->segment(2) == 'data-programs' ? 'active' : '' }}" href="{{ route('dashboard.data-programs') }}">
+          <i class="material-icons">analytics</i>
+          <span>Data Program</span>
+      </a>
+  </li>
+      <li class="nav-item">
+        <a class="nav-link {{ request()->segment(2) == 'data-employee' ? 'active' : '' }}" href="{{ route('dashboard.data-employee') }}">
+            <i class="material-icons">analytics</i>
+            <span>Data Pegawai</span>
+        </a>
+</li>
+  <li class="nav-item">
+      <a class="nav-link {{ request()->segment(2) == 'profile' ? 'active' : '' }}" href="{{ route('dashboard.profile') }}">
+          <i class="material-icons">account_circle</i>
+          <span>Profile</span>
+      </a>
+  </li>
+
+
+</ul>
+@else
+<ul class="nav flex-column">
+  <li class="nav-item">
+    <a class="nav-link {{ request()->segment(2) == 'farmers' ? 'active' : '' }}" href="{{ route('dashboard.farmers') }}">
+        <i class="material-icons">analytics</i>
+        <span>Data Petani</span>
+    </a>
+</li>
+<li class="nav-item">
+    <a class="nav-link {{ request()->segment(2) == 'farmer-groups' ? 'active' : '' }}" href="{{ route('dashboard.farmer_groups') }}">
+        <i class="material-icons">group_work</i>
+        <span>Kelompok Tani</span>
+    </a>
+</li>
+<li class="nav-item">
+  <a class="nav-link {{ request()->segment(2) == 'data-support' ? 'active' : '' }}" href="{{ route('dashboard.data-support') }}">
+      <i class="material-icons">analytics</i>
+      <span>Data Bantuan</span>
+  </a>
+</li>
+<li class="nav-item">
+  <a class="nav-link {{ request()->segment(2) == 'profile' ? 'active' : '' }}" href="{{ route('dashboard.profile') }}">
+      <i class="material-icons">account_circle</i>
+      <span>Profile</span>
+  </a>
+</li>
+</ul>
+ @endif
+    </div>
+  </aside>

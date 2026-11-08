@@ -1,0 +1,564 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Imports\DataHelpImport;
+use App\Models\DataHelper;
+use App\Models\FarmerGroup;
+use App\Models\Program;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Maatwebsite\Excel\Facades\Excel;
+
+class DataHelpController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index(Request $request)
+    {
+        $user = $request->user();
+
+        $draw   = intval($request->input('draw'));
+        $start  = intval($request->input('start'));
+        $length = intval($request->input('length'));
+
+        $searchValue = $request->input('search.value');
+
+        // Ambil filter bawaan DataTable (pencarian per kolom)
+        $filterDistrict    = isset($request->input('columns')[1]['search']['value']) ? $request->input('columns')[1]['search']['value'] : '';
+        $filterSubdistrict = isset($request->input('columns')[2]['search']['value']) ? $request->input('columns')[2]['search']['value'] : '';
+        $filterFarmerGroup = isset($request->input('columns')[5]['search']['value']) ? $request->input('columns')[5]['search']['value'] : '';
+        $filteryears       = isset($request->input('columns')[8]['search']['value']) ? $request->input('columns')[8]['search']['value'] : '';
+
+        // Filter berbasis ID dari Select2 Multi
+        $selectedPrograms     = $this->normalizeFilter($request->input('selected_programs'));
+        $selectedDistricts    = $this->normalizeFilter($request->input('selected_districts'));
+        $selectedSubdistricts = $this->normalizeFilter($request->input('selected_subdistricts'));
+        $selectedFarmerGroups = $this->normalizeFilter($request->input('selected_farmer_groups'));
+        $selectedYears        = $this->normalizeFilter($request->input('selected_years'));
+        $selectedOfficers     = $this->normalizeFilter($request->input('selected_officers'));
+
+        // Query Relasi Eloquent
+        $query = DataHelper::with([
+            'farmer.subdistrict.user',
+            'farmer.subdistrict.district',
+            'farmer.farmerGroup',
+            'program'
+        ]);
+
+        if ($user && $user->role == '2') {
+            $query->whereHas('farmer.subdistrict.district', function ($q) use ($user) {
+                $q->where('id', $user->id_district);
+            });
+        }
+
+        // --- FILTER SELECT2 MULTI-SELECT BERBASIS ID ---
+        if (!empty($selectedPrograms)) {
+            $query->whereIn('program_id', $selectedPrograms);
+        }
+
+        if (!empty($selectedDistricts)) {
+            $query->whereHas('farmer.subdistrict.district', function ($q) use ($selectedDistricts) {
+                $q->whereIn('id', $selectedDistricts);
+            });
+        }
+
+        if (!empty($selectedSubdistricts)) {
+            $query->whereHas('farmer.subdistrict', function ($q) use ($selectedSubdistricts) {
+                $q->whereIn('id', $selectedSubdistricts);
+            });
+        }
+
+        if (!empty($selectedFarmerGroups)) {
+            $query->whereHas('farmer.farmerGroup', function ($q) use ($selectedFarmerGroups) {
+                $q->whereIn('id', $selectedFarmerGroups);
+            });
+        }
+
+        if (!empty($selectedYears)) {
+            $query->whereIn('year', $selectedYears);
+        }
+
+        if (!empty($selectedOfficers)) {
+            $query->whereHas('farmer.subdistrict.user', function ($q) use ($selectedOfficers) {
+                $q->whereIn('id', $selectedOfficers);
+            });
+        }
+
+        // --- FILTER PENCARIAN PER KOLOM ---
+        if ($filterDistrict) {
+            $query->whereHas('farmer.subdistrict.district', function ($q) use ($filterDistrict) {
+                $q->where('name', 'LIKE', "%{$filterDistrict}%");
+            });
+        }
+
+        if ($filterSubdistrict) {
+            $query->whereHas('farmer.subdistrict', function ($q) use ($filterSubdistrict) {
+                $q->where('name', 'LIKE', "%{$filterSubdistrict}%");
+            });
+        }
+
+        if ($filterFarmerGroup) {
+            $query->whereHas('farmer.farmerGroup', function ($q) use ($filterFarmerGroup) {
+                $q->where('name', 'LIKE', "%{$filterFarmerGroup}%");
+            });
+        }
+
+        if ($filteryears) {
+            $query->where('year', 'LIKE', "%{$filteryears}%");
+        }
+
+        // Handle search global
+        if ($searchValue) {
+            $query->where(function ($q) use ($searchValue) {
+                $q->whereHas('farmer', function ($query) use ($searchValue) {
+                    $query->where('nik', 'LIKE', "%{$searchValue}%");
+                })->orWhereHas('farmer', function ($query) use ($searchValue) {
+                    $query->where('name', 'LIKE', "%{$searchValue}%");
+                });
+            });
+        }
+
+        $totalRecords = $query->count();
+
+        if ($length > 0 && $length <= 50000) {
+            $query->skip($start)->take($length);
+        }
+
+        $data = $query->get();
+
+        return response()->json([
+            'message'         => 'Berhasil mengambil data.',
+            'draw'            => $draw,
+            'recordsTotal'    => $totalRecords,
+            'recordsFiltered' => $totalRecords,
+            'data'            => $data->map(function ($item) {
+                return [
+                    'id'                      => $item->id,
+                    'farmer_id'               => $item->farmer_id ?? '',
+                    'program_id'              => $item->program_id ?? '',
+                    'farmer_name'             => optional($item->farmer)->name ?? '',
+                    'farmer_nik'              => optional($item->farmer)->nik ?? '',
+                    'farmer_group'            => optional(optional($item->farmer)->farmerGroup)->name ?? (optional($item->farmer)->farmer_group ?? ''),
+                    'district'                => optional(optional(optional($item->farmer)->subdistrict)->district)->name ?? '',
+                    'subdistrict'             => optional(optional($item->farmer)->subdistrict)->name ?? '',
+                    'program_name'            => optional($item->program)->name ?? '',
+                    'program_color'           => optional($item->program)->color ?? '#3caea3',
+                    'unit'                    => $item->unit,
+                    'year'                    => $item->year,
+                    'status'                  => $item->status,
+                    'satuan'                  => $item->satuan,
+                    'koordinat'               => $item->koordinat,
+                    'farmer_group_coordinate' => optional(optional($item->farmer)->farmerGroup)->coordinate ?: (
+                        optional(FarmerGroup::where('name', optional($item->farmer)->farmer_group)->first())->coordinate ?? ''
+                    ),
+                    'subdistrict_coordinate'  => optional(optional($item->farmer)->subdistrict)->coordinate ?? '',
+                    'picture'                 => $item->picture,
+                    'officer_name'            => optional(optional(optional($item->farmer)->subdistrict)->user)->name ?? '-',
+                ];
+            })
+        ]);
+    }
+
+    /**
+     * 📊 Menghitung ringkasan jumlah petani per program berdasarkan filter yang aktif.
+     */
+    public function programSummary(Request $request)
+    {
+        $user = $request->user();
+
+        $selectedPrograms     = $this->normalizeFilter($request->input('selected_programs'));
+        $selectedDistricts    = $this->normalizeFilter($request->input('selected_districts'));
+        $selectedSubdistricts = $this->normalizeFilter($request->input('selected_subdistricts'));
+        $selectedFarmerGroups = $this->normalizeFilter($request->input('selected_farmer_groups'));
+        $selectedYears        = $this->normalizeFilter($request->input('selected_years'));
+        $selectedOfficers     = $this->normalizeFilter($request->input('selected_officers'));
+
+        $aggregate = DataHelper::query()
+            ->leftJoin('farmers', 'farmers.id', '=', 'data_helps.farmer_id')
+            ->leftJoin('farmer_groups', 'farmer_groups.id', '=', 'farmers.farmer_group_id')
+            ->leftJoin('subdistricts', 'subdistricts.id', '=', 'farmers.id_subdistrict')
+            ->leftJoin('districts', 'districts.id', '=', 'subdistricts.id_district')
+            ->leftJoin('users as officers', 'officers.id', '=', 'subdistricts.user_id')
+            ->when($user && $user->role == '2', fn ($q) => $q->where('districts.id', $user->id_district))
+            ->when(!empty($selectedPrograms), fn ($q) => $q->whereIn('data_helps.program_id', $selectedPrograms))
+            ->when(!empty($selectedDistricts), fn ($q) => $q->whereIn('districts.id', $selectedDistricts))
+            ->when(!empty($selectedSubdistricts), fn ($q) => $q->whereIn('subdistricts.id', $selectedSubdistricts))
+            ->when(!empty($selectedFarmerGroups), fn ($q) => $q->whereIn('farmer_groups.id', $selectedFarmerGroups))
+            ->when(!empty($selectedYears), fn ($q) => $q->whereIn('data_helps.year', $selectedYears))
+            ->when(!empty($selectedOfficers), fn ($q) => $q->whereIn('officers.id', $selectedOfficers))
+            ->selectRaw('data_helps.program_id as pid, COUNT(DISTINCT data_helps.farmer_id) as jumlah_petani')
+            ->groupBy('data_helps.program_id')
+            ->pluck('jumlah_petani', 'pid');
+
+        $programQuery = Program::query()
+            ->select('id', 'name', 'color')
+            ->orderBy('name');
+
+        if (!empty($selectedPrograms)) {
+            $programQuery->whereIn('id', $selectedPrograms);
+        }
+
+        $programs = $programQuery->get();
+
+        $data = $programs->map(function ($program) use ($aggregate) {
+            return [
+                'id'            => $program->id,
+                'name'          => $program->name,
+                'color'         => $program->color ?? '#007bff',
+                'jumlah_petani' => (int) ($aggregate[$program->id] ?? 0),
+            ];
+        });
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Berhasil mengambil ringkasan program.',
+            'data'    => $data,
+        ]);
+    }
+
+    /**
+     * Helper: Normalisasi nilai filter agar bisa dipakai di whereIn.
+     */
+    private function normalizeFilter($value)
+    {
+        if (is_null($value) || $value === '') return [];
+        if (is_array($value)) {
+            $filtered = array_filter($value, fn($v) => $v !== '' && $v !== null);
+            return array_map(fn($v) => (int) $v, array_values($filtered));
+        }
+        if (is_string($value) && str_contains($value, ',')) {
+            return array_map('intval', array_filter(explode(',', $value)));
+        }
+        return [(int) $value];
+    }
+
+    /**
+     * 📍 Memperbarui koordinat titik lokasi bantuan dari peta interaktif.
+     */
+    public function updateLocation(Request $request, $id)
+    {
+        $validator = Validator::make($request->all(), [
+            'latitude'  => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first(),
+            ], 422);
+        }
+
+        $helper = DataHelper::find($id);
+        if (!$helper) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Data bantuan tidak ditemukan.',
+            ], 404);
+        }
+
+        $coordinate = $this->sanitizeCoordinate(
+            $request->input('latitude') . ', ' . $request->input('longitude')
+        );
+
+        if (!$coordinate) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Format koordinat tidak valid.',
+            ], 422);
+        }
+
+        $helper->koordinat = $coordinate;
+        $helper->save();
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Koordinat berhasil diperbarui.',
+            'data'    => [
+                'id'        => $helper->id,
+                'koordinat' => $helper->koordinat,
+            ],
+        ]);
+    }
+
+    public function create() 
+    {
+        //
+    }
+
+    /**
+     * Store Data Bantuan (Whitelisting Fillable Field & Sanitizer)
+     */
+    public function store(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'farmer_id'  => 'required|integer',
+            'program_id' => 'required|integer',
+            'unit'       => 'required|string|max:255',
+            'year'       => 'required|integer',
+            'status'     => 'required|string|max:255',
+            // Koordinat: Boleh kosong, jika diisi wajib format valid
+            'koordinat'  => [
+                'nullable',
+                'string',
+                'max:255',
+                'regex:/^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$/'
+            ],
+            'picture'    => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
+        ], $this->coordinateValidationMessages());
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => Str::ucfirst($validator->errors()->first()),
+                'data'    => null
+            ], 422);
+        }
+
+        // Sanitize Auto-Fix: koreksi kesalahan input umum
+        $koordinat = $this->sanitizeCoordinate($request->input('koordinat'));
+        
+        // Ambil hanya field fillable
+        $fillable = (new DataHelper)->getFillable();
+        $data = $request->only($fillable);
+        
+        // Override dengan koordinat yang sudah dibersihkan
+        $data['koordinat'] = $koordinat;
+
+        if ($request->hasFile('picture')) {
+            $file = $request->file('picture');
+            $cleanFileName = preg_replace('/\s+/', '_', $file->getClientOriginalName());
+            $filename = time() . '_' . $cleanFileName;
+            $file->move(public_path('uploads'), $filename);
+            $data['picture'] = $filename;
+        }
+
+        $helper = DataHelper::create($data);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Data berhasil disimpan.',
+            'data'    => $helper
+        ], 201);
+    }
+
+    public function show(string $id)
+    {
+        $data = DataHelper::find($id);
+        if ($data) {
+            return Response::json($data);
+        } else {
+            return Response::json(['message' => 'Data not found'], 404);
+        }
+    }
+
+    public function edit(string $id) 
+    {
+        //
+    }
+
+    /**
+     * Update Data Bantuan (Whitelisting Fillable Field & Sanitizer)
+     */
+    public function update(Request $request, $id)
+    {
+        $validator = Validator::make($request->all(), [
+            'unit'      => 'required|string|max:255',
+            'year'      => 'required|integer',
+            'status'    => 'required|string|max:255',
+            // Koordinat: Sama seperti store
+            'koordinat' => [
+                'nullable',
+                'string',
+                'max:255',
+                'regex:/^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$/'
+            ],
+            'picture'   => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
+        ], $this->coordinateValidationMessages());
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => Str::ucfirst($validator->errors()->first()),
+                'data'    => null
+            ], 422);
+        }
+
+        $helper = DataHelper::find($id);
+        if (!$helper) {
+            return response()->json(['error' => 'Data not found'], 404);
+        }
+
+        // Ambil hanya field fillable + sanitize koordinat
+        $fillable = (new DataHelper)->getFillable();
+        $updateData = $request->only($fillable);
+        $updateData['koordinat'] = $this->sanitizeCoordinate($request->input('koordinat'));
+
+        if ($request->hasFile('picture')) {
+            if ($helper->picture && file_exists(public_path('uploads/' . $helper->picture))) {
+                @unlink(public_path('uploads/' . $helper->picture));
+            }
+
+            $file = $request->file('picture');
+            $cleanFileName = preg_replace('/\s+/', '_', $file->getClientOriginalName());
+            $filename = time() . '_' . $cleanFileName;
+            $file->move(public_path('uploads'), $filename);
+            $updateData['picture'] = $filename;
+        }
+
+        $helper->update($updateData);
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Data berhasil diubah.',
+            'data'    => $helper
+        ], 200);
+    }
+
+    public function destroy($id)
+    {
+        $helper = DataHelper::find($id);
+        if (!$helper) {
+            return response()->json(['error' => 'Data not found'], 404);
+        }
+
+        if ($helper->picture) {
+            $filePath = public_path('uploads/' . $helper->picture);
+
+// Berkas dibiarkan untuk diproses oleh queue worker
+        }
+
+        $helper->delete();
+        return response()->json([
+            'status'  => true,
+            'message' => 'Data deleted successfully',
+        ], 200);
+    }
+
+    public function import(Request $request)
+    {
+        ini_set('memory_limit', '-1');
+        ini_set('max_execution_time', 0);
+        set_time_limit(0);
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|file|mimes:xlsx|max:20128',
+        ]);
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first(),
+                'data'    => null
+            ], 422);
+        }
+
+        try {
+            $file = $request->file('file');
+            $fileName = time() . '_data_support_' . Str::random(5) . '.' . $file->getClientOriginalExtension();
+            $filePath = public_path('assets/imports/' . $fileName);
+
+            $file->move(public_path('assets/imports'), $fileName);
+
+            $failedFileName = 'failed_data_' . date('Y-m-d_His') . '.xlsx';
+            $import = new DataHelpImport($failedFileName);
+            Excel::queueImport($import, public_path('assets/imports/' . $fileName));
+
+// Berkas dibiarkan untuk diproses oleh queue worker
+
+            $failedFileUrl = url('storage/exports/' . $failedFileName);
+
+            return response()->json([
+                'status'  => true,
+                'message' => 'Data berhasil diimport.',
+                'data'    => [
+                    'failed_file' => $failedFileUrl
+                ]
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Terjadi kesalahan saat mengimpor data: ' . $e->getMessage(),
+                'data'    => null
+            ], 500);
+        }
+    }
+
+    // ==========================================
+    // 🛡️ KOORDINAT VALIDATION & SANITIZER
+    // ==========================================
+
+    /**
+     * Custom error messages untuk validasi koordinat.
+     */
+    private function coordinateValidationMessages(): array
+    {
+        return [
+            'koordinat.regex' => 'Format koordinat salah! Gunakan format "latitude, longitude" dengan pemisah koma (contoh: -8.428564, 114.230966) atau kosongkan saja.',
+            'koordinat.max'   => 'Koordinat terlalu panjang (maks 255 karakter).',
+        ];
+    }
+
+    /**
+     * Sanitize / auto-fix koordinat dari kesalahan ketik umum.
+     * Mengembalikan string yang sudah bersih atau null jika tidak bisa diperbaiki.
+     *
+     * Pola yang ditangani:
+     *   - Trim whitespace di awal/akhir
+     *   - Ganti double-space dengan single space
+     *   - Auto-fix titik salah ketik di tengah (misal "-8.428564. 114.230966" → "-8.428564, 114.230966")
+     *   - Auto-fix double titik (misal "-8.428564..114.230966")
+     *   - Auto-fix penulisan pemisah simbol titik koma atau pipe "; " atau "| " → ", "
+     *   - Auto-pasang koma jika user tulis spasi saja (misal "-8.428564 114.230966" → "-8.428564, 114.230966")
+     */
+    private function sanitizeCoordinate(?string $raw): ?string
+    {
+        if ($raw === null) return null;
+        $coord = trim($raw);
+        if ($coord === '') return null;
+
+        // Normalkan whitespace: collapse multiple spaces into single space
+        $coord = preg_replace('/\s+/', ' ', $coord);
+
+        // Auto-fix 1: Pola "-8.428564. 114.230966" → "-8.428564, 114.230966"
+        $coord = preg_replace(
+            '/^([-+]?\d+(?:\.\d+)?)\.\s+([-+]?\d+(?:\.\d+)?)$/',
+            '$1, $2',
+            $coord
+        );
+
+        // Auto-fix 2: Double titik ".." atau "... " di tengah
+        $coord = preg_replace('/\s*\.\s*\.\s*/', '. ', $coord);
+
+        // Auto-fix 3: Double koma ",,"
+        $coord = preg_replace('/,{2,}/', ',', $coord);
+
+        // Auto-fix 4: Pemisah titik koma atau pipe → koma
+        $coord = str_replace([';', '|'], ',', $coord);
+
+        // Auto-fix 5: Jika tidak ada koma tapi ada spasi di antara dua angka desimal,
+        // inject koma. (misal "-8.428564 114.230966" → "-8.428564, 114.230966")
+        if (strpos($coord, ',') === false && preg_match('/^[-+]?\d+(?:\.\d+)?\s+[-+]?\d+(?:\.\d+)?$/', $coord)) {
+            $coord = preg_replace('/\s+/', ', ', $coord, 1);
+        }
+
+        // Auto-fix 6: Trim trailing comma atau dot
+        $coord = trim($coord, " \t\n\r\0\x0B,.");
+
+        // Normalkan: pastikan tepat satu spasi setelah koma
+        $coord = preg_replace('/,\s*/', ', ', $coord);
+
+        // Validasi akhir: jika tidak sesuai pola valid "lat, lng" → paksa null agar fallback berjalan
+        $validPattern = '/^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$/';
+        if (!preg_match($validPattern, $coord)) {
+            return null;
+        }
+
+        return $coord;
+    }
+}

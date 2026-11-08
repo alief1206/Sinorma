@@ -1,0 +1,132 @@
+<?php
+
+use App\Http\Controllers\Api\DataHelpController;
+use App\Http\Controllers\AlsintanReportController;
+use App\Http\Controllers\DtsenController;
+use App\Http\Controllers\FarmerController;
+use App\Http\Controllers\FarmerGroupController;
+use App\Http\Controllers\FuncController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\SearchController;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Facades\Route;
+
+/*
+|--------------------------------------------------------------------------
+| Web Routes
+|--------------------------------------------------------------------------
+|
+| Here is where you can register web routes for your application. These
+| routes are loaded by the RouteServiceProvider and all of them will
+| be assigned to the "web" middleware group. Make something great!
+|
+*/
+
+Route::get('/test-login', function () {
+    return view('login');
+})->name('test-login');
+
+Route::post('/search-nik', [SearchController::class, 'searchByNik'])
+    ->middleware(['check.token', 'permission:1,2', 'throttle:20,1']);
+
+Route::middleware('check.token')->group(function () {
+    Route::get('/auth/login', function () {
+        return view('auth.login');
+    })->name('auth.login');
+
+    // Group dengan Permission 1 & 2
+    Route::middleware(['permission:1,2'])->prefix('dashboard')->group(function () {
+        Route::get('farmers', [FarmerController::class, 'index'])->name('dashboard.farmers');
+        Route::post('/farmers', [FarmerController::class, 'store'])->name('add-farmers');
+        Route::post('/farmers/update/{id}', [FarmerController::class, 'update'])->name('farmers.update');
+        Route::get('/farmers/{id}', [FarmerController::class, 'show']);
+        Route::delete('/farmers/{id}', [FarmerController::class, 'destroy'])->name('farmers.destroy');
+
+        Route::get('farmer-groups', [FarmerGroupController::class, 'index'])->name('dashboard.farmer_groups');
+        Route::get('api/farmer-groups', [FarmerGroupController::class, 'getData'])->name('api.farmer_groups');
+
+        Route::get('data-support', function () {
+            $user = FuncController::getUser();
+            return view('dashboard.datahelper', compact('user'));
+        })->name('dashboard.data-support');
+
+        Route::post('data-support/update-location/{id}', [DataHelpController::class, 'updateLocation'])
+            ->name('dashboard.data-support.update-location');
+        // Route Laporan Alsintan
+        Route::get('laporan-alsintan', [AlsintanReportController::class, 'index'])->name('dashboard.alsintan.index');
+        Route::get('laporan-alsintan/export', [AlsintanReportController::class, 'export'])->name('dashboard.alsintan.export');
+
+        // Route DTSEN Kemiskinan
+        Route::get('dtsen-kemiskinan', [DtsenController::class, 'index'])->name('dashboard.dtsen-kemiskinan');
+        Route::get('dtsen-kemiskinan/mini-stats', [DtsenController::class, 'miniStats'])->name('dashboard.dtsen-kemiskinan.mini-stats');
+        Route::get('dtsen-kemiskinan/check-nik', [DtsenController::class, 'checkNik'])->name('dashboard.dtsen-kemiskinan.check-nik');
+        Route::get('dtsen-kemiskinan/district-options', [DtsenController::class, 'districtOptions'])->name('dashboard.dtsen-kemiskinan.district-options');
+        Route::get('dtsen-kemiskinan/mismatch-top', [DtsenController::class, 'mismatchTop'])->name('dashboard.dtsen-kemiskinan.mismatch-top');
+
+        Route::get('profile', function () {
+            $user = FuncController::getUser();
+            return view('dashboard.profile', compact('user'));
+        })->name('dashboard.profile');
+    });
+
+    // Group khusus Permission 1
+    Route::middleware(['permission:1'])->prefix('dashboard')->group(function () {
+        Route::get('/', [HomeController::class, 'dashboard'])->name('dashboard.index');
+
+        Route::get('data-employee', function () {
+            $user = FuncController::getUser();
+            return view('dashboard.employee', compact('user'));
+        })->name('dashboard.data-employee');
+
+        Route::get('data-programs', function () {
+            $user = FuncController::getUser();
+            return view('dashboard.programs', compact('user'));
+        })->name('dashboard.data-programs');
+    });
+    Route::get('/', [HomeController::class, 'index'])->name('home');
+});
+
+// =========================================================================
+// ROUTE FORM PUBLIK LAPORAN ALSINTAN (MANDIRI / TANPA LOGIN)
+// =========================================================================
+Route::get('/laporanalsintan', [AlsintanReportController::class, 'publicCreate'])->name('alsintan.public.create');
+Route::get('/laporanalsintan/subdistricts', [AlsintanReportController::class, 'getPublicSubdistricts'])->name('alsintan.public.subdistricts');
+Route::post('/laporanalsintan', [AlsintanReportController::class, 'publicStore'])->name('alsintan.public.store');
+
+// =========================================================================
+// ROUTE KHUSUS: MENYAJIKAN FOTO DARI FOLDER UPLOADS DENGAN VALIDASI KEAMANAN
+// =========================================================================
+Route::get('/uploads/{filename}', function ($filename) {
+    $safeName = basename($filename);
+
+    if ($safeName !== $filename || str_contains($safeName, '..') || str_contains($safeName, '/')) {
+        abort(404);
+    }
+
+    $ext = strtolower(pathinfo($safeName, PATHINFO_EXTENSION));
+    $allowedExt = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+    if (!in_array($ext, $allowedExt, true)) {
+        abort(404);
+    }
+
+    $paths = [
+        base_path('public/uploads/' . $safeName),
+        public_path('uploads/' . $safeName),
+        base_path('../public_html/uploads/' . $safeName),
+    ];
+
+    $finalPath = null;
+    foreach ($paths as $p) {
+        if (File::exists($p) && File::isFile($p)) {
+            $finalPath = $p;
+            break;
+        }
+    }
+
+    if (!$finalPath) {
+        abort(404);
+    }
+
+    return response()->file($finalPath);
+})->where('filename', '[A-Za-z0-9._-]+');
