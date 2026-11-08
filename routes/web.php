@@ -1,6 +1,8 @@
 <?php
 
+use App\Exports\DataHelpExport;
 use App\Http\Controllers\Api\DataHelpController;
+use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\AlsintanReportController;
 use App\Http\Controllers\DtsenController;
 use App\Http\Controllers\FarmerController;
@@ -13,6 +15,7 @@ use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Route;
+use Maatwebsite\Excel\Facades\Excel;
 
 /*
 |--------------------------------------------------------------------------
@@ -70,6 +73,12 @@ Route::middleware('check.token')->group(function () {
         Route::get('laporan-alsintan', [AlsintanReportController::class, 'index'])->name('dashboard.alsintan.index');
         Route::get('laporan-alsintan/export', [AlsintanReportController::class, 'export'])->name('dashboard.alsintan.export');
 
+        // Rute Aman Ekspor Data (Hanya dapat diakses setelah login via Cookie Token)
+        Route::get('datafarmer/export', [FarmerController::class, 'export'])->name('auth.datafarmer.export');
+        Route::get('datahelper/export', function () {
+            return Excel::download(new DataHelpExport, 'data_bantuan.xlsx');
+        })->name('auth.datahelper.export');
+
         // Route DTSEN Kemiskinan
         Route::get('dtsen-kemiskinan', [DtsenController::class, 'index'])->name('dashboard.dtsen-kemiskinan');
         Route::get('dtsen-kemiskinan/mini-stats', [DtsenController::class, 'miniStats'])->name('dashboard.dtsen-kemiskinan.mini-stats');
@@ -86,6 +95,9 @@ Route::middleware('check.token')->group(function () {
     // Group khusus Permission 1
     Route::middleware(['permission:1'])->prefix('dashboard')->group(function () {
         Route::get('/', [HomeController::class, 'dashboard'])->name('dashboard.index');
+
+        // Rute Aman Impor Pegawai (Khusus Admin / Permission 1)
+        Route::post('employee/import', [EmployeeController::class, 'import'])->name('auth.employee.import');
 
         Route::get('data-employee', function () {
             $user = FuncController::getUser();
@@ -105,7 +117,7 @@ Route::middleware('check.token')->group(function () {
 // =========================================================================
 Route::get('/laporanalsintan', [AlsintanReportController::class, 'publicCreate'])->name('alsintan.public.create');
 Route::get('/laporanalsintan/subdistricts', [AlsintanReportController::class, 'getPublicSubdistricts'])->name('alsintan.public.subdistricts');
-Route::post('/laporanalsintan', [AlsintanReportController::class, 'publicStore'])->name('alsintan.public.store');
+Route::post('/laporanalsintan', [AlsintanReportController::class, 'publicStore'])->middleware('throttle:10,1')->name('alsintan.public.store');
 
 // =========================================================================
 // ROUTE KHUSUS: MENYAJIKAN FOTO DARI FOLDER UPLOADS DENGAN VALIDASI KEAMANAN

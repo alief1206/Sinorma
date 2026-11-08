@@ -167,12 +167,14 @@ function handleImportEmployee(e) {
     btn.innerText = "Memproses...";
 
     // Tembak langsung ke rute penjinak auth yang aman tanpa restriksi Sanctum API
-    fetch("{{ url('api/auth/employee/import') }}", {
+    fetch("{{ route('auth.employee.import') }}", {
         method: "POST",
         body: formData,
         headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-        }
+            'X-Requested-With': 'XMLHttpRequest',
+            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+        },
+        credentials: 'same-origin'
     })
     .then(response => response.json())
     .then(data => {

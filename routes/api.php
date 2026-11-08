@@ -94,14 +94,4 @@ Route::middleware(['auth:sanctum'])->name('api.')->group(function () {
 
 Route::prefix('auth')->group(function () {
     Route::post('login', [AuthController::class, 'login'])->name('api.login');
-
-    Route::get('datahelper/export', function () {
-        return Excel::download(new DataHelpExport, 'data_bantuan.xlsx');
-    })->name('auth.datahelper.export');
-
-    // Mengalihkan ekspor data petani langsung ke metode Stream kilat di FarmerController
-    Route::get('datafarmer/export', [FarmerController::class, 'export'])->name('auth.datafarmer.export');
-
-    // Pindahkan rute import pegawai ke sini agar tidak dicekal oleh Token Sanctum API
-    Route::post('employee/import', [EmployeeController::class, 'import'])->name('auth.employee.import');
 });

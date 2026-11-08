@@ -383,7 +383,10 @@ class AlsintanReportController extends Controller
      */
     private function handleUploadPhoto($photoFile): string
     {
-        $filename = time() . '_' . Str::random(8) . '.' . $photoFile->getClientOriginalExtension();
+        $rawExt = strtolower($photoFile->extension() ?: $photoFile->getClientOriginalExtension());
+        $allowed = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+        $ext = in_array($rawExt, $allowed, true) ? $rawExt : 'jpg';
+        $filename = time() . '_' . Str::random(12) . '.' . $ext;
 
         $destPaths = [
             public_path('uploads'),
@@ -417,6 +420,7 @@ class AlsintanReportController extends Controller
         if (!$filename) {
             return;
         }
+        $filename = basename($filename);
 
         $paths = [
             public_path('uploads/' . $filename),

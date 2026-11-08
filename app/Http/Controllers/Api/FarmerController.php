@@ -234,14 +234,26 @@ class FarmerController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        $farmer = Farmer::find($id);
+        $farmer = Farmer::with('subdistrict')->find($id);
 
         if (!$farmer) {
             return response()->json([
                 'status'  => false,
                 'message' => 'Petani tidak ditemukan.',
                 'data'    => null
-            ], 422);
+            ], 404);
+        }
+
+        $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($user && $user->role != 1 && !empty($user->id_district)) {
+            $districtId = $farmer->subdistrict ? $farmer->subdistrict->id_district : null;
+            if ($districtId && $districtId != $user->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
         }
 
         $validator = Validator::make($request->all(), [
@@ -307,14 +319,27 @@ class FarmerController extends Controller
      */
     public function destroy(string $id)
     {
-        $farmer = Farmer::find($id);
+        $farmer = Farmer::with('subdistrict')->find($id);
         if (!$farmer) {
             return response()->json([
                 'status'  => false,
                 'message' => 'Petani tidak ditemukan.',
                 'data'    => null
-            ], 422);
+            ], 404);
         }
+
+        $user = request()->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($user && $user->role != 1 && !empty($user->id_district)) {
+            $districtId = $farmer->subdistrict ? $farmer->subdistrict->id_district : null;
+            if ($districtId && $districtId != $user->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak memiliki hak akses untuk menghapus data di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
+        }
+
         $name = $farmer->name;
 
         $farmer->delete();
@@ -371,10 +396,13 @@ class FarmerController extends Controller
 
     public function export(Request $request)
     {
-        ini_set('memory_limit', '-1');
-        set_time_limit(0);
+        $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if (!$user) {
+            abort(401, 'Unauthorized: Anda harus login untuk mengunduh data.');
+        }
 
-        $user = \App\Http\Controllers\FuncController::getUser();
+        ini_set('memory_limit', '1024M');
+        set_time_limit(180);
 
         $fileName = 'data_petani_' . date('Y-m-d_H-i-s') . '.csv';
 

@@ -390,9 +390,21 @@ class DataHelpController extends Controller
             ], 422);
         }
 
-        $helper = DataHelper::find($id);
+        $helper = DataHelper::with('farmer.subdistrict')->find($id);
         if (!$helper) {
             return response()->json(['error' => 'Data not found'], 404);
+        }
+
+        $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($user && $user->role != 1 && !empty($user->id_district)) {
+            $districtId = ($helper->farmer && $helper->farmer->subdistrict) ? $helper->farmer->subdistrict->id_district : null;
+            if ($districtId && $districtId != $user->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
         }
 
         // Ambil hanya field fillable + sanitize koordinat
@@ -423,9 +435,21 @@ class DataHelpController extends Controller
 
     public function destroy($id)
     {
-        $helper = DataHelper::find($id);
+        $helper = DataHelper::with('farmer.subdistrict')->find($id);
         if (!$helper) {
             return response()->json(['error' => 'Data not found'], 404);
+        }
+
+        $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($user && $user->role != 1 && !empty($user->id_district)) {
+            $districtId = ($helper->farmer && $helper->farmer->subdistrict) ? $helper->farmer->subdistrict->id_district : null;
+            if ($districtId && $districtId != $user->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
         }
 
         if ($helper->picture) {

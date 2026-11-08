@@ -25,3 +25,10 @@ yarn-error.log
 sinorma.zip
 /sinorma/
 
+
+# Security: Env variants & backups
+* - Copy.env
+*.env.backup
+*.env.bak
+*.env.*
+!*.env.example
