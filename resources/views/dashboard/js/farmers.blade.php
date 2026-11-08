@@ -370,7 +370,14 @@
                         "headers": {
                             "Authorization": getAuthorization()
                         },
-                        "dataSrc": 'data'
+                        "dataSrc": 'data',
+                        "error": function(xhr, error, thrown) {
+                            if (xhr.status === 401) {
+                                console.warn('401 Unauthorized: Sesi atau token login API telah habis.');
+                            } else {
+                                console.error('DataTables error:', xhr);
+                            }
+                        }
                     },
                     "columns": [
                         {
@@ -522,7 +529,9 @@
                 },
                 error: function (xhr) {
                     console.error('Gagal load kecamatan:', xhr);
-                    showMessage('error', 'Gagal memuat daftar kecamatan.');
+                    if (xhr.status !== 401) {
+                        showMessage('error', 'Gagal memuat daftar kecamatan.');
+                    }
                 }
             });
         }

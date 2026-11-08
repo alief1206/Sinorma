@@ -409,7 +409,9 @@
         var BASE_URL = "{{ url('') }}";
 
         function getAuthorization() {
-            return "Bearer " + Cookies.get("{{ env('API_TOKEN') }}");
+            var tokenName = "{{ config('app.api_token', 'sinorma-access-token') }}";
+            var token = Cookies.get(tokenName) || Cookies.get('sinorma-access-token');
+            return token ? "Bearer " + token : "";
         }
     </script>
 
@@ -432,6 +434,33 @@
     <!-- 13. System Global Scripts (Logout & DataTable Fix) -->
     <script>
         $(document).ready(function() {
+            // Matikan alert browser popup bawaan DataTables (https://datatables.net/tn/7)
+            if (typeof $.fn !== 'undefined' && typeof $.fn.dataTable !== 'undefined') {
+                $.fn.dataTable.ext.errMode = 'none';
+            }
+
+            // Tangani error 401 (Unauthorized) / sesi token expired secara elegan
+            $(document).ajaxError(function(event, jqXHR, ajaxSettings, thrownError) {
+                if (jqXHR.status === 401) {
+                    if (!window.sessionExpiredModalShown) {
+                        window.sessionExpiredModalShown = true;
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'warning',
+                                title: 'Sesi Telah Berakhir',
+                                text: 'Sesi login Anda telah kedaluwarsa atau belum terverifikasi. Silakan login kembali.',
+                                confirmButtonColor: '#15803d',
+                                confirmButtonText: 'Login Kembali'
+                            }).then(() => {
+                                window.location.href = "{{ route('auth.login') }}";
+                            });
+                        } else {
+                            window.location.href = "{{ route('auth.login') }}";
+                        }
+                    }
+                }
+            });
+
             // Fix Style Tombol DataTables
             function change_datatable_button() {
                 $('.dt-button').removeClass("dt-button");
@@ -458,7 +487,9 @@
                             if (req.error == true) {
                                 Swal.fire('Gagal melakukan logout!', pesan, 'error');
                             } else {
-                                Cookies.remove("{{ env('API_TOKEN') }}");
+                                var tokenName = "{{ config('app.api_token', 'sinorma-access-token') }}";
+                                Cookies.remove(tokenName, { path: '/' });
+                                Cookies.remove("sinorma-access-token", { path: '/' });
                                 window.location.href = "{{ route('auth.login') }}";
                             }
                         }, function(xhr, status, err) {

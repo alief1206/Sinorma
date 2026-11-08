@@ -315,7 +315,8 @@
         $(document).ready(function() {
 
             // 1. Auto-Redirect jika sudah memiliki token aktif
-            const existingToken = Cookies.get('{{ env("API_TOKEN", "sinorma-access-token") }}');
+            const tokenKey = '{{ config("app.api_token", "sinorma-access-token") }}';
+            const existingToken = Cookies.get(tokenKey) || Cookies.get('sinorma-access-token');
             if (existingToken) {
                 window.location.href = "{{ route('dashboard.index') }}";
                 return;
@@ -369,12 +370,16 @@
                 const url = `{{ route('api.login') }}`;
                 apiRequest('POST', url, data, (res) => {
                     if (res && res.status) {
-                        Cookies.set('{{ env("API_TOKEN", "sinorma-access-token") }}', res.data.token, {
+                        const isHttps = window.location.protocol === 'https:';
+                        const cookieOpts = {
                             expires: 10, // 10 hari
                             path: '/',
-                            secure: false,
+                            secure: isHttps,
                             sameSite: 'Lax'
-                        });
+                        };
+                        const tokenKey = '{{ config("app.api_token", "sinorma-access-token") }}';
+                        Cookies.set(tokenKey, res.data.token, cookieOpts);
+                        Cookies.set('sinorma-access-token', res.data.token, cookieOpts);
 
                         toastr.success('Login berhasil! Mengalihkan ke dashboard...');
                         

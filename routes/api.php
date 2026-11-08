@@ -37,8 +37,8 @@ Route::middleware(['auth:sanctum'])->name('api.')->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('change-profile', [AuthController::class, 'changeProfile'])->name('change-profile');
 
-    Route::apiResource('distric', DistricController::class);
-    Route::apiResource('subdistric', SubdistricController::class);
+    Route::apiResource('distric', DistricController::class)->except(['index']);
+    Route::apiResource('subdistric', SubdistricController::class)->except(['index']);
     Route::apiResource('programs', ProgramController::class);
 
     // 🆕 ROUTE CHOROPLETH GAP ANALYSIS
