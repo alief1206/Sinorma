@@ -16,7 +16,7 @@ class ImportLttOptCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'import:ltt-opt {--ltt-path= : Path to LTT_2026.xlsx} {--opt-path= : Path to OPT_BWI.xlsx} {--truncate : Truncate tables before importing}';
+    protected $signature = 'import:ltt-opt {--ltt-path= : Path to LTT_2026.xlsx} {--opt-path= : Path to OPT_BWI.xlsx} {--truncate : Truncate tables before importing} {--lanjutan : Hanya impor data lanjutan yang belum ada di database}';
 
     /**
      * The console command description.
@@ -49,11 +49,14 @@ class ImportLttOptCommand extends Command
         // Handle common Excel typo
         $districtMap['sehmu'] = $districtMap['sempu'] ?? null;
         $districtMap['semhu'] = $districtMap['sempu'] ?? null;
+        $districtMap['siliraagung'] = $districtMap['siliragung'] ?? null;
 
         // 2. Build Scoped Subdistrict Map (district_id + '_' + normalized_desa)
         // This prevents cross-linking duplicate village names like Watukebo (Wongsorejo vs Blimbingsari),
         // Karangrejo (Banyuwangi vs Blimbingsari), and Tamansari (Tegalsari vs Licin).
         $scopedSubdistrictMap = [];
+        $globalUniqueSubdistricts = [];
+        $allSubNames = [];
         $subdistricts = Subdistrict::all();
 
         foreach ($subdistricts as $s) {
@@ -66,6 +69,14 @@ class ImportLttOptCommand extends Command
             }
             if (str_contains($norm, 'ringintelu')) {
                 $scopedSubdistrictMap[$s->id_district . '_' . 'wringintelu'] = $s->id;
+            }
+
+            $allSubNames[$norm][] = ['id' => $s->id, 'district_id' => $s->id_district];
+        }
+
+        foreach ($allSubNames as $norm => $matches) {
+            if (count($matches) === 1) {
+                $globalUniqueSubdistricts[$norm] = $matches[0];
             }
         }
 
@@ -82,18 +93,31 @@ class ImportLttOptCommand extends Command
             $this->info("Tabel berhasil dikosongkan.");
         }
 
-        // 1. IMPORT LTT
-        if (file_exists($lttPath)) {
+        $lanjutan = (bool)$this->option('lanjutan');
+        $cutoffTahun = 0;
+        $cutoffBulan = 0;
+        if ($lanjutan) {
+            $maxReport = DB::table('opt_reports')->select('tahun', 'bulan')->orderByDesc('tahun')->orderByDesc('bulan')->first();
+            $cutoffTahun = $maxReport ? (int)$maxReport->tahun : 0;
+            $cutoffBulan = $maxReport ? (int)$maxReport->bulan : 0;
+            $this->info("Mode Impor Lanjutan Aktif: Hanya mengimpor data setelah {$cutoffTahun}-Bulan {$cutoffBulan}.");
+        }
+
+        // 1. IMPORT LTT (hanya jika file ada atau bukan sedang impor khusus opt lanjutan)
+        if (file_exists($lttPath) && !$this->option('opt-path')) {
+            $this->info("\n[1/2] Memproses Impor Data LTT dari: {$lttPath} ...");
+            $this->importLtt($lttPath, $districtMap);
+        } elseif (file_exists($lttPath)) {
             $this->info("\n[1/2] Memproses Impor Data LTT dari: {$lttPath} ...");
             $this->importLtt($lttPath, $districtMap);
         } else {
-            $this->error("File LTT tidak ditemukan di: {$lttPath}");
+            $this->line("File LTT dilewati/tidak ditemukan di: {$lttPath}");
         }
 
         // 2. IMPORT OPT
         if (file_exists($optPath)) {
             $this->info("\n[2/2] Memproses Impor Data OPT dari: {$optPath} ...");
-            $this->importOpt($optPath, $districtMap, $scopedSubdistrictMap, $rogojampiId, $blimbingsariId);
+            $this->importOpt($optPath, $districtMap, $scopedSubdistrictMap, $globalUniqueSubdistricts, $rogojampiId, $blimbingsariId, $lanjutan, $cutoffTahun, $cutoffBulan);
         } else {
             $this->error("File OPT tidak ditemukan di: {$optPath}");
         }
@@ -189,10 +213,19 @@ class ImportLttOptCommand extends Command
     }
 
     /**
-     * Fast XML Stream Import for OPT with Scoped Subdistricts
+     * Fast XML Stream Import for OPT with Scoped Subdistricts & Lanjutan support
      */
-    private function importOpt(string $filePath, array $districtMap, array $scopedSubdistrictMap, ?int $rogojampiId, ?int $blimbingsariId): void
-    {
+    private function importOpt(
+        string $filePath,
+        array $districtMap,
+        array $scopedSubdistrictMap,
+        array $globalUniqueSubdistricts,
+        ?int $rogojampiId,
+        ?int $blimbingsariId,
+        bool $lanjutan = false,
+        int $cutoffTahun = 0,
+        int $cutoffBulan = 0
+    ): void {
         $zip = new ZipArchive();
         if ($zip->open($filePath) !== true) {
             $this->error("Gagal membuka file zip Excel OPT.");
@@ -206,12 +239,30 @@ class ImportLttOptCommand extends Command
         $batch = [];
         $batchSize = 1000;
         $totalImported = 0;
+        $totalSkipped = 0;
         $now = now();
 
-        $bar = $this->output->createProgressBar(17526);
+        $monthMap = [
+            'januari' => 1, 'jan' => 1,
+            'februari' => 2, 'feb' => 2,
+            'maret' => 3, 'mar' => 3,
+            'april' => 4, 'apr' => 4,
+            'mei' => 5, 'may' => 5,
+            'juni' => 6, 'jun' => 6,
+            'juli' => 7, 'jul' => 7,
+            'agustus' => 8, 'agt' => 8, 'ags' => 8,
+            'september' => 9, 'sep' => 9,
+            'oktober' => 10, 'okt' => 10, 'oct' => 10,
+            'november' => 11, 'nov' => 11,
+            'desember' => 12, 'des' => 12, 'dec' => 12,
+        ];
+
+        $rowCount = count($xml->sheetData->row);
+        $bar = $this->output->createProgressBar($rowCount);
         $bar->start();
 
         foreach ($xml->sheetData->row as $row) {
+            $bar->advance();
             $cols = $this->extractRowColumns($row, $sharedStrings);
 
             $rawTahun = trim($cols['A'] ?? '');
@@ -220,7 +271,17 @@ class ImportLttOptCommand extends Command
             }
 
             $tahun = (int)round((float)$rawTahun);
-            $bulan = (int)round((float)($cols['B'] ?? 1));
+            if ($tahun < 1900) {
+                continue;
+            }
+
+            $rawBulan = strtolower(trim($cols['B'] ?? ''));
+            if (is_numeric($rawBulan)) {
+                $bulan = (int)round((float)$rawBulan);
+            } else {
+                $bulan = $monthMap[$rawBulan] ?? 1;
+            }
+
             $periode = (int)round((float)($cols['C'] ?? 1));
             $musimTanam = $this->cleanString($cols['D'] ?? '');
             $kabupaten = $this->cleanString($cols['E'] ?? 'Banyuwangi') ?: 'Banyuwangi';
@@ -231,6 +292,21 @@ class ImportLttOptCommand extends Command
             $umurHst = (int)round((float)($cols['J'] ?? 0));
             $luasTanam = (float)($cols['K'] ?? 0);
             $opt = $this->cleanString($cols['L'] ?? '');
+
+            // Skip template empty rows without kecamatan, komoditas or opt
+            if (empty($kecamatan) || empty($komoditas) || empty($opt)) {
+                continue;
+            }
+
+            // Skip records already in database if in lanjutan mode
+            if ($lanjutan && ($tahun < $cutoffTahun || ($tahun == $cutoffTahun && $bulan <= $cutoffBulan))) {
+                $totalSkipped++;
+                continue;
+            }
+
+            // Normalize komoditas (e.g. padi -> Padi, jagung -> Jagung)
+            $komoditas = ucfirst(strtolower($komoditas));
+
             $ltsr = (float)($cols['M'] ?? 0);
             $ltss = (float)($cols['N'] ?? 0);
             $ltsb = (float)($cols['O'] ?? 0);
@@ -246,7 +322,7 @@ class ImportLttOptCommand extends Command
             $kecNorm = strtolower($kecamatan);
             $districtId = $districtMap[$kecNorm] ?? null;
 
-            // 2. Resolve Subdistrict ID strictly scoped to District ID
+            // 2. Resolve Subdistrict ID strictly scoped to District ID with fallback
             $subdistrictId = null;
             if ($desa) {
                 $desaNorm = $this->normalizeName($desa);
@@ -262,6 +338,14 @@ class ImportLttOptCommand extends Command
                 // C. Blimbingsari -> Rogojampi reciprocal
                 elseif ($districtId == $blimbingsariId && $rogojampiId && isset($scopedSubdistrictMap[$rogojampiId . '_' . $desaNorm])) {
                     $subdistrictId = $scopedSubdistrictMap[$rogojampiId . '_' . $desaNorm];
+                }
+                // D. Globally unique village fallback across Banyuwangi
+                elseif (isset($globalUniqueSubdistricts[$desaNorm])) {
+                    $match = $globalUniqueSubdistricts[$desaNorm];
+                    $subdistrictId = $match['id'];
+                    if (!$districtId) {
+                        $districtId = $match['district_id'];
+                    }
                 }
             }
 
@@ -297,7 +381,6 @@ class ImportLttOptCommand extends Command
             if (count($batch) >= $batchSize) {
                 DB::table('opt_reports')->insert($batch);
                 $totalImported += count($batch);
-                $bar->advance(count($batch));
                 $batch = [];
             }
         }
@@ -305,11 +388,13 @@ class ImportLttOptCommand extends Command
         if (!empty($batch)) {
             DB::table('opt_reports')->insert($batch);
             $totalImported += count($batch);
-            $bar->advance(count($batch));
         }
 
         $bar->finish();
         $this->info("\n  -> Berhasil mengimpor " . number_format($totalImported) . " baris data OPT.");
+        if ($totalSkipped > 0) {
+            $this->info("  -> Melewati " . number_format($totalSkipped) . " baris data lama (sudah ada di database).");
+        }
     }
 
     private function loadSharedStrings(ZipArchive $zip): array
@@ -345,7 +430,30 @@ class ImportLttOptCommand extends Command
         $s = strtolower(trim($name));
         // Fix known transcription/OCR anomalies where 'mp' was rendered as 'mh' (e.g. TaMHo -> Tampo, PlaMHangrejo -> Plampangrejo)
         $s = str_replace('mh', 'mp', $s);
-        return preg_replace('/[^a-z0-9]/', '', $s);
+        $clean = preg_replace('/[^a-z0-9]/', '', $s);
+
+        $typos = [
+            'wringenrejo' => 'wringinrejo',
+            'kedungwringin' => 'kedungringin',
+            'glagangagung' => 'glagahagung',
+            'jambersari' => 'jambesari',
+            'jembesari' => 'jambesari',
+            'tulungejo' => 'tulungrejo',
+            'bumuharjo' => 'bumiharjo',
+            'kedungwunug' => 'kedungwungu',
+            'kedalrejo' => 'kendalrejo',
+            'kendalreko' => 'kendalrejo',
+            'kedungari' => 'kedungasri',
+            'jambewagi' => 'jambewangi',
+            'karangbando' => 'karangbendo',
+            'bendewang' => 'bedewang',
+            'sumbergung' => 'sumberagung',
+            'setai' => 'setail',
+            'wringinaagung' => 'wringinagung',
+            'gamabiran' => 'gambiran',
+        ];
+
+        return $typos[$clean] ?? $clean;
     }
 
     private function cleanString(?string $str): ?string

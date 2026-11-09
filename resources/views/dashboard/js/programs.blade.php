@@ -242,6 +242,7 @@
                         },
                         {
                             data: 'description',
+                            defaultContent: '',
                             render: function(data) {
                                 if (!data || data.trim() === '') {
                                     return '<span class="text-muted small"><em>(Tidak ada keterangan)</em></span>';

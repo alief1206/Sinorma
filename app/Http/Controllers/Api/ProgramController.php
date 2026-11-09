@@ -19,12 +19,12 @@ class ProgramController extends Controller
 
         // Dukung pencarian baik dari DataTables (search[value]) maupun query string umum (search / q)
         $search = '';
-        if (isset($request->search['value']) && !empty($request->search['value'])) {
-            $search = $request->search['value'];
-        } elseif ($request->filled('search')) {
-            $search = $request->input('search');
-        } elseif ($request->filled('q')) {
-            $search = $request->input('q');
+        if (is_array($request->input('search')) && !empty($request->input('search.value'))) {
+            $search = trim((string) $request->input('search.value'));
+        } elseif ($request->filled('search') && is_string($request->input('search'))) {
+            $search = trim((string) $request->input('search'));
+        } elseif ($request->filled('q') && is_string($request->input('q'))) {
+            $search = trim((string) $request->input('q'));
         }
 
         if (!empty($search)) {
@@ -55,6 +55,9 @@ class ProgramController extends Controller
         foreach ($data as $p) {
             if (is_string($p->status)) {
                 $p->status = json_decode($p->status);
+            }
+            if (!isset($p->description)) {
+                $p->description = null;
             }
         }
 

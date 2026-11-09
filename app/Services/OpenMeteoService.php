@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Log;
 class OpenMeteoService
 {
     protected string $baseUrl = 'https://api.open-meteo.com/v1/forecast';
+    protected string $archiveUrl = 'https://archive-api.open-meteo.com/v1/archive';
 
     /**
      * Tarik Ramalan Agroklimat 14 Hari untuk Seluruh 25 Kecamatan di Banyuwangi
@@ -199,5 +200,214 @@ class OpenMeteoService
 - Akumulasi Curah Hujan Proyeksi: " . number_format($totalHujan, 1) . " mm (Terdapat {$kondusifCount} kejadian hari berisiko tinggi pemicu spora jamur/bakteri).
 - {$hotspotText}
 Gunakan informasi agroklimat 14 hari ini untuk memberikan rekomendasi pencegahan preventif (Lead-Time 7-10 hari sebelum gejala serangan muncul).";
+    }
+
+    /**
+     * Tarik Data Iklim Historis (Open-Meteo Archive API) Sesuai Periode Bulan & Tahun Serangan OPT
+     */
+    public function syncHistoricalClimateForOptPeriods(?int $filterYear = null, ?int $filterMonth = null, ?callable $onProgress = null): array
+    {
+        // 1. Ambil seluruh periode tahun dan bulan yang ada di laporan OPT
+        $optQuery = \App\Models\OptReport::select('tahun', 'bulan')
+            ->when($filterYear, fn($q) => $q->where('tahun', $filterYear))
+            ->when($filterMonth, fn($q) => $q->where('bulan', $filterMonth))
+            ->groupBy('tahun', 'bulan')
+            ->orderBy('tahun')
+            ->orderBy('bulan');
+
+        $optPeriods = $optQuery->get();
+
+        if ($optPeriods->isEmpty()) {
+            return [
+                'success' => false,
+                'message' => 'Tidak ditemukan data serangan OPT untuk kriteria tahun/bulan yang dipilih.',
+                'records_count' => 0,
+            ];
+        }
+
+        // Kelompokkan bulan per tahun
+        $yearMonthMap = [];
+        foreach ($optPeriods as $p) {
+            $yearMonthMap[(int)$p->tahun][] = (int)$p->bulan;
+        }
+
+        $centroids = $this->getDistrictCentroids();
+        if (empty($centroids)) {
+            return ['success' => false, 'message' => 'Tidak ada koordinat kecamatan yang valid.', 'records_count' => 0];
+        }
+
+        $lats = [];
+        $lngs = [];
+        $distList = [];
+
+        foreach ($centroids as $distId => $info) {
+            $lats[] = $info['lat'];
+            $lngs[] = $info['lng'];
+            $distList[] = [
+                'id' => $distId,
+                'name' => $info['name'],
+                'lat' => $info['lat'],
+                'lng' => $info['lng']
+            ];
+        }
+
+        $latStr = implode(',', $lats);
+        $lngStr = implode(',', $lngs);
+
+        $totalInserted = 0;
+        $totalYears = count($yearMonthMap);
+        $yearIndex = 0;
+
+        foreach ($yearMonthMap as $year => $months) {
+            $yearIndex++;
+            sort($months);
+            $minMonth = min($months);
+            $maxMonth = max($months);
+
+            $startDate = sprintf('%04d-%02d-01', $year, $minMonth);
+            $lastDay = date('t', strtotime(sprintf('%04d-%02d-01', $year, $maxMonth)));
+            $endDate = sprintf('%04d-%02d-%02d', $year, $maxMonth, $lastDay);
+
+            if ($onProgress) {
+                $onProgress("Mengambil data iklim tahun {$year} (Bulan {$minMonth} s/d {$maxMonth})...", $yearIndex, $totalYears);
+            }
+
+            $params = [
+                'latitude' => $latStr,
+                'longitude' => $lngStr,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'daily' => 'temperature_2m_max,temperature_2m_min,temperature_2m_mean,precipitation_sum,relative_humidity_2m_mean,et0_fao_evapotranspiration,wind_speed_10m_max',
+                'timezone' => 'Asia/Jakarta'
+            ];
+
+            try {
+                $maxRetries = 3;
+                $attempt = 0;
+                $response = null;
+
+                while ($attempt < $maxRetries) {
+                    $attempt++;
+                    $response = Http::timeout(60)->get($this->archiveUrl, $params);
+                    if ($response->status() === 429) {
+                        $waitTime = $attempt * 4;
+                        if ($onProgress) {
+                            $onProgress("⏳ Batas laju Open-Meteo (HTTP 429), menunggu {$waitTime} detik lalu mencoba lagi...", $yearIndex, $totalYears);
+                        }
+                        sleep($waitTime);
+                        continue;
+                    }
+                    break;
+                }
+
+                if (!$response || !$response->successful()) {
+                    $status = $response ? $response->status() : 'NO_RESPONSE';
+                    Log::error("Gagal menarik data iklim arsip tahun {$year}: " . ($response ? $response->body() : ''));
+                    if ($onProgress) {
+                        $onProgress("⚠️ Gagal menarik data tahun {$year} (HTTP {$status})", $yearIndex, $totalYears);
+                    }
+                    continue;
+                }
+
+                $data = $response->json();
+                $results = is_array($data) && isset($data[0]) ? $data : [$data];
+
+                $buffer = [];
+                $now = now();
+
+                for ($i = 0; $i < count($results); $i++) {
+                    $district = $distList[$i] ?? null;
+                    if (!$district) continue;
+
+                    $locData = $results[$i];
+                    $daily = $locData['daily'] ?? [];
+                    $times = $daily['time'] ?? [];
+
+                    for ($d = 0; $d < count($times); $d++) {
+                        $tanggal = $times[$d];
+                        $monthOfDate = (int)date('n', strtotime($tanggal));
+
+                        // Hanya simpan jika bulan tersebut ada dalam laporan serangan OPT
+                        if (!in_array($monthOfDate, $months)) {
+                            continue;
+                        }
+
+                        $rain = (float)($daily['precipitation_sum'][$d] ?? 0);
+                        $tMax = (float)($daily['temperature_2m_max'][$d] ?? 0);
+                        $tMin = (float)($daily['temperature_2m_min'][$d] ?? 0);
+                        $tMean = (float)($daily['temperature_2m_mean'][$d] ?? 0);
+                        $rh = (int)($daily['relative_humidity_2m_mean'][$d] ?? 0);
+                        $et0 = (float)($daily['et0_fao_evapotranspiration'][$d] ?? 0);
+                        $wind = (float)($daily['wind_speed_10m_max'][$d] ?? 0);
+
+                        // Evaluasi Indeks Kerawanan Lingkungan OPT
+                        if ($rh >= 85 && $rain >= 10) {
+                            $indikator = 'kondusif_hama';
+                        } elseif ($rain == 0 && $tMax >= 34) {
+                            $indikator = 'kering_ekstrem';
+                        } else {
+                            $indikator = 'normal';
+                        }
+
+                        $buffer[] = [
+                            'district_id' => $district['id'],
+                            'subdistrict_id' => 0,
+                            'kecamatan' => $district['name'],
+                            'desa' => null,
+                            'latitude' => $district['lat'],
+                            'longitude' => $district['lng'],
+                            'tanggal_ramalan' => $tanggal,
+                            'curah_hujan_mm' => $rain,
+                            'peluang_hujan_persen' => $rain > 0 ? 100 : 0,
+                            'suhu_min' => $tMin,
+                            'suhu_max' => $tMax,
+                            'suhu_rata' => $tMean,
+                            'kelembapan_rata_persen' => $rh,
+                            'evapotranspirasi_mm' => $et0,
+                            'kecepatan_angin_kmh' => $wind,
+                            'indikator_cuaca_opt' => $indikator,
+                            'created_at' => $now,
+                            'updated_at' => $now,
+                        ];
+
+                        if (count($buffer) >= 1000) {
+                            AgroklimatForecast::upsert($buffer, ['district_id', 'subdistrict_id', 'tanggal_ramalan'], [
+                                'curah_hujan_mm', 'peluang_hujan_persen', 'suhu_min', 'suhu_max', 'suhu_rata',
+                                'kelembapan_rata_persen', 'evapotranspirasi_mm', 'kecepatan_angin_kmh', 'indikator_cuaca_opt', 'updated_at'
+                            ]);
+                            $totalInserted += count($buffer);
+                            $buffer = [];
+                        }
+                    }
+                }
+
+                if (!empty($buffer)) {
+                    AgroklimatForecast::upsert($buffer, ['district_id', 'subdistrict_id', 'tanggal_ramalan'], [
+                        'curah_hujan_mm', 'peluang_hujan_persen', 'suhu_min', 'suhu_max', 'suhu_rata',
+                        'kelembapan_rata_persen', 'evapotranspirasi_mm', 'kecepatan_angin_kmh', 'indikator_cuaca_opt', 'updated_at'
+                    ]);
+                    $totalInserted += count($buffer);
+                    $buffer = [];
+                }
+
+                // Jeda 3 detik antar tahun untuk menghormati rate limit Open-Meteo
+                if ($yearIndex < $totalYears) {
+                    sleep(3);
+                }
+
+            } catch (\Throwable $e) {
+                Log::error("Exception saat menarik data iklim tahun {$year}: " . $e->getMessage());
+                if ($onProgress) {
+                    $onProgress("❌ Error pada tahun {$year}: " . $e->getMessage(), $yearIndex, $totalYears);
+                }
+            }
+        }
+
+        return [
+            'success' => true,
+            'message' => "Berhasil menyinkronkan data iklim historis untuk " . count($yearMonthMap) . " tahun data OPT ({$totalInserted} baris rekaman iklim harian tersimpan).",
+            'records_count' => $totalInserted,
+            'years_synced' => array_keys($yearMonthMap),
+        ];
     }
 }
