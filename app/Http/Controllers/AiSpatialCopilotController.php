@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\FuncController;
+use App\Models\Dtsen;
 use App\Models\FarmerGroup;
 use App\Models\Lbs2026;
 use App\Models\SpasialInfrastrukturIrigasi;
@@ -34,6 +35,13 @@ class AiSpatialCopilotController extends Controller
     {
         $user = FuncController::getUser();
 
+        $totalDtsen = 0;
+        try {
+            $totalDtsen = DB::table(Dtsen::getTableName())->count();
+        } catch (\Throwable $e) {
+            Log::warning("Could not count DTSEN: " . $e->getMessage());
+        }
+
         $stats = [
             'total_spt' => SpasialJenisTanah::count(),
             'total_irigasi' => SpasialInfrastrukturIrigasi::count(),
@@ -42,7 +50,7 @@ class AiSpatialCopilotController extends Controller
             'total_poktan' => FarmerGroup::count(),
             'total_petani' => DB::table('farmers')->count(),
             'total_lbs' => Lbs2026::count(),
-            'total_dtsen' => DB::table('dtsen')->count(),
+            'total_dtsen' => $totalDtsen,
         ];
 
         $sptList = SpasialJenisTanah::select('spt', 'nama_tanah', 'ordo_tanah', 'tekstur_tanah', 'drainase', 'warna_hex', 'luas_ha')

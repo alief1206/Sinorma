@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\AgroklimatForecast;
 use App\Models\AiPolicyConversation;
 use App\Models\DataHelper;
+use App\Models\Dtsen;
 use App\Models\Farmer;
 use App\Models\FarmerGroup;
 use App\Models\Lbs2026;
@@ -380,8 +381,10 @@ class PolicyCopilotService
         if (empty($poktanIds)) return [];
 
         try {
+            $dtsenTable = Dtsen::getTableName();
+
             $rows = DB::table('farmers as f')
-                ->leftJoin('dtsen as d', 'f.nik', '=', 'd.nik')
+                ->leftJoin("{$dtsenTable} as d", 'f.nik', '=', 'd.nik')
                 ->whereIn('f.farmer_group_id', $poktanIds)
                 ->select(
                     'f.farmer_group_id',
