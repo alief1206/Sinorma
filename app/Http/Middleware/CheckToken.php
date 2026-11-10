@@ -27,7 +27,7 @@ class CheckToken
     public function handle(Request $request, Closure $next): Response
     {
         $cookieKey = config('app.api_token', env('API_TOKEN', 'sinorma-access-token'));
-        $token = Cookie::get($cookieKey);
+        $token = Cookie::get($cookieKey) ?? Cookie::get('sinorma-access-token');
         $routeName = optional($request->route())->getName() ?? '';
 
         $hasValidToken = false;
@@ -37,7 +37,9 @@ class CheckToken
 
         if (!$hasValidToken) {
             if ($this->routeMatches($routeName, $this->protectedRoutes)) {
-                return redirect()->route('auth.login');
+                return redirect()->route('auth.login')
+                    ->withCookie(Cookie::forget($cookieKey))
+                    ->withCookie(Cookie::forget('sinorma-access-token'));
             }
         } elseif ($this->routeMatches($routeName, $this->listRoutes)) {
             return redirect()->route('dashboard.index');

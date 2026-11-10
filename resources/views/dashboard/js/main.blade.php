@@ -657,7 +657,7 @@
                 };
             } else {
                 params = {
-                    selected_programs: $('#filter').val() || [],
+                    selected_programs: [], // Selalu tampilkan seluruh program agar user dapat memilih antar kartu
                     selected_districts: $('#filter-map-district').val() || [],
                     selected_years: $('#filter-map-year').val() || [],
                     selected_officers: $('#filter-map-officer').val() || [],
@@ -694,7 +694,8 @@
 
                         container.append(`
                             <div class="col-12 col-sm-6 col-lg-3 mb-3 program-stat-card-item" data-program-id="${item.id}">
-                                <div class="stat-card shadow-sm">
+                                <div class="stat-card shadow-sm position-relative">
+                                    <span class="program-active-badge"><i class="fas fa-check"></i></span>
                                     <div class="stat-circle" style="background-color: ${safeColor};" title="${formatted} Petani">
                                         <span class="stat-circle-value">${formatted}</span>
                                     </div>
@@ -706,6 +707,7 @@
                             </div>
                         `);
                     });
+                    syncSelectedProgramCards();
                 },
                 error: function (xhr, status, err) {
                     console.error('[Program Summary] Error:', err, xhr.responseText);
@@ -1092,8 +1094,52 @@
 
         function initDropdownFilters() {
             if ($('.filter-peta-bersih').length > 0) {
-                $('.filter-peta-bersih').select2({
+                $('#filter').select2({
                     width: '100%',
+                    placeholder: 'Semua Program...',
+                    allowClear: true,
+                    closeOnSelect: false
+                });
+                $('#filter-map-district').select2({
+                    width: '100%',
+                    placeholder: 'Pilih Kecamatan...',
+                    allowClear: true,
+                    closeOnSelect: false
+                });
+                $('#filter-map-year').select2({
+                    width: '100%',
+                    placeholder: 'Semua Tahun...',
+                    allowClear: true,
+                    closeOnSelect: false
+                });
+                $('#filter-map-officer').select2({
+                    width: '100%',
+                    placeholder: 'Semua Petugas...',
+                    allowClear: true,
+                    closeOnSelect: false
+                });
+                $('#filter-gap-program').select2({
+                    width: '100%',
+                    placeholder: 'Semua Program...',
+                    allowClear: true,
+                    closeOnSelect: false
+                });
+                $('#filter-gap-year').select2({
+                    width: '100%',
+                    placeholder: 'Semua Tahun...',
+                    allowClear: true,
+                    closeOnSelect: false
+                });
+                $('#filter-gap-district').select2({
+                    width: '100%',
+                    placeholder: 'Pilih Kecamatan...',
+                    allowClear: true,
+                    closeOnSelect: false
+                });
+                $('#filter-gap-subdistrict').select2({
+                    width: '100%',
+                    placeholder: 'Pilih kecamatan dulu...',
+                    allowClear: true,
                     closeOnSelect: false
                 });
             }
@@ -1143,10 +1189,74 @@
                 loadData(globalMap);
                 updateProgramSummary();
 
+                // Sinkronisasi status visual kartu program yang terpilih
+                function syncSelectedProgramCards() {
+                    const selected = ($('#filter').val() || []).map(String);
+                    $('.program-stat-card-item').each(function () {
+                        const id = String($(this).data('program-id'));
+                        if (selected.includes(id)) {
+                            $(this).addClass('selected-card');
+                        } else {
+                            $(this).removeClass('selected-card');
+                        }
+                    });
+
+                    if (selected.length > 0) {
+                        $('#btn-reset-program-filter').show();
+                    } else {
+                        $('#btn-reset-program-filter').hide();
+                    }
+                }
+
+                // Klik kartu program untuk memfilter peta secara instan
+                $(document).on('click', '.program-stat-card-item', function (e) {
+                    const progId = $(this).data('program-id');
+                    if (!progId) return;
+
+                    const currentFilterVal = ($('#filter').val() || []).map(String);
+                    const isAlreadySelectedOnly = currentFilterVal.length === 1 && currentFilterVal[0] === String(progId);
+
+                    if (isAlreadySelectedOnly) {
+                        // Toggle OFF: reset filter program (tampilkan semua program di peta)
+                        $('#filter').val(null).trigger('change');
+                    } else {
+                        // Pilih program ini di select2 filter peta
+                        $('#filter').val([String(progId)]).trigger('change');
+
+                        // Jika sedang di mode Gap Analysis, alihkan ke Sebaran Bantuan
+                        if ($('#tab-bantuan').length && !$('#tab-bantuan').hasClass('active')) {
+                            $('#tab-bantuan').tab('show');
+                        }
+
+                        // Gulir halus ke peta agar perubahan titik peta langsung terlihat
+                        const mapEl = $('#map-bantuan');
+                        if (mapEl.length) {
+                            $('html, body').animate({ scrollTop: mapEl.offset().top - 70 }, 400);
+                        }
+                    }
+                });
+
+                // Tombol reset filter program di header rekapitulasi
+                $(document).on('click', '#btn-reset-program-filter', function (e) {
+                    e.preventDefault();
+                    $('#filter').val(null).trigger('change');
+                });
+
+                // Tombol toggle manual Buka/Ciutkan Rekapitulasi Program
+                $(document).on('click', '#btn-toggle-program-expand', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const box = $('#program-summary-box');
+                    box.toggleClass('is-expanded');
+                    const isExp = box.hasClass('is-expanded');
+                    $(this).find('.expand-text').html(isExp ? '<i class="fas fa-chevron-up mr-1"></i> Ciutkan' : '<i class="fas fa-chevron-down mr-1"></i> Buka Semua');
+                });
+
                 $('#filter, #filter-map-district, #filter-map-year, #filter-map-officer').on('change', function () {
                     if (currentMapMode === 'bantuan' && globalMap) {
                         loadData(globalMap);
                     }
+                    syncSelectedProgramCards();
                     updateProgramSummary();
                 });
 

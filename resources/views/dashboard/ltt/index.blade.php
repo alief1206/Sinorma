@@ -70,21 +70,25 @@
         </div>
     </div>
 
-    <!-- Filter Card -->
-    <div class="card mb-4 border-0 shadow-sm" style="border-radius: 12px;">
+    <!-- Filter Card (Clean Modern Filter) -->
+    <div class="card card-filter-modern mb-4">
         <div class="card-body py-3 px-4">
-            <div class="row align-items-center">
+            <div class="row align-items-end">
                 <div class="col-12 col-md-3 mb-2 mb-md-0">
-                    <label class="font-weight-bold text-muted small mb-1">Tahun Realisasi:</label>
-                    <select class="form-control form-control-sm select2-filter" id="filter-year">
+                    <label class="filter-label-clean">
+                        <i class="fas fa-calendar mr-1 text-teal" style="color: #0d9488;"></i> Tahun Realisasi
+                    </label>
+                    <select class="form-control select2-filter" id="filter-year">
                         @foreach ($years as $y)
                             <option value="{{ $y }}" {{ $y == $selectedYear ? 'selected' : '' }}>Tahun {{ $y }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="col-12 col-md-3 mb-2 mb-md-0">
-                    <label class="font-weight-bold text-muted small mb-1">Bulan:</label>
-                    <select class="form-control form-control-sm select2-filter" id="filter-month">
+                    <label class="filter-label-clean">
+                        <i class="fas fa-calendar-alt mr-1 text-teal" style="color: #0d9488;"></i> Bulan
+                    </label>
+                    <select class="form-control select2-filter" id="filter-month">
                         <option value="">Semua Bulan (Setahun Penuh)</option>
                         @php
                             $months = [
@@ -99,18 +103,21 @@
                     </select>
                 </div>
                 <div class="col-12 col-md-3 mb-2 mb-md-0">
-                    <label class="font-weight-bold text-muted small mb-1">Komoditas:</label>
-                    <select class="form-control form-control-sm select2-filter" id="filter-commodity">
-                        <option value="">Semua Komoditas Pangan &amp; Horti</option>
+                    <label class="filter-label-clean">
+                        <i class="fas fa-seedling mr-1 text-teal" style="color: #0d9488;"></i> Komoditas
+                    </label>
+                    <select class="form-control select2-filter" id="filter-commodity">
+                        <option value="">Semua Komoditas</option>
                         @foreach ($commodities as $c)
                             <option value="{{ $c }}">{{ $c }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="col-12 col-md-3">
-                    <label class="font-weight-bold text-muted small mb-1">Kecamatan:</label>
-                    <select class="form-control form-control-sm select2-filter" id="filter-district">
-                        <option value="">Semua Kecamatan (25 Wilayah)</option>
+                    <label class="filter-label-clean">
+                        <i class="fas fa-map-marker-alt mr-1 text-teal" style="color: #0d9488;"></i> Kecamatan
+                    </label>
+                    <select class="form-control select2-filter" id="filter-district" multiple="multiple">
                         @foreach ($districts as $d)
                             <option value="{{ $d->name }}">{{ $d->name }}</option>
                         @endforeach
@@ -283,6 +290,17 @@ $(document).ready(function() {
     let chartCommodities = null;
     let currentMapData = {};
     let currentPage = 1;
+
+    // Inisialisasi Select2 Filter Modern
+    $('#filter-year, #filter-month, #filter-commodity').select2({
+        width: '100%'
+    });
+    $('#filter-district').select2({
+        width: '100%',
+        placeholder: 'Pilih Kecamatan...',
+        allowClear: true,
+        closeOnSelect: false
+    });
 
     // Helper warna gradasi LTT (Hijau)
     function getLttColor(d) {
@@ -559,9 +577,9 @@ $(document).ready(function() {
     });
 
     $('#btn-reset-filter').on('click', function() {
-        $('#filter-month').val('');
-        $('#filter-commodity').val('');
-        $('#filter-district').val('');
+        $('#filter-month').val('').trigger('change.select2');
+        $('#filter-commodity').val('').trigger('change.select2');
+        $('#filter-district').val(null).trigger('change.select2');
         loadLttData(1);
     });
 

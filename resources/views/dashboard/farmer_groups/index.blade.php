@@ -103,36 +103,44 @@
     <!-- ========================================= -->
     <div class="row mb-3">
         <div class="col-12">
-            <div class="card card-small mb-3">
+            <div class="card card-filter-modern mb-3">
                 <div class="card-body p-3">
                     <div class="row align-items-end">
                         <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
-                            <label class="form-label small mb-1">Kecamatan</label>
-                            <select id="filter-poktan-district" class="form-control form-control-sm select2-filter" multiple="multiple">
-                                <option></option>
+                            <label class="filter-label-clean">
+                                <i class="fas fa-map-marker-alt mr-1 text-teal" style="color: #0d9488;"></i> Kecamatan
+                            </label>
+                            <select id="filter-poktan-district" class="form-control select2-filter" multiple="multiple">
                             </select>
                         </div>
                         <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
-                            <label class="form-label small mb-1">Desa</label>
-                            <select id="filter-poktan-subdistrict" class="form-control form-control-sm select2-filter" multiple="multiple" disabled>
-                                <option></option>
+                            <label class="filter-label-clean">
+                                <i class="fas fa-map-pin mr-1 text-teal" style="color: #0d9488;"></i> Desa
+                            </label>
+                            <select id="filter-poktan-subdistrict" class="form-control select2-filter" multiple="multiple" disabled>
                             </select>
                         </div>
                         <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
-                            <label class="form-label small mb-1">Nama Poktan</label>
-                            <input type="text" id="filter-poktan-name" class="form-control form-control-sm" placeholder="Cari nama...">
+                            <label class="filter-label-clean">
+                                <i class="fas fa-users mr-1 text-teal" style="color: #0d9488;"></i> Nama Poktan
+                            </label>
+                            <input type="text" id="filter-poktan-name" class="form-control" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px;" placeholder="Cari nama...">
                         </div>
                         <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
-                            <label class="form-label small mb-1">Gapoktan</label>
-                            <input type="text" id="filter-poktan-gapoktan" class="form-control form-control-sm" placeholder="Cari gapoktan...">
+                            <label class="filter-label-clean">
+                                <i class="fas fa-sitemap mr-1 text-teal" style="color: #0d9488;"></i> Gapoktan
+                            </label>
+                            <input type="text" id="filter-poktan-gapoktan" class="form-control" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px;" placeholder="Cari gapoktan...">
                         </div>
                         <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
-                            <label class="form-label small mb-1">Subsektor</label>
-                            <input type="text" id="filter-poktan-subsektor" class="form-control form-control-sm" placeholder="Cari subsektor...">
+                            <label class="filter-label-clean">
+                                <i class="fas fa-leaf mr-1 text-teal" style="color: #0d9488;"></i> Subsektor
+                            </label>
+                            <input type="text" id="filter-poktan-subsektor" class="form-control" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px;" placeholder="Cari subsektor...">
                         </div>
                         <div class="col-lg-2 col-md-12 col-sm-12 mb-2">
-                            <button id="btn-reset-filter-poktan" type="button" class="btn btn-sm btn-outline-secondary w-100">
-                                <i class="fas fa-undo"></i> Reset Filter
+                            <button id="btn-reset-filter-poktan" type="button" class="btn btn-outline-secondary w-100" style="height: 38px; border-radius: 8px; font-size: 12.5px; font-weight: 600;">
+                                <i class="fas fa-undo mr-1"></i> Reset Filter
                             </button>
                         </div>
                     </div>
@@ -238,11 +246,7 @@
     .stats-value { font-size: 28px; font-weight: 700; color: #343a40; line-height: 1.1; }
 
     .select2-container--default .select2-selection--multiple {
-        min-height: 32px !important;
-        max-height: 60px !important;
-        overflow-y: auto !important;
-        border: 1px solid #e1e5eb !important;
-        border-radius: .25rem !important;
+        overflow-x: hidden !important;
     }
 
     /* CSS Peta & View Switcher */
@@ -713,8 +717,23 @@ $(document).ready(function() {
     }
 
     // ==================================================
-    // 1. INISIALISASI SELECT2 UNTUK FILTER KECAMATAN
+    // 1. INISIALISASI SELECT2 UNTUK FILTER KECAMATAN & DESA
     // ==================================================
+    // Inisialisasi awal Select2 agar tinggi dan bentuk input seragam sejak awal muat halaman
+    $('#filter-poktan-district').select2({
+        width: '100%',
+        placeholder: 'Pilih Kecamatan...',
+        allowClear: true,
+        closeOnSelect: false
+    });
+
+    $('#filter-poktan-subdistrict').select2({
+        width: '100%',
+        placeholder: 'Pilih kecamatan dulu...',
+        allowClear: true,
+        closeOnSelect: false
+    });
+
     function initFilterDistricts() {
         $.ajax({
             url: '/api/distric',
@@ -727,21 +746,26 @@ $(document).ready(function() {
                 $.each(list, function (i, item) {
                     $sel.append(`<option value="${item.id}">${item.name}</option>`);
                 });
-                $sel.select2({ width: '100%', placeholder: 'Pilih kecamatan...', allowClear: true });
+                $sel.trigger('change.select2');
             }
         });
     }
 
     // ==================================================
-    // 2. DINAMIS DEPENDENCY: Filter Kecamatan → Desa
+    // 2. DINAMIS DEPENDENCY: Filter Kecamatan -> Desa
     // ==================================================
     $('#filter-poktan-district').on('change', function () {
         const districtIds = $(this).val() || [];
         const $sub = $('#filter-poktan-subdistrict');
-        $sub.empty().prop('disabled', true);
+        $sub.empty();
 
         if (!districtIds.length) {
-            $sub.select2({ width: '100%', placeholder: 'Pilih kecamatan dulu...', allowClear: true });
+            $sub.prop('disabled', true).select2({
+                width: '100%',
+                placeholder: 'Pilih kecamatan dulu...',
+                allowClear: true,
+                closeOnSelect: false
+            });
             reloadPoktan();
             return;
         }
@@ -756,7 +780,12 @@ $(document).ready(function() {
                 $.each(list, function (i, item) {
                     $sub.append(`<option value="${item.id}">${item.name}</option>`);
                 });
-                $sub.prop('disabled', false).select2({ width: '100%', placeholder: 'Pilih desa...', allowClear: true });
+                $sub.prop('disabled', false).select2({
+                    width: '100%',
+                    placeholder: 'Pilih Desa...',
+                    allowClear: true,
+                    closeOnSelect: false
+                });
                 reloadPoktan();
             }
         });
@@ -769,7 +798,12 @@ $(document).ready(function() {
 
     $('#btn-reset-filter-poktan').on('click', function () {
         $('#filter-poktan-district').val(null).trigger('change');
-        $('#filter-poktan-subdistrict').val(null).trigger('change').prop('disabled', true);
+        $('#filter-poktan-subdistrict').empty().val(null).prop('disabled', true).select2({
+            width: '100%',
+            placeholder: 'Pilih kecamatan dulu...',
+            allowClear: true,
+            closeOnSelect: false
+        });
         $('#filter-poktan-name').val('');
         $('#filter-poktan-gapoktan').val('');
         $('#filter-poktan-subsektor').val('');

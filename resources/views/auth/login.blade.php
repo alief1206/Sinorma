@@ -22,18 +22,42 @@
             --gov-gold: #eab308;
         }
 
+        /* 1. Base Body with Solid Fallback & Hardware-Accelerated Isolated Background */
         body {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background: linear-gradient(135deg, rgba(11, 41, 23, 0.94) 0%, rgba(21, 128, 61, 0.88) 100%),
-                        url("/assets/images/bg-sinorma.jpg") center/cover no-repeat;
+            background-color: #0b2917; /* Solid fallback tanpa blur glitch */
             min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
             padding: 24px 16px;
             color: #1e293b;
+            position: relative;
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
         }
 
+        /* Dedicated fixed background layer to prevent full-screen repaint & tearing */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(11, 41, 23, 0.94) 0%, rgba(21, 128, 61, 0.88) 100%),
+                        url("/assets/images/bg-sinorma.jpg") center/cover no-repeat;
+            z-index: -1;
+            transform: translateZ(0);
+            -webkit-transform: translateZ(0);
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            will-change: transform;
+            pointer-events: none;
+        }
+
+        /* 2. Login Card with GPU Acceleration & Anti-Flicker */
         .login-card {
             background: #ffffff;
             border-radius: 20px;
@@ -42,12 +66,29 @@
             max-width: 460px;
             overflow: hidden;
             border: 1px solid rgba(255, 255, 255, 0.4);
-            animation: fadeIn 0.4s ease-out;
+            position: relative;
+            z-index: 1;
+
+            /* Hardware acceleration: isolate layer on GPU to eliminate flickering */
+            transform: translateZ(0);
+            -webkit-transform: translateZ(0);
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            perspective: 1000px;
+            will-change: transform, opacity;
+
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
         }
 
         @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(12px); }
-            to { opacity: 1; transform: translateY(0); }
+            from {
+                opacity: 0;
+                transform: translate3d(0, 10px, 0);
+            }
+            to {
+                opacity: 1;
+                transform: translate3d(0, 0, 0);
+            }
         }
 
         .login-header {
@@ -127,17 +168,28 @@
             font-size: 0.9rem;
         }
 
+        /* 3. Targeted transitions to prevent repaint loops */
         .form-control {
             border-color: #e2e8f0;
             font-size: 0.88rem;
             padding: 10px 14px;
             border-radius: 8px;
-            transition: all 0.2s ease;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         .form-control:focus {
             border-color: var(--gov-green-primary);
             box-shadow: 0 0 0 3px rgba(21, 128, 61, 0.15);
+        }
+
+        /* Fix autofill repaint loop & background glitch */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover, 
+        input:-webkit-autofill:focus, 
+        input:-webkit-autofill:active {
+            -webkit-box-shadow: 0 0 0 30px #ffffff inset !important;
+            -webkit-text-fill-color: #1e293b !important;
+            transition: background-color 5000s ease-in-out 0s;
         }
 
         .btn-login {
@@ -149,14 +201,18 @@
             padding: 11px 16px;
             border-radius: 8px;
             width: 100%;
-            transition: all 0.25s ease;
+            transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
             box-shadow: 0 4px 12px rgba(21, 128, 61, 0.25);
+            transform: translateZ(0);
+            -webkit-transform: translateZ(0);
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
         }
 
         .btn-login:hover {
             background: linear-gradient(135deg, #166534 0%, #0b2917 100%);
             color: #ffffff;
-            transform: translateY(-1px);
+            transform: translate3d(0, -1px, 0);
             box-shadow: 0 6px 16px rgba(21, 128, 61, 0.35);
         }
 
@@ -165,7 +221,7 @@
             background-color: #f8fafc;
             color: #64748b;
             cursor: pointer;
-            transition: all 0.2s ease;
+            transition: color 0.15s ease, background-color 0.15s ease;
         }
         .btn-toggle-pwd:hover {
             color: var(--gov-green-primary);
@@ -202,7 +258,7 @@
             font-weight: 600;
             text-decoration: none;
             margin-top: 14px;
-            transition: color 0.2s ease;
+            transition: color 0.15s ease;
         }
         .back-link:hover {
             color: var(--gov-green-primary);
@@ -212,7 +268,7 @@
 </head>
 <body>
 
-    <div class="login-card">
+    <div class="login-card" style="will-change: transform, opacity; -webkit-backface-visibility: hidden; backface-visibility: hidden; transform: translateZ(0);">
         
         <!-- Header Instansi Resmi -->
         <div class="login-header">
@@ -314,13 +370,10 @@
     <script>
         $(document).ready(function() {
 
-            // 1. Auto-Redirect jika sudah memiliki token aktif
+            // 1. Bersihkan token lama/basi saat membuka halaman login untuk mencegah infinite redirect loop
             const tokenKey = '{{ config("app.api_token", "sinorma-access-token") }}';
-            const existingToken = Cookies.get(tokenKey) || Cookies.get('sinorma-access-token');
-            if (existingToken) {
-                window.location.href = "{{ route('dashboard.index') }}";
-                return;
-            }
+            Cookies.remove(tokenKey, { path: '/' });
+            Cookies.remove('sinorma-access-token', { path: '/' });
 
             // 2. Toggle Lihat / Sembunyikan Password
             $('#btnTogglePassword').on('click', function() {
@@ -336,9 +389,10 @@
             });
 
             // 3. Trigger submit saat menekan tombol "Enter"
-            $('#email, #password').on('keypress', function(e) {
-                if (e.which === 13) {
-                    $('#btnLogin').click();
+            $('#email, #password').on('keydown', function(e) {
+                if (e.key === 'Enter' || e.which === 13) {
+                    e.preventDefault();
+                    $('#btnLogin').trigger('click');
                 }
             });
 

@@ -1,9 +1,13 @@
 <!-- Main Sidebar -->
 <aside class="main-sidebar col-12 col-md-3 col-lg-2 px-0 bg-white">
-    <div class="sidebar-brand-wrapper border-bottom bg-white py-2">
-        <a class="navbar-brand w-100 m-0 text-center" href="{{ url('dashboard') }}" style="display: block;">
-            <img id="main-logo" class="d-inline-block align-top" style="max-width: 140px; height: auto;" src="{{ url('assets/images/logo-sinorma.png') }}" alt="Sinorma Tani">
+    <div class="sidebar-brand-wrapper border-bottom bg-white py-2 px-3 d-flex align-items-center justify-content-between position-relative">
+        <a class="navbar-brand m-0" href="{{ url('dashboard') }}" style="display: flex; align-items: center;">
+            <img id="main-logo" class="d-inline-block align-top" style="max-width: 130px; height: auto;" src="{{ url('assets/images/logo-sinorma.png') }}" alt="Sinorma Tani">
         </a>
+        <!-- Tombol Tutup Sidebar ke Samping Kiri -->
+        <button type="button" class="btn btn-sm btn-light border text-muted p-1 btn-toggle-sidebar" id="btn-close-sidebar" title="Tutup Menu Samping" style="line-height: 1; border-radius: 6px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;">
+            <i class="fas fa-chevron-left" style="font-size: 13px;"></i>
+        </button>
     </div>
 
     <style>
