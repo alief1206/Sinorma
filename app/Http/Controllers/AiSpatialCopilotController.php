@@ -1,0 +1,342 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Http\Controllers\FuncController;
+use App\Models\FarmerGroup;
+use App\Models\Lbs2026;
+use App\Models\SpasialInfrastrukturIrigasi;
+use App\Models\SpasialJenisTanah;
+use App\Models\SpasialLingkunganPertanian;
+use App\Models\SpasialTutupanLahanBig;
+use App\Models\SubdistrictBoundary;
+use App\Services\PolicyCopilotService;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+
+class AiSpatialCopilotController extends Controller
+{
+    protected PolicyCopilotService $copilotService;
+
+    public function __construct(PolicyCopilotService $copilotService)
+    {
+        $this->copilotService = $copilotService;
+    }
+
+    /**
+     * Tampilan Utama Modul AI Spatial Policy Copilot
+     */
+    public function index()
+    {
+        $user = FuncController::getUser();
+
+        $stats = [
+            'total_spt' => SpasialJenisTanah::count(),
+            'total_irigasi' => SpasialInfrastrukturIrigasi::count(),
+            'total_lingkungan' => SpasialLingkunganPertanian::count(),
+            'total_tutupan_big' => SpasialTutupanLahanBig::count(),
+            'total_poktan' => FarmerGroup::count(),
+            'total_petani' => DB::table('farmers')->count(),
+            'total_lbs' => Lbs2026::count(),
+            'total_dtsen' => DB::table('dtsen')->count(),
+        ];
+
+        $sptList = SpasialJenisTanah::select('spt', 'nama_tanah', 'ordo_tanah', 'tekstur_tanah', 'drainase', 'warna_hex', 'luas_ha')
+            ->orderBy('spt')
+            ->get();
+
+        $korsdaList = [
+            'SINGOJURUH', 'ROGOJAMPI', 'KABAT', 'BANYUWANGI', 'CLURING',
+            'GENTENG', 'PESANGGARAN', 'SRONO', 'BANGOREJO', 'TEGALDLIMO', 'GLENMORE'
+        ];
+
+        $sessionId = (string) Str::uuid();
+
+        return view('dashboard.ai_copilot.index', compact('user', 'stats', 'sptList', 'korsdaList', 'sessionId'));
+    }
+
+    /**
+     * Endpoint Dialog & Pertanyaan Kebijakan (Dipanggil via AJAX / Fetch)
+     * Mendukung Multi-Turn Session Dialog & History Persistence.
+     */
+    public function ask(Request $request): JsonResponse
+    {
+        $request->validate([
+            'question' => 'required|string|min:4|max:1000',
+            'session_id' => 'nullable|string|max:64',
+        ]);
+
+        try {
+            $question = trim($request->input('question'));
+            $sessionId = $request->input('session_id') ?: (string) Str::uuid();
+            $user = FuncController::getUser();
+            $userId = $user ? $user->id : null;
+
+            $result = $this->copilotService->analyzeQuestion($question, $sessionId, $userId);
+            $result['session_id'] = $sessionId;
+
+            return response()->json([
+                'success' => true,
+                'data' => $result,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Error in AiSpatialCopilotController@ask: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal memproses analisis AI: ' . $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Endpoint API Stream GeoJSON Cepat untuk Leaflet
+     * Mendukung Layer: tanah, irigasi, tutupan_big, lingkungan, poktan, dan lbs (Sawah Baku 2026).
+     */
+    public function getLayerData(Request $request): JsonResponse
+    {
+        $layer = $request->input('layer', 'tanah');
+        $limit = max(1, min(300, (int)$request->input('limit', 100)));
+
+        $features = [];
+
+        try {
+            switch ($layer) {
+                case 'tanah':
+                    $query = SpasialJenisTanah::query();
+                    if ($request->filled('spt')) {
+                        $sptArr = array_filter(array_map('intval', explode(',', $request->input('spt'))));
+                        if (!empty($sptArr)) {
+                            $query->whereIn('spt', $sptArr);
+                        }
+                    }
+
+                    $rows = $query->get();
+                    foreach ($rows as $row) {
+                        $geom = is_string($row->geojson) ? json_decode($row->geojson, true) : $row->geojson;
+                        if ($geom) {
+                            $features[] = [
+                                'type' => 'Feature',
+                                'geometry' => $geom,
+                                'properties' => [
+                                    'layer' => 'tanah',
+                                    'spt' => $row->spt,
+                                    'nama_tanah' => $row->nama_tanah,
+                                    'ordo_tanah' => $row->ordo_tanah,
+                                    'tekstur_tanah' => $row->tekstur_tanah,
+                                    'drainase' => $row->drainase,
+                                    'kesuburan' => $row->kesuburan_alami,
+                                    'kesesuaian' => $row->kesesuaian_tanaman,
+                                    'rekomendasi' => $row->rekomendasi_pengelolaan,
+                                    'sebaran' => $row->wilayah_sebaran,
+                                    'luas_ha' => $row->luas_ha,
+                                    'warna_hex' => $row->warna_hex ?: '#8B5A2B',
+                                ]
+                            ];
+                        }
+                    }
+                    break;
+
+                case 'irigasi':
+                    $query = SpasialInfrastrukturIrigasi::query();
+                    if ($request->filled('korsda')) {
+                        $korsda = strtoupper(trim($request->input('korsda')));
+                        $query->where('korsda', $korsda);
+                    }
+                    if ($request->filled('kategori')) {
+                        $katArr = explode(',', $request->input('kategori'));
+                        $query->whereIn('kategori_aset', $katArr);
+                    }
+
+                    $rows = $query->limit($limit)->get();
+                    foreach ($rows as $row) {
+                        $geom = is_string($row->geojson) ? json_decode($row->geojson, true) : $row->geojson;
+                        if ($geom) {
+                            $features[] = [
+                                'type' => 'Feature',
+                                'geometry' => $geom,
+                                'properties' => [
+                                    'layer' => 'irigasi',
+                                    'id' => $row->id,
+                                    'nama_objek' => $row->nama_objek,
+                                    'korsda' => $row->korsda,
+                                    'kategori_aset' => $row->kategori_aset,
+                                    'nama_di' => $row->nama_di,
+                                    'elevasi_mdpl' => $row->elevasi_mdpl,
+                                    'tipe_geometri' => $row->tipe_geometri,
+                                ]
+                            ];
+                        }
+                    }
+                    break;
+
+                case 'tutupan_big':
+                    $query = SpasialTutupanLahanBig::query();
+                    if ($request->filled('kategori')) {
+                        $query->where('kategori', $request->input('kategori'));
+                    }
+
+                    $rows = $query->limit($limit)->get();
+                    foreach ($rows as $row) {
+                        $geom = is_string($row->geojson) ? json_decode($row->geojson, true) : $row->geojson;
+                        if ($geom) {
+                            $features[] = [
+                                'type' => 'Feature',
+                                'geometry' => $geom,
+                                'properties' => [
+                                    'layer' => 'tutupan_big',
+                                    'id' => $row->id,
+                                    'nama' => $row->nama,
+                                    'kategori' => $row->kategori,
+                                    'remark' => $row->remark,
+                                    'luas_ha' => $row->luas_ha,
+                                    'warna_hex' => $row->warna_hex ?: ($row->kategori === 'ladang' ? '#ffbe0b' : '#2ec4b6'),
+                                ]
+                            ];
+                        }
+                    }
+                    break;
+
+                case 'lingkungan':
+                    $query = SpasialLingkunganPertanian::query();
+                    if ($request->filled('kategori')) {
+                        $kat = explode(',', $request->input('kategori'));
+                        $query->whereIn('kategori_layer', $kat);
+                    }
+
+                    $rows = $query->limit($limit)->get();
+                    foreach ($rows as $row) {
+                        $geom = is_string($row->geojson) ? json_decode($row->geojson, true) : $row->geojson;
+                        if ($geom) {
+                            $features[] = [
+                                'type' => 'Feature',
+                                'geometry' => $geom,
+                                'properties' => [
+                                    'layer' => 'lingkungan',
+                                    'kategori_layer' => $row->kategori_layer,
+                                    'nama' => $row->nama,
+                                    'jenis' => $row->jenis,
+                                    'keterangan' => $row->keterangan,
+                                ]
+                            ];
+                        }
+                    }
+                    break;
+
+                case 'lbs':
+                    // Layer Luas Baku Sawah 2026 (Polygon Sawah Baku per Desa/Kecamatan)
+                    $query = Lbs2026::query();
+                    if ($request->filled('kecamatan')) {
+                        $kec = strtoupper(trim($request->input('kecamatan')));
+                        $query->where('district_name', 'LIKE', "%{$kec}%");
+                    } elseif ($request->filled('desa')) {
+                        $desa = strtoupper(trim($request->input('desa')));
+                        $query->where('village_name', 'LIKE', "%{$desa}%");
+                    } else {
+                        // Cegah default id 1-100 yang memicu poligon Bangorejo ketika kecamatan tidak dispesifikasikan
+                        $query->where('district_name', 'BANYUWANGI');
+                    }
+                    if ($request->filled('jswh')) {
+                        $query->where('jswh', $request->input('jswh'));
+                    }
+
+                    $rows = $query->limit($limit)->get();
+                    foreach ($rows as $row) {
+                        $geom = is_string($row->geojson) ? json_decode($row->geojson, true) : $row->geojson;
+                        if ($geom) {
+                            $features[] = [
+                                'type' => 'Feature',
+                                'geometry' => $geom,
+                                'properties' => [
+                                    'layer' => 'lbs',
+                                    'id' => $row->id,
+                                    'district_name' => $row->district_name,
+                                    'village_name' => $row->village_name,
+                                    'qname25' => $row->qname25,
+                                    'jswh' => $row->jswh,
+                                    'luas_ha' => round((float)$row->luas, 2),
+                                    'warna_hex' => $row->jswh === 'Irigasi' ? '#2563eb' : '#eab308',
+                                ]
+                            ];
+                        }
+                    }
+                    break;
+
+                case 'poktan':
+                    $query = FarmerGroup::with('subdistrict.district')
+                        ->whereNotNull('coordinate')
+                        ->where('coordinate', '!=', '')
+                        ->where('coordinate', '!=', 'Belum ada koordinat');
+
+                    if ($request->filled('poktan_ids')) {
+                        $ids = array_filter(array_map('intval', explode(',', $request->input('poktan_ids'))));
+                        if (!empty($ids)) {
+                            $query->whereIn('id', $ids);
+                        }
+                    } elseif ($request->filled('kecamatan')) {
+                        $kec = trim($request->input('kecamatan'));
+                        $query->whereHas('subdistrict.district', function($q) use ($kec) {
+                            $q->where('name', 'LIKE', "%{$kec}%");
+                        });
+                    } else {
+                        $query->whereHas('subdistrict.district', function($q) {
+                            $q->where('name', 'Wongsorejo');
+                        });
+                    }
+
+                    $poktans = $query->limit($limit)->get();
+
+                    foreach ($poktans as $p) {
+                        $rawCoord = trim((string)$p->coordinate);
+                        $parts = explode(',', $rawCoord);
+                        
+                        if (count($parts) === 2) {
+                            $lat = (float) trim($parts[0]);
+                            $lng = (float) trim($parts[1]);
+
+                            // Validasi range koordinat geografis Kabupaten Banyuwangi
+                            if ($lat >= -9.0 && $lat <= -7.0 && $lng >= 113.0 && $lng <= 115.0) {
+                                $features[] = [
+                                    'type' => 'Feature',
+                                    'geometry' => [
+                                        'type' => 'Point',
+                                        'coordinates' => [$lng, $lat] // Standar GeoJSON: [longitude, latitude]
+                                    ],
+                                    'properties' => [
+                                        'layer' => 'poktan',
+                                        'id' => $p->id,
+                                        'nama_poktan' => $p->name,
+                                        'gapoktan' => $p->gapoktan ?: '-',
+                                        'subsektor' => $p->subsektor ?: 'Tanaman Pangan',
+                                        'desa' => optional($p->subdistrict)->name ?: '-',
+                                        'kecamatan' => optional(optional($p->subdistrict)->district)->name ?: '-',
+                                        'coordinate' => "{$lat}, {$lng}",
+                                        'status' => 'Rekomendasi CPCL (Belum Pernah Dibantu)',
+                                    ]
+                                ];
+                            }
+                        }
+                    }
+                    break;
+            }
+
+            return response()->json([
+                'type' => 'FeatureCollection',
+                'features' => $features,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Error in getLayerData: ' . $e->getMessage());
+            return response()->json([
+                'type' => 'FeatureCollection',
+                'features' => [],
+                'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+}

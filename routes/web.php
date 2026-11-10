@@ -3,6 +3,7 @@
 use App\Exports\DataHelpExport;
 use App\Http\Controllers\Api\DataHelpController;
 use App\Http\Controllers\Api\EmployeeController;
+use App\Http\Controllers\AiSpatialCopilotController;
 use App\Http\Controllers\AlsintanReportController;
 use App\Http\Controllers\DtsenController;
 use App\Http\Controllers\FarmerController;
@@ -85,6 +86,11 @@ Route::middleware('check.token')->group(function () {
         Route::get('dtsen-kemiskinan/check-nik', [DtsenController::class, 'checkNik'])->name('dashboard.dtsen-kemiskinan.check-nik');
         Route::get('dtsen-kemiskinan/district-options', [DtsenController::class, 'districtOptions'])->name('dashboard.dtsen-kemiskinan.district-options');
         Route::get('dtsen-kemiskinan/mismatch-top', [DtsenController::class, 'mismatchTop'])->name('dashboard.dtsen-kemiskinan.mismatch-top');
+
+        // Modul Kecerdasan Buatan: AI Spatial Policy Copilot & Voice Narration
+        Route::get('ai-spatial-copilot', [AiSpatialCopilotController::class, 'index'])->name('dashboard.ai-copilot.index');
+        Route::post('ai-spatial-copilot/ask', [AiSpatialCopilotController::class, 'ask'])->name('dashboard.ai-copilot.ask');
+        Route::get('ai-spatial-copilot/layer-data', [AiSpatialCopilotController::class, 'getLayerData'])->name('dashboard.ai-copilot.layer-data');
 
         Route::get('profile', function () {
             $user = FuncController::getUser();

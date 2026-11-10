@@ -74,6 +74,13 @@
                     <span>Dashboard</span>
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/ai-spatial-copilot*') ? 'active' : '' }}" href="{{ route('dashboard.ai-copilot.index') }}" title="Analisis Kebijakan Spasial AI">
+                    <i class="material-icons" style="color: #6366f1;">psychology</i>
+                    <span>Analisis Kebijakan</span>
+                    <span class="sidebar-badge-pill" style="background: #e0e7ff; color: #4338ca;">AI</span>
+                </a>
+            </li>
 
             <!-- GROUP 2: DATA & KELEMBAGAAN PERTANIAN -->
             <li class="nav-section-header">Basis Data Petani</li>
@@ -154,6 +161,14 @@
         @else
         <!-- MENU UNTUK PETUGAS KECAMATAN (ROLE 2) -->
         <ul class="nav flex-column mb-4">
+            <li class="nav-section-header">Utama &amp; Kebijakan</li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/ai-spatial-copilot*') ? 'active' : '' }}" href="{{ route('dashboard.ai-copilot.index') }}" title="Analisis Kebijakan Spasial AI">
+                    <i class="material-icons" style="color: #6366f1;">psychology</i>
+                    <span>Analisis Kebijakan</span>
+                    <span class="sidebar-badge-pill" style="background: #e0e7ff; color: #4338ca;">AI</span>
+                </a>
+            </li>
             <li class="nav-section-header">Basis Data Wilayah</li>
             <li class="nav-item">
                 <a class="nav-link {{ request()->segment(2) == 'farmers' ? 'active' : '' }}" href="{{ route('dashboard.farmers') }}">

@@ -431,10 +431,24 @@ $(document).ready(function() {
         if (poktanMap) return;
         poktanMap = L.map('map-poktan-container').setView([-8.2139, 114.3684], 11);
         
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        // 1. Base Layer OpenStreetMap Standar (Tanpa API Key)
+        const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: '&copy; OpenStreetMap'
+            attribution: '&copy; OpenStreetMap contributors &copy; SINORMATANI'
         }).addTo(poktanMap);
+
+        // 2. Base Layer Citra Satelit Esri (Opsional untuk inspeksi fisik lahan)
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: '&copy; Esri World Imagery &copy; SINORMATANI'
+        });
+
+        // Kontrol Pemilih Basemap (OSM vs Satelit)
+        const baseMaps = {
+            "🗺️ Peta Standar (OSM)": osmLayer,
+            "🛰️ Citra Satelit (Esri)": satelliteLayer
+        };
+        L.control.layers(baseMaps, null, { position: 'topright' }).addTo(poktanMap);
 
         // TOMBOL FULLSCREEN KE PETA (Kiri Atas)
         poktanMap.addControl(new L.Control.Fullscreen({

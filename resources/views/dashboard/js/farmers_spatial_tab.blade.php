@@ -98,9 +98,24 @@
                 }
             }).setView([-8.21, 114.30], 10);
 
-            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '© OpenStreetMap', maxZoom: 19,
+            // 1. Base Layer OpenStreetMap Standar (Tanpa API Key)
+            const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors &copy; SINORMATANI'
             }).addTo(fmap);
+
+            // 2. Base Layer Citra Satelit Esri (Opsional untuk inspeksi fisik lahan)
+            const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: '&copy; Esri World Imagery &copy; SINORMATANI'
+            });
+
+            // Kontrol Pemilih Basemap (OSM vs Satelit)
+            const baseMaps = {
+                "🗺️ Peta Standar (OSM)": osmLayer,
+                "🛰️ Citra Satelit (Esri)": satelliteLayer
+            };
+            L.control.layers(baseMaps, null, { position: 'topright' }).addTo(fmap);
 
             choroplethLayer = L.geoJSON(null, {
                 style: (f) => styleVillage(f.properties),
