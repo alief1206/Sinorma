@@ -262,9 +262,14 @@ class FarmerGroupController extends Controller
     }
 
     /**
-     * Layer spasial LBS (Lahan Baku Sawah 2026) dalam format GeoJSON FeatureCollection.
-     * Membandingkan Luas GIS Peta LBS dengan total luas inputan petani per desa.
+     * Layer spasial LP2B / LBS (Lahan Pertanian Pangan Berkelanjutan 2026) dalam format GeoJSON FeatureCollection.
+     * Membandingkan Luas GIS Peta LP2B dengan total luas inputan petani per desa.
      */
+    public function lp2bLayer(Request $request)
+    {
+        return $this->lbsLayer($request);
+    }
+
     public function lbsLayer(Request $request)
     {
         $districtIds    = array_filter(array_map('intval', explode(',', (string) $request->input('id_districts', ''))));
@@ -273,7 +278,7 @@ class FarmerGroupController extends Controller
         if (empty($districtIds) && empty($subdistrictIds)) {
             return response()->json([
                 'status'  => 'success',
-                'message' => 'Pilih minimal 1 kecamatan untuk menampilkan layer LBS.',
+                'message' => 'Pilih minimal 1 kecamatan untuk menampilkan layer LP2B.',
                 'data'    => ['type' => 'FeatureCollection', 'features' => []],
             ]);
         }
@@ -315,9 +320,20 @@ class FarmerGroupController extends Controller
             ->toArray();
 
         $grouped = [];
-        $lbsRows = DB::table('lbs_2026')
-            ->select('geojson', 'village_name', 'district_name')
-            ->cursor();
+        $lp2bQ = DB::table('lp2b_2026')
+            ->select('geojson', 'village_name', 'district_name');
+
+        if (!empty($allowedSubIds)) {
+            $lp2bQ->where(function ($q) use ($allowedSubIds, $subRows) {
+                $q->whereIn('subdistrict_id', $allowedSubIds);
+                $distNames = $subRows->pluck('district_name')->unique()->map(fn($d) => strtoupper(trim($d)))->toArray();
+                if (!empty($distNames)) {
+                    $q->orWhereIn('district_name', $distNames);
+                }
+            });
+        }
+
+        $lbsRows = $lp2bQ->cursor();
 
         foreach ($lbsRows as $row) {
             $key = $this->normalizeName($row->village_name) . '|' . $this->normalizeName($row->district_name);
@@ -388,6 +404,11 @@ class FarmerGroupController extends Controller
         ]);
     }
 
+    public function lp2bDetail(Request $request)
+    {
+        return $this->lbsDetail($request);
+    }
+
     public function lbsDetail(Request $request)
     {
         $village  = (string) $request->input('village_name', '');
@@ -397,13 +418,13 @@ class FarmerGroupController extends Controller
             return response()->json(['status' => false, 'message' => 'village_name dan district_name wajib diisi'], 422);
         }
 
-        $row = DB::table('lbs_2026')
+        $row = DB::table('lp2b_2026')
             ->where('village_name', $village)
             ->where('district_name', $district)
             ->first();
 
         if (!$row) {
-            return response()->json(['status' => false, 'message' => 'Data LBS tidak ditemukan'], 404);
+            return response()->json(['status' => false, 'message' => 'Data LP2B tidak ditemukan'], 404);
         }
 
         $subIds = DB::table('subdistricts as sd')

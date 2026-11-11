@@ -63,7 +63,7 @@ class ImportLp2bCommand extends Command
 
         // Tampilkan ringkasan data dari database
         $this->newLine();
-        $summary = DB::table('LP2B_2026')
+        $summary = DB::table('lp2b_2026')
             ->select('lp2b', 'lbs', DB::raw('COUNT(*) as total_poligon'), DB::raw('ROUND(SUM(luas), 2) as total_ha'))
             ->groupBy('lp2b', 'lbs')
             ->get();
@@ -79,8 +79,8 @@ class ImportLp2bCommand extends Command
         }
 
         $this->table(['Status LP2B', 'Status LBS', 'Jumlah Poligon', 'Total Luas (Ha)'], $rows);
-        $totalCount = DB::table('LP2B_2026')->count();
-        $totalHa = DB::table('LP2B_2026')->sum('luas');
+        $totalCount = DB::table('lp2b_2026')->count();
+        $totalHa = DB::table('lp2b_2026')->sum('luas');
 
         $this->info("Total: " . number_format($totalCount) . " poligon, " . number_format($totalHa, 2) . " Hektar tersimpan di tabel `LP2B_2026`.");
         return 0;

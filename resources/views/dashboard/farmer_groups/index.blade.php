@@ -388,7 +388,7 @@ $(document).ready(function() {
     const API_UPDATE    = '/api/farmer-groups';
     const API_DELETE    = '/api/farmer-groups';
     const API_STATS     = '/api/farmer-groups-statistics';
-    const API_LBS_LAYER = '/api/farmer-groups-lbs-layer';
+    const API_LBS_LAYER = '/api/farmer-groups-lp2b-layer';
 
     // 🗺️ STATE MAP
     let poktanMap = null;
@@ -487,7 +487,7 @@ $(document).ready(function() {
 
                         <table class="table table-sm table-borderless mb-0" style="font-size: 12px;">
                             <tr>
-                                <td class="p-0 text-muted">Luas Peta LBS (GIS):</td>
+                                <td class="p-0 text-muted">Luas Peta LP2B (GIS):</td>
                                 <td class="p-0 text-right font-weight-bold">${(p.luas_gis_ha ?? 0).toLocaleString('id-ID')} Ha</td>
                             </tr>
                             <tr>
@@ -598,7 +598,7 @@ $(document).ready(function() {
                 lbsGeojsonLayer.addData(fc);
             },
             error: function (xhr) {
-                console.error('Gagal load layer LBS:', xhr.responseText || xhr);
+                console.error('Gagal load layer LP2B:', xhr.responseText || xhr);
             }
         });
     }

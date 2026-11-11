@@ -11,8 +11,8 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('LP2B_2026')) {
-            Schema::create('LP2B_2026', function (Blueprint $table) {
+        if (!Schema::hasTable('lp2b_2026')) {
+            Schema::create('lp2b_2026', function (Blueprint $table) {
                 $table->id();
                 $table->unsignedBigInteger('subdistrict_id')->nullable();
                 $table->string('district_name')->nullable();
@@ -36,6 +36,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('LP2B_2026');
+        Schema::dropIfExists('lp2b_2026');
     }
 };

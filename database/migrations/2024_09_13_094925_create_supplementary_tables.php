@@ -84,9 +84,9 @@ return new class extends Migration
             });
         }
 
-        // 6. Tabel Lahan Baku Sawah (lbs_2026)
-        if (!Schema::hasTable('lbs_2026')) {
-            Schema::create('lbs_2026', function (Blueprint $table) {
+        // 6. Tabel Lahan Baku Sawah / LP2B (lp2b_2026)
+        if (!Schema::hasTable('lp2b_2026')) {
+            Schema::create('lp2b_2026', function (Blueprint $table) {
                 $table->id();
                 $table->string('village_name')->nullable();
                 $table->string('district_name')->nullable();
@@ -101,6 +101,7 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::dropIfExists('lp2b_2026');
         Schema::dropIfExists('lbs_2026');
         Schema::dropIfExists('DTSEN');
         Schema::dropIfExists('subdistrict_boundaries');

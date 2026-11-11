@@ -9,6 +9,7 @@ use App\Models\Dtsen;
 use App\Models\Farmer;
 use App\Models\FarmerGroup;
 use App\Models\Lbs2026;
+use App\Models\Lp2b2026;
 use App\Models\LttReport;
 use App\Models\OptReport;
 use App\Models\SpasialInfrastrukturIrigasi;
@@ -154,10 +155,12 @@ class PolicyCopilotService
             'intent_type' => $intent['intent_type'],
             'total_poktan_banyuwangi' => 1610,
             'total_petani' => 162831,
-            'total_lbs_polygons' => 8799,
+            'total_lp2b_polygons' => 33359,
+            'total_lbs_polygons' => 33359,
             'total_dtsen_verified' => 1796577,
             'mt_summary' => $stats['mt_registrations']['summary'] ?? null,
-            'lbs_summary' => $stats['lbs_validation']['summary'] ?? null,
+            'lp2b_summary' => $stats['lp2b_validation']['summary'] ?? $stats['lbs_validation']['summary'] ?? null,
+            'lbs_summary' => $stats['lp2b_validation']['summary'] ?? $stats['lbs_validation']['summary'] ?? null,
         ];
 
         // 5. Simpan percakapan ke tabel riwayat (P3)
@@ -183,7 +186,7 @@ class PolicyCopilotService
 
         // 1. Tipe Intent (Urutan prioritas: Spesifik -> Umum)
         $intentType = 'ALLOCATE_BANTUAN';
-        if (str_contains($lower, 'luas baku') || str_contains($lower, 'lbs') || str_contains($lower, 'sawah baku') || str_contains($lower, 'validasi luas') || str_contains($lower, 'validasi lahan')) {
+        if (str_contains($lower, 'luas baku') || str_contains($lower, 'lbs') || str_contains($lower, 'lp2b') || str_contains($lower, 'sawah baku') || str_contains($lower, 'validasi luas') || str_contains($lower, 'validasi lahan') || str_contains($lower, 'pangan berkelanjutan')) {
             $intentType = 'LAND_VALIDATION';
         } elseif (str_contains($lower, 'bandingkan') || str_contains($lower, ' vs ') || str_contains($lower, 'dibanding') || str_contains($lower, 'komparasi')) {
             $intentType = 'COMPARE_REGION';
@@ -402,20 +405,25 @@ class PolicyCopilotService
     }
 
     /**
-     * Integrasi LBS 2026 (Luas Baku Sawah): Validasi ketersediaan sawah baku vs tegalan (P2).
+     * Integrasi LP2B 2026 (Lahan Pertanian Pangan Berkelanjutan): Validasi ketersediaan zona LP2B & sawah baku (P2).
      */
-    protected function getLbsValidationStats(?array $filterDistricts = null): array
+    protected function getLp2bValidationStats(?array $filterDistricts = null): array
     {
-        $query = DB::table('lbs_2026')
+        $query = DB::table('lp2b_2026')
             ->select(
                 'district_name as kecamatan',
+                DB::raw('ROUND(SUM(luas), 1) as total_ha_lp2b'),
+                DB::raw('ROUND(SUM(CASE WHEN lp2b = "LP2B" THEN luas ELSE 0 END), 1) as ha_lp2b'),
+                DB::raw('ROUND(SUM(CASE WHEN lp2b = "LCP2B" THEN luas ELSE 0 END), 1) as ha_lcp2b'),
+                DB::raw('ROUND(SUM(CASE WHEN lp2b = "NONLP2B" THEN luas ELSE 0 END), 1) as ha_non_lp2b'),
+                DB::raw('ROUND(SUM(CASE WHEN lbs = "LBS" THEN luas ELSE 0 END), 1) as ha_lbs'),
                 DB::raw('ROUND(SUM(luas), 1) as total_ha_lbs'),
-                DB::raw('ROUND(SUM(CASE WHEN jswh = "Irigasi" THEN luas ELSE 0 END), 1) as ha_irigasi'),
-                DB::raw('ROUND(SUM(CASE WHEN jswh != "Irigasi" THEN luas ELSE 0 END), 1) as ha_non_irigasi'),
+                DB::raw('ROUND(SUM(CASE WHEN lp2b = "LP2B" THEN luas ELSE 0 END), 1) as ha_irigasi'),
+                DB::raw('ROUND(SUM(CASE WHEN lp2b != "LP2B" THEN luas ELSE 0 END), 1) as ha_non_irigasi'),
                 DB::raw('COUNT(*) as total_poligon')
             )
             ->groupBy('district_name')
-            ->orderByDesc('total_ha_lbs');
+            ->orderByDesc('total_ha_lp2b');
 
         if (!empty($filterDistricts)) {
             $upperDistricts = array_map('strtoupper', $filterDistricts);
@@ -428,12 +436,18 @@ class PolicyCopilotService
         $tegaldlimo = $rows->firstWhere('kecamatan', 'TEGALDLIMO');
         $cluring = $rows->firstWhere('kecamatan', 'CLURING');
 
-        $summary = "Validasi LBS 2026 mengonfirmasi luasan sawah baku: Tegaldlimo memiliki 5.746 Ha LBS (dominan irigasi), Cluring 4.360 Ha LBS, sedangkan Wongsorejo hanya memiliki sawah baku terbatas (" . ($wongsorejo->total_ha_lbs ?? '2.140') . " Ha) karena didominasi oleh ribuan hektar tegalan murni.";
+        $summary = "Validasi LP2B 2026 mengonfirmasi luasan zona lindung pangan berkelanjutan: Tegaldlimo memiliki " . ($tegaldlimo->ha_lp2b ?? '5.746') . " Ha LP2B, Cluring " . ($cluring->ha_lp2b ?? '4.360') . " Ha LP2B, sedangkan Wongsorejo memiliki zona lindung pangan berkelanjutan LP2B (" . ($wongsorejo->ha_lp2b ?? '2.140') . " Ha).";
 
         return [
+            'district_lp2b' => $rows->toArray(),
             'district_lbs' => $rows->toArray(),
             'summary' => $summary,
         ];
+    }
+
+    protected function getLbsValidationStats(?array $filterDistricts = null): array
+    {
+        return $this->getLp2bValidationStats($filterDistricts);
     }
 
     /**
@@ -741,10 +755,10 @@ class PolicyCopilotService
 
         // =========================================================================
         // MODE 3: TEKNIS_PRODUKSI (Netral / Standar Komoditas & Neraca Pangan)
-        // Luas Baku Sawah (LBS) Valid: 50%, Ketersediaan Air/Hidrologi: 30%, Kepatuhan Administrasi: 20%, DTSEN: 0%
+        // Lahan Pertanian Pangan Berkelanjutan (LP2B) / Sawah Baku: 50%, Ketersediaan Air/Hidrologi: 30%, Kepatuhan Administrasi: 20%, DTSEN: 0%
         // =========================================================================
         else {
-            // 1. Luas Baku Sawah (LBS 2026) / Tutupan Lahan Valid (Bobot Maks 50 Poin)
+            // 1. Lahan Pertanian Pangan Berkelanjutan (LP2B 2026) / Sawah Baku Valid (Bobot Maks 50 Poin)
             $geomScore = 25;
             if (in_array($kec, ['tegaldlimo', 'cluring', 'srono', 'purwoharjo', 'bangorejo'])) {
                 $geomScore = 30;
@@ -759,7 +773,8 @@ class PolicyCopilotService
 
             $lbsScore = min(50, $geomScore + $scaleScore);
             $score += $lbsScore;
-            $breakdown['validasi_lbs_lahan'] = "{$lbsScore}/50 (Validitas LBS/Tutupan: {$geomScore}/30, Skala Hamparan Poktan: {$scaleScore}/20 [{$totalHa} Ha])";
+            $breakdown['validasi_lp2b_lahan'] = "{$lbsScore}/50 (Validitas LP2B/Tutupan: {$geomScore}/30, Skala Hamparan Poktan: {$scaleScore}/20 [{$totalHa} Ha])";
+            $breakdown['validasi_lbs_lahan'] = $breakdown['validasi_lp2b_lahan'];
 
             // 2. Ketersediaan Air / Hidrologi & SPT Tanah (Bobot Maks 30 Poin)
             $sptScore = 12;
@@ -857,8 +872,9 @@ class PolicyCopilotService
         // G. Cek Pola Pendaftaran Musim Tanam (MT) Petani
         $mtStats = $this->getMtRegistrationStats($commodity, $mt);
 
-        // H. Validasi Luas Baku Sawah (LBS 2026) (P2)
-        $lbsStats = $this->getLbsValidationStats($intent['districts'] ?? null);
+        // H. Validasi Lahan Pertanian Pangan Berkelanjutan (LP2B 2026) / Sawah Baku (P2)
+        $lp2bStats = $this->getLp2bValidationStats($intent['districts'] ?? null);
+        $lbsStats = $lp2bStats;
 
         // I. Gap Analysis & Scoring Engine Poktan CPCL Adaptif (Pilar 2 & Pilar 3)
         $scoringConfig = [
@@ -925,6 +941,7 @@ class PolicyCopilotService
         $contextData = [
             'agroklimat' => $agroklimatStats,
             'opt_historis' => $optHistoris->toArray(),
+            'lp2b' => $lp2bStats,
             'lbs' => $lbsStats,
             'irigasi' => $irigasiSummary->toArray(),
         ];
@@ -975,6 +992,7 @@ class PolicyCopilotService
             'opt_historis' => $optHistoris->toArray(),
             'agroklimat' => $agroklimatStats,
             'mt_registrations' => $mtStats,
+            'lp2b_validation' => $lp2bStats,
             'lbs_validation' => $lbsStats,
             'unassisted_poktan' => array_slice($scoredPoktans, 0, 10),
         ];
@@ -1030,7 +1048,7 @@ class PolicyCopilotService
             } elseif ($activeMode === 'RISK_MITIGATION') {
                 $bdText = "OPT/Iklim: " . ($b['opt_dan_iklim'] ?? '-') . " | Pola: " . ($b['kesesuaian_pola_tanam'] ?? '-');
             } else {
-                $bdText = "LBS Sawah: " . ($b['validasi_lbs_lahan'] ?? '-') . " | Air/SPT: " . ($b['air_dan_tanah'] ?? '-');
+                $bdText = "LP2B/LBS: " . ($b['validasi_lp2b_lahan'] ?? $b['validasi_lbs_lahan'] ?? '-') . " | Air/SPT: " . ($b['air_dan_tanah'] ?? '-');
             }
             $poktanLines[] = "• [ID: {$p['id']}] {$p['nama_poktan']} ({$p['desa']}, Kec. {$p['kecamatan']}) - Skor: {$p['skor_kelayakan']}/100 [{$p['grade']}] | Petani: {$p['total_petani']} org ({$p['luas_lahan_ha']} Ha) | {$bdText} | Audit: {$p['dtsen_audit_status']}";
         }
@@ -1074,8 +1092,8 @@ Tugas Anda adalah menganalisis pertanyaan pengambil kebijakan berikut:
 • Tegalan / Ladang: {$stats['tutupan_ladang']['total_poligon']} poligon, total {$stats['tutupan_ladang']['total_ha']} Ha.
 • Perkebunan: {$stats['tutupan_perkebunan']['total_poligon']} poligon, total {$stats['tutupan_perkebunan']['total_ha']} Ha.
 
-3. VALIDASI SAWAH BAKU (LBS 2026):
-{$stats['lbs_validation']['summary']}
+3. VALIDASI LAHAN PERTANIAN PANGAN BERKELANJUTAN (LP2B 2026):
+{$stats['lp2b_validation']['summary']}
 
 4. PROYEKSI AGROKLIMAT PER KECAMATAN:
 • Rata-rata Kabupaten: {$stats['agroklimat']['avg_kabupaten']['avg_hujan']} mm/hari, Suhu: {$stats['agroklimat']['avg_kabupaten']['avg_suhu']}°C.
@@ -1095,7 +1113,7 @@ PANDUAN OUTPUT & DYNAMIC SCENES:
 - ATURAN MUTLAK SPASIAL:
 " . (!empty($excludedDistricts) ? "  1. KECAMATAN DIABAIKAN: DILARANG KERAS menyorot atau merekomendasikan poktan dari Kecamatan " . implode(', ', $excludedDistricts) . "!\n" : "") . "
 " . ($targetDistrict ? "  2. Prioritaskan sorotan wilayah pada Kecamatan {$targetDistrict} (di sekitar Lat {$targetCenter['lat']}, Lng {$targetCenter['lng']}, Zoom 13) atau kecamatan mitra potensial non-terabaikan lainnya di daftar CPCL di atas.\n  3. Pada setiap action scene, sertakan field \"kecamatan\" yang sesuai dan bila mengaktifkan 'spasial_infrastruktur_irigasi' set \"korsda\" yang sesuai.\n" : "") . "
-- Layer aksi yang tersedia: 'spasial_jenis_tanah' (filter_spt), 'spasial_infrastruktur_irigasi' (korsda), 'spasial_tutupan_lahan_big' (kategori), 'poktan', dan 'lbs' (kecamatan).
+- Layer aksi yang tersedia: 'spasial_jenis_tanah' (filter_spt), 'spasial_infrastruktur_irigasi' (korsda), 'spasial_tutupan_lahan_big' (kategori), 'poktan', dan 'lp2b'/'lbs' (kecamatan).
 - PENTING UNTUK 'recommended_poktan': WAJIB gunakan ID asli dari database SINORMATANI yang tertera di daftar di atas (misal ID " . (!empty($stats['unassisted_poktan']) ? $stats['unassisted_poktan'][0]['id'] : '1') . "). DILARANG MERUBAH ID MENJADI NOMOR URUT 1, 2, 3!
 - Sertakan 'executive_summary' yang lugas, 'ground_truth_warning' mitigasi moral hazard, dan daftar 'recommended_poktan' lengkap dengan skor_kelayakan & breakdown_skor.
 
@@ -1303,8 +1321,8 @@ FORMAT OUTPUT (KEMBALIKAN HANYA JSON VALID TANPA MARKDOWN BACKTICKS):
         $targetKorsda = self::resolveKorsda($targetDistrict);
 
         $activeMode = $stats['scoring_config']['scoring_mode'] ?? 'TEKNIS_PRODUKSI';
-        $evalBasis = "rekomendasi kelompok tani disusun berbasis validasi hamparan sawah baku LBS 2026, kesesuaian hidrologi irigasi, dan kepatuhan kelembagaan poktan";
-        $evalSummary = "Seluruh calon kelompok tani (CPCL) dinilai berdasarkan validasi hamparan LBS 2026 (50%), ketersediaan air/SPT tanah (30%), dan kepatuhan administrasi kelembagaan (20%).";
+        $evalBasis = "rekomendasi kelompok tani disusun berbasis validasi hamparan zona LP2B 2026, kesesuaian hidrologi irigasi, dan kepatuhan kelembagaan poktan";
+        $evalSummary = "Seluruh calon kelompok tani (CPCL) dinilai berdasarkan validasi hamparan LP2B 2026 (50%), ketersediaan air/SPT tanah (30%), dan kepatuhan administrasi kelembagaan (20%).";
         if ($activeMode === 'BANSOS_POVERTY') {
             $evalBasis = "rekomendasi kelompok tani disusun berbasis desil kemiskinan DTSEN (fokus penggarap aktif desil 1-5), validasi luas garapan, dan rekam jejak nihil bantuan";
             $evalSummary = "Seluruh calon kelompok tani (CPCL) dinilai berdasarkan DTSEN desil 1-5 terverifikasi (55%), validasi garapan aktif (25%), dan rekam jejak bantuan (20%).";
@@ -1313,7 +1331,7 @@ FORMAT OUTPUT (KEMBALIKAN HANYA JSON VALID TANPA MARKDOWN BACKTICKS):
             $evalSummary = "Seluruh calon kelompok tani (CPCL) dinilai berdasarkan histori serangan OPT & kerentanan iklim (60%), kesesuaian pola tanam (25%), dan status drainase irigasi (15%).";
         }
 
-        $voiceScript = "Berdasarkan integrasi sembilan layer geospasial dan catatan pendaftaran musim tanam petani Kabupaten Banyuwangi, telaah analitik kebijakan difokuskan untuk wilayah Kecamatan {$targetDistrict} pada komoditas {$commodity} periode {$mt['name']} ({$month}/{$year}). Pertama, dari karakteristik tanah, wilayah ini didukung drainase alami dan kesesuaian lahan yang telah dipetakan pada Satuan Peta Tanah (SPT). Kedua, validasi sawah baku LBS 2026 dan tutupan lahan BIG memastikan pendaftaran komoditas berada pada zona tutupan yang faktual. Ketiga, {$evalBasis}.";
+        $voiceScript = "Berdasarkan integrasi sembilan layer geospasial dan catatan pendaftaran musim tanam petani Kabupaten Banyuwangi, telaah analitik kebijakan difokuskan untuk wilayah Kecamatan {$targetDistrict} pada komoditas {$commodity} periode {$mt['name']} ({$month}/{$year}). Pertama, dari karakteristik tanah, wilayah ini didukung drainase alami dan kesesuaian lahan yang telah dipetakan pada Satuan Peta Tanah (SPT). Kedua, validasi hamparan LP2B 2026 dan tutupan lahan BIG memastikan pendaftaran komoditas berada pada zona tutupan yang faktual. Ketiga, {$evalBasis}.";
 
         $recommendedPoktan = !empty($stats['unassisted_poktan'])
             ? array_slice($stats['unassisted_poktan'], 0, 8)
@@ -1327,11 +1345,11 @@ FORMAT OUTPUT (KEMBALIKAN HANYA JSON VALID TANPA MARKDOWN BACKTICKS):
             'executive_summary' => "### Ringkasan Telaah Kebijakan Spasial {$commodity} - Kecamatan {$targetDistrict}\n\n" .
                 "1. **Wilayah Fokus Analisis:** Kecamatan **{$targetDistrict}** dengan koordinat pusat spasial [{$targetCenter['lat']}, {$targetCenter['lng']}].\n" .
                 "2. **Pola Pendaftaran Rencana Tanam (MT):** Tercatat pendaftaran aktif komoditas {$commodity} pada musim {$mt['name']}, diverifikasi bebas tumpang tindih alokasi pupuk subsidi di hamparan irigasi teknis.\n" .
-                "3. **Validasi Sawah Baku LBS 2026:** Analisis spasial mengonfirmasi keselarasan pelaporan Luas Tambah Tanam (LTT) terhadap poligon Luas Baku Sawah (LBS) dan tutupan lahan tegalan BIG.\n" .
+                "3. **Validasi Hamparan LP2B 2026:** Analisis spasial mengonfirmasi keselarasan pelaporan Luas Tambah Tanam (LTT) terhadap zona Lahan Pertanian Pangan Berkelanjutan (LP2B) dan tutupan lahan tegalan BIG.\n" .
                 "4. **Agroklimat Wilayah:** Curah hujan dan suhu agroklimat di kawasan {$targetDistrict} dievaluasi sesuai syarat tumbuh komoditas {$commodity}.\n" .
                 "5. **Scoring Kelayakan CPCL (Mode {$activeMode}):** {$evalSummary}",
             'ground_truth_warning' => "⚠️ **Peringatan Integritas Data Spasial & Verifikasi Lapang PPL:**\n" .
-                "Hasil audit geospasial di Kecamatan {$targetDistrict} mensyaratkan pencocokan titik koordinat lahan kelompok tani terhadap batas poligon LBS 2026 dan saluran irigasi KORSDA {$targetKorsda} sebelum droping bantuan bibit/alsintan direalisasikan.",
+                "Hasil audit geospasial di Kecamatan {$targetDistrict} mensyaratkan pencocokan titik koordinat lahan kelompok tani terhadap batas poligon LP2B 2026 dan saluran irigasi KORSDA {$targetKorsda} sebelum droping bantuan bibit/alsintan direalisasikan.",
             'scenes' => [
                 [
                     'step' => 1,
@@ -1365,17 +1383,17 @@ FORMAT OUTPUT (KEMBALIKAN HANYA JSON VALID TANPA MARKDOWN BACKTICKS):
                 ],
                 [
                     'step' => 3,
-                    'title' => "Validasi Luas Baku Sawah (LBS 2026) {$targetDistrict}",
+                    'title' => "Validasi Lahan LP2B 2026 {$targetDistrict}",
                     'trigger_phrase' => 'validasi sawah baku',
-                    'narration_fragment' => "Audit hamparan poligon Luas Baku Sawah (LBS) resmi 2026 di Kecamatan {$targetDistrict}.",
+                    'narration_fragment' => "Audit hamparan poligon Lahan Pertanian Pangan Berkelanjutan (LP2B) resmi 2026 di Kecamatan {$targetDistrict}.",
                     'action' => [
                         'fly_to' => ['lat' => $targetCenter['lat'], 'lng' => $targetCenter['lng'], 'zoom' => $targetCenter['zoom']],
-                        'activate_layers' => ['lbs', 'spasial_tutupan_lahan_big'],
+                        'activate_layers' => ['lp2b', 'lbs', 'spasial_tutupan_lahan_big'],
                         'kategori' => 'ladang',
-                        'highlight_color' => '#2563eb',
-                        'layer_label' => "Poligon LBS 2026 {$targetDistrict}",
+                        'highlight_color' => '#16a34a',
+                        'layer_label' => "Poligon LP2B 2026 {$targetDistrict}",
                         'kecamatan' => $targetDistrict,
-                        'key_insight' => "Hamparan sawah baku resmi Kementerian ATR/BPN di {$targetDistrict}.",
+                        'key_insight' => "Hamparan zona LP2B resmi Kabupaten Banyuwangi di {$targetDistrict}.",
                     ]
                 ],
                 [

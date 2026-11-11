@@ -9,7 +9,7 @@ class Lp2b2026 extends Model
 {
     use HasFactory;
 
-    protected $table = 'LP2B_2026';
+    protected $table = 'lp2b_2026';
     protected $guarded = ['id'];
 
     protected $casts = [

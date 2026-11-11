@@ -64,6 +64,8 @@ Route::middleware(['auth:sanctum'])->name('api.')->group(function () {
     Route::put('farmer-groups/{id}', [FarmerGroupController::class, 'update'])->name('farmer-groups.update');
     Route::delete('farmer-groups/{id}', [FarmerGroupController::class, 'destroy'])->name('farmer-groups.destroy');
     Route::get('farmer-groups-statistics', [FarmerGroupController::class, 'statistics'])->name('farmer-groups.statistics');
+    Route::get('farmer-groups-lp2b-layer', [FarmerGroupController::class, 'lp2bLayer'])->name('farmer-groups.lp2b-layer');
+    Route::get('farmer-groups-lp2b-detail', [FarmerGroupController::class, 'lp2bDetail'])->name('farmer-groups.lp2b-detail');
     Route::get('farmer-groups-lbs-layer', [FarmerGroupController::class, 'lbsLayer'])->name('farmer-groups.lbs-layer');
     Route::get('farmer-groups-lbs-detail', [FarmerGroupController::class, 'lbsDetail'])->name('farmer-groups.lbs-detail');
 

@@ -320,7 +320,7 @@
                             <span class="copilot-stat-chip"><i class="fas fa-layer-group text-warning"></i> 15 SPT Tanah</span>
                             <span class="copilot-stat-chip"><i class="fas fa-water text-cyan"></i> 1.751 Irigasi PU</span>
                             <span class="copilot-stat-chip"><i class="fas fa-map-marked-alt text-success"></i> 1.732 Tutupan BIG</span>
-                            <span class="copilot-stat-chip"><i class="fas fa-vector-square text-primary"></i> 8.799 LBS Sawah</span>
+                            <span class="copilot-stat-chip"><i class="fas fa-vector-square text-success"></i> {{ number_format($stats['total_lp2b'] ?? $stats['total_lbs'] ?? 33359, 0, ',', '.') }} LP2B 2026</span>
                             <span class="copilot-stat-chip"><i class="fas fa-users text-info"></i> 1.610 Poktan</span>
                             <span class="copilot-stat-chip"><i class="fas fa-id-card text-danger"></i> 1,79 Jt NIK DTSEN</span>
                         </div>
@@ -354,7 +354,7 @@
                         <i class="fas fa-question-circle text-primary mr-1"></i> Ajukan Pertanyaan Kebijakan (Multi-Turn AI):
                     </label>
                     <p class="text-muted mb-2" style="font-size: 0.78rem;">
-                        Tanyakan alokasi komoditas, komparasi kecamatan, validasi luas baku sawah LBS, atau audit poktan DTSEN.
+                        Tanyakan alokasi komoditas, komparasi kecamatan, validasi luas lahan LP2B 2026, atau audit poktan DTSEN.
                     </p>
 
                     <!-- Prompt Chips / Rekomendasi Cepat Multi-Intent -->
@@ -365,8 +365,8 @@
                         <span class="prompt-chip" onclick="setPrompt('Bandingkan kesiapan Wongsorejo vs Rogojampi untuk budidaya padi sawah irigasi?')">
                             ⚖️ Komparasi Wongsorejo vs Rogojampi
                         </span>
-                        <span class="prompt-chip" onclick="setPrompt('Berapa luas baku sawah LBS 2026 di Kecamatan Cluring dan Tegaldlimo dibanding realisasi tanam?')">
-                            📐 Validasi Sawah Baku LBS 2026
+                        <span class="prompt-chip" onclick="setPrompt('Berapa luas lahan LP2B 2026 di Kecamatan Cluring dan Tegaldlimo dibanding realisasi tanam?')">
+                            📐 Validasi Lahan LP2B 2026
                         </span>
                         <span class="prompt-chip" onclick="setPrompt('Kelompok tani mana di wilayah lahan tegalan Wongsorejo yang belum pernah menerima bantuan dan terverifikasi DTSEN?')">
                             🚜 Evaluasi Poktan &amp; Audit DTSEN
@@ -648,7 +648,7 @@
             "🌋 <b>Jenis Tanah (SPT)</b>": layerGroupTanah,
             "💧 <b>Jaringan Irigasi PU</b>": layerGroupIrigasi,
             "🌱 <b>Tutupan Ladang (BIG)</b>": layerGroupTutupan,
-            "🌾 <b>Sawah Baku LBS 2026</b>": layerGroupLbs,
+            "🌾 <b>Lahan LP2B 2026</b>": layerGroupLbs,
             "📍 <b>Calon Poktan (CPCL)</b>": layerGroupPoktan,
         };
 
@@ -675,7 +675,7 @@
             count++;
         }
         if (copilotMap.hasLayer(layerGroupLbs) && layerGroupLbs.getLayers().length > 0) {
-            html += `<div><span style="display:inline-block; width:10px; height:10px; background:#2563eb; border-radius:2px; margin-right:4px;"></span> Sawah Baku LBS 2026</div>`;
+            html += `<div><span style="display:inline-block; width:10px; height:10px; background:#16a34a; border-radius:2px; margin-right:4px;"></span> Lahan LP2B 2026</div>`;
             count++;
         }
         if (copilotMap.hasLayer(layerGroupPoktan) && layerGroupPoktan.getLayers().length > 0) {
@@ -1009,14 +1009,14 @@
                 } else if (layerName === 'spasial_tutupan_lahan_big') {
                     const katParam = action.kategori ? `kategori=${action.kategori}` : 'kategori=ladang';
                     loadLayerGeojson('tutupan_big', katParam, action.highlight_color || '#ffbe0b', 0.45);
-                } else if (layerName === 'lbs') {
+                } else if (layerName === 'lbs' || layerName === 'lp2b') {
                     let targetKec = action.kecamatan 
                                  || currentAiResult?.intent?.target_district 
                                  || currentAiResult?.intent?.districts?.[0] 
                                  || currentAiResult?.recommended_poktan?.[0]?.kecamatan 
                                  || '';
                     const kecParam = targetKec ? `kecamatan=${encodeURIComponent(targetKec)}` : '';
-                    loadLayerGeojson('lbs', kecParam, action.highlight_color || '#2563eb', 0.40);
+                    loadLayerGeojson('lp2b', kecParam, action.highlight_color || '#16a34a', 0.40);
                 } else if (layerName === 'poktan') {
                     let poktanParams = '';
                     if (currentAiResult && Array.isArray(currentAiResult.recommended_poktan) && currentAiResult.recommended_poktan.length > 0) {
@@ -1083,7 +1083,7 @@
                 } else if (layerType === 'tutupan_big') {
                     targetGroup = layerGroupTutupan;
                     targetPane = 'bigPane';
-                } else if (layerType === 'lbs') {
+                } else if (layerType === 'lbs' || layerType === 'lp2b') {
                     targetGroup = layerGroupLbs;
                     targetPane = 'lbsPane';
                 } else if (layerType === 'poktan') {
@@ -1131,11 +1131,12 @@
                             popupHtml += `<strong>${p.nama}</strong><br>
                                           <span class="text-muted">Kategori:</span> ${p.kategori}<br>
                                           <span class="text-muted">Luas:</span> ${p.luas_ha} Ha`;
-                        } else if (p.layer === 'lbs') {
-                            popupHtml += `<strong style="color:#1d4ed8; font-size:13px;">${p.village_name} (${p.district_name})</strong><br>
-                                          <span class="text-muted">Kategori:</span> <b>${p.qname25}</b> (${p.jswh})<br>
-                                          <span class="text-muted">Luas Baku Sawah:</span> <b>${p.luas_ha} Ha</b><br>
-                                          <span class="badge badge-primary mt-1">LBS Sawah 2026</span>`;
+                        } else if (p.layer === 'lbs' || p.layer === 'lp2b') {
+                            popupHtml += `<strong style="color:#15803d; font-size:13px;">${p.village_name} (${p.district_name})</strong><br>
+                                          <span class="text-muted">Status LP2B:</span> <b>${p.status_lp2b || p.lp2b || '-'}</b><br>
+                                          <span class="text-muted">Status LBS:</span> <b>${p.status_lbs || p.lbs || '-'}</b><br>
+                                          <span class="text-muted">Luas Hamparan:</span> <b>${p.luas_ha || 0} Ha</b><br>
+                                          <span class="badge ${p.is_lp2b ? 'badge-success' : 'badge-warning'} mt-1">Lahan LP2B 2026</span>`;
                         } else if (p.layer === 'poktan') {
                             let poktanMatch = null;
                             if (currentAiResult && Array.isArray(currentAiResult.recommended_poktan)) {

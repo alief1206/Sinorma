@@ -116,7 +116,7 @@
         </div>
         <div class="col-12 col-md-4 text-md-right mt-2 mt-md-0">
             <span class="text-muted" style="font-size: 0.8rem;">
-                <i class="fas fa-database text-primary mr-1"></i> 15 SPT Tanah &bull; 8.799 LBS Sawah &bull; 1.751 Irigasi
+                <i class="fas fa-database text-primary mr-1"></i> 15 SPT Tanah &bull; {{ number_format($kpi['total_poligon_lp2b'] ?? $kpi['total_poligon_lbs'] ?? 33359, 0, ',', '.') }} LP2B &bull; 1.751 Irigasi
             </span>
         </div>
     </div>
@@ -138,10 +138,10 @@
             <div class="kpi-mini-card">
                 <div class="d-flex align-items-center justify-content-between">
                     <div>
-                        <div class="text-muted text-uppercase" style="font-size: 0.68rem; font-weight: 700;">Sawah Baku LBS 2026</div>
-                        <h5 class="font-weight-bold text-primary mb-0 mt-1">{{ number_format($kpi['total_poligon_lbs'], 0, ',', '.') }} <small class="text-muted" style="font-size: 0.75rem;">Poligon</small></h5>
+                        <div class="text-muted text-uppercase" style="font-size: 0.68rem; font-weight: 700;">Lahan LP2B 2026</div>
+                        <h5 class="font-weight-bold text-success mb-0 mt-1">{{ number_format($kpi['total_poligon_lp2b'] ?? $kpi['total_poligon_lbs'], 0, ',', '.') }} <small class="text-muted" style="font-size: 0.75rem;">Poligon</small></h5>
                     </div>
-                    <div style="font-size: 24px; color: #2563eb;">🌾</div>
+                    <div style="font-size: 24px; color: #16a34a;">🌾</div>
                 </div>
             </div>
         </div>
@@ -200,10 +200,10 @@
                 </select>
             </div>
 
-            <!-- Kecamatan (Wajib untuk Memuat Poligon LBS/BIG) -->
+            <!-- Kecamatan (Wajib untuk Memuat Poligon LP2B/BIG) -->
             <div class="col-12 col-md-3 mb-2 mb-md-0">
                 <label class="text-muted font-weight-bold mb-1" style="font-size: 0.78rem;">
-                    <i class="fas fa-map-marker-alt text-danger mr-1"></i> Kecamatan (Filter Poligon LBS)
+                    <i class="fas fa-map-marker-alt text-danger mr-1"></i> Kecamatan (Filter Poligon LP2B)
                 </label>
                 <select id="filter-district" class="form-control select2">
                     <option value="">-- Seluruh Kabupaten (Overview) --</option>
@@ -234,7 +234,7 @@
             </div>
             <div class="text-muted mt-1 mt-md-0">
                 <i class="fas fa-shield-alt text-info mr-1"></i> 
-                <span id="lbs-memory-hint">Pilih Kecamatan untuk memuat poligon detail Sawah Baku LBS &amp; Tutupan Lahan BIG.</span>
+                <span id="lbs-memory-hint">Pilih Kecamatan untuk memuat poligon detail Lahan LP2B &amp; Tutupan Lahan BIG.</span>
             </div>
         </div>
     </div>
@@ -317,12 +317,12 @@
                         </div>
                         <hr class="my-2">
                         <div class="d-flex justify-content-between mb-1">
-                            <span class="text-muted">Sawah Irigasi Teknis LBS:</span>
-                            <strong id="stat-lbs-irigasi" class="text-info">0 Ha</strong>
+                            <span class="text-muted">Zona Lindung LP2B:</span>
+                            <strong id="stat-lbs-irigasi" class="text-success">0 Ha</strong>
                         </div>
                         <div class="d-flex justify-content-between">
-                            <span class="text-muted">Sawah Tadah Hujan LBS:</span>
-                            <strong id="stat-lbs-tadah" class="text-success">0 Ha</strong>
+                            <span class="text-muted">Cadangan / Non-LP2B:</span>
+                            <strong id="stat-lbs-tadah" class="text-warning">0 Ha</strong>
                         </div>
                     </div>
                 </div>
@@ -433,7 +433,7 @@
 
             overlayMaps = {
                 "🌋 <b>Satuan Peta Tanah (15 SPT)</b>": layerTanah,
-                "🌾 <b>Sawah Baku (LBS 2026 ATR/BPN)</b>": layerLbs,
+                "🌾 <b>Lahan LP2B 2026 (Kab. Banyuwangi)</b>": layerLbs,
                 "🌱 <b>Tutupan Lahan Ladang (BIG)</b>": layerBig,
                 "💧 <b>Jaringan Irigasi PU (KORSDA)</b>": layerIrigasi,
                 "📍 <b>Sebaran Kelompok Tani (Poktan)</b>": layerPoktanCluster,
@@ -464,8 +464,9 @@
                     <div class="legend-item"><span class="color-box" style="background:#f59e0b;"></span> S3: Sesuai Marginal (Perlu Input)</div>
                     <div class="legend-item"><span class="color-box" style="background:#ef4444;"></span> N: Tidak Sesuai / Berisiko</div>
                     <hr style="margin:4px 0;">
-                    <div class="legend-item"><span class="color-box" style="background:#2563eb;"></span> Sawah Irigasi Teknis (LBS)</div>
-                    <div class="legend-item"><span class="color-box" style="background:#059669;"></span> Sawah Tadah Hujan (LBS)</div>
+                    <div class="legend-item"><span class="color-box" style="background:#16a34a;"></span> LP2B (Lahan Pangan Berkelanjutan)</div>
+                    <div class="legend-item"><span class="color-box" style="background:#f59e0b;"></span> LCP2B (Cadangan Pangan Berkelanjutan)</div>
+                    <div class="legend-item"><span class="color-box" style="background:#94a3b8;"></span> Bukan LP2B / Non-LP2B</div>
                     <div class="legend-item"><span class="color-box" style="background:#00d2d3; height:4px;"></span> Saluran Irigasi Primer/Sekunder PU</div>
                 `;
                 return div;
@@ -520,36 +521,38 @@
             }
         }
 
-        // 2. Muat Layer Sawah Baku LBS 2026 (PROTEKSI MEMORI KETAT PER KECAMATAN)
+        // 2. Muat Layer Lahan LP2B 2026 (PROTEKSI MEMORI KETAT PER KECAMATAN)
         async function loadLayerLbs(districtId) {
             if (!districtId) {
                 layerLbs.clearLayers();
-                $('#lbs-memory-hint').html('<span class="text-warning"><i class="fas fa-exclamation-triangle mr-1"></i> Pilih Kecamatan untuk memuat poligon LBS (Proteksi Memori).</span>');
+                $('#lbs-memory-hint').html('<span class="text-warning"><i class="fas fa-exclamation-triangle mr-1"></i> Pilih Kecamatan untuk memuat poligon LP2B (Proteksi Memori).</span>');
                 return;
             }
 
-            $('#lbs-memory-hint').html('<span class="text-info"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat poligon sawah baku LBS...</span>');
+            $('#lbs-memory-hint').html('<span class="text-info"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat poligon lahan LP2B 2026...</span>');
 
             try {
-                const data = await fetchApi(`${API_BASE}/dashboard/spatial-suitability/geojson?layer=lbs&district_id=${districtId}`);
+                const data = await fetchApi(`${API_BASE}/dashboard/spatial-suitability/geojson?layer=lp2b&district_id=${districtId}`);
                 layerLbs.clearLayers();
 
                 if (data && data.features && data.features.length > 0) {
                     layerLbs.addData(data);
                     layerLbs.eachLayer(function(l) {
                         const p = l.feature.properties;
+                        const fillCol = p.warna_hex || (p.is_lp2b ? '#16A34A' : '#F59E0B');
                         l.setStyle({
-                            fillColor: p.warna_hex || (p.is_irigasi ? '#2563EB' : '#10B981'),
+                            fillColor: fillCol,
                             fillOpacity: 0.35,
-                            color: p.is_irigasi ? '#1d4ed8' : '#047857',
+                            color: p.is_lp2b ? '#15803d' : '#d97706',
                             weight: 1.5,
                         });
                         l.bindPopup(`
                             <div style="min-width:200px; font-size:12px;">
-                                <strong style="color:#1d4ed8;">${p.village_name} (${p.district_name})</strong><br>
-                                <span class="text-muted">Jenis Sawah:</span> <b>${p.jswh}</b> (${p.qname25})<br>
+                                <strong style="color:#15803d;">${p.village_name} (${p.district_name})</strong><br>
+                                <span class="text-muted">Status LP2B:</span> <b>${p.status_lp2b || p.lp2b || '-'}</b><br>
+                                <span class="text-muted">Status LBS:</span> <b>${p.status_lbs || p.lbs || '-'}</b><br>
                                 <span class="text-muted">Luas Poligon:</span> <b>${p.luas_ha} Ha</b><br>
-                                <span class="badge badge-primary mt-1">LBS Sawah ATR/BPN 2026</span>
+                                <span class="badge ${p.is_lp2b ? 'badge-success' : 'badge-warning'} mt-1">Lahan LP2B 2026</span>
                             </div>
                         `);
                     });
@@ -559,19 +562,19 @@
                         layerLbs.addTo(map);
                     }
 
-                    // Zoom ke bounds poligon LBS kecamatan
+                    // Zoom ke bounds poligon LP2B kecamatan
                     try {
                         const b = layerLbs.getBounds();
                         if (b.isValid()) map.fitBounds(b.pad(0.05));
                     } catch(e) {}
 
-                    $('#lbs-memory-hint').html(`<span class="text-success"><i class="fas fa-check-circle mr-1"></i> ${data.features.length} Poligon LBS termuat aman.</span>`);
+                    $('#lbs-memory-hint').html(`<span class="text-success"><i class="fas fa-check-circle mr-1"></i> ${data.features.length} Poligon LP2B termuat aman.</span>`);
                 } else {
-                    $('#lbs-memory-hint').text(data.warning || 'Tidak ada data LBS.');
+                    $('#lbs-memory-hint').text(data.warning || 'Tidak ada data LP2B.');
                 }
             } catch (e) {
-                console.warn('Gagal memuat LBS:', e);
-                $('#lbs-memory-hint').text('Gagal memuat poligon LBS.');
+                console.warn('Gagal memuat LP2B:', e);
+                $('#lbs-memory-hint').text('Gagal memuat poligon LP2B.');
             }
         }
 

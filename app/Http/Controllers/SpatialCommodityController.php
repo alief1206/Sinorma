@@ -7,6 +7,7 @@ use App\Models\District;
 use App\Models\Farmer;
 use App\Models\FarmerGroup;
 use App\Models\Lbs2026;
+use App\Models\Lp2b2026;
 use App\Models\SpasialInfrastrukturIrigasi;
 use App\Models\SpasialJenisTanah;
 use App\Models\SpasialTutupanLahanBig;
@@ -148,7 +149,8 @@ class SpatialCommodityController extends Controller
         // KPI Agregat Kabupaten
         $kpi = [
             'total_spt' => 15,
-            'total_poligon_lbs' => Lbs2026::count(),
+            'total_poligon_lp2b' => Lp2b2026::count(),
+            'total_poligon_lbs' => Lp2b2026::count(),
             'total_aset_irigasi' => SpasialInfrastrukturIrigasi::count(),
             'total_poktan' => FarmerGroup::whereNotNull('coordinate')->where('coordinate', '!=', '')->count(),
             'total_petani_terdata' => Farmer::count(),
@@ -210,18 +212,19 @@ class SpatialCommodityController extends Controller
                     }
                     break;
 
-                // 2. Luas Baku Sawah (LBS 2026 ATR/BPN) - PROTEKSI MEMORI KETAT (159MB Data)
+                // 2. Lahan Pertanian Pangan Berkelanjutan (LP2B 2026) / Sawah Baku - PROTEKSI MEMORI KETAT
+                case 'lp2b':
                 case 'lbs':
                     // Wajib ada filter district_id atau subdistrict_id untuk mencegah out-of-memory
                     if (empty($districtId) && empty($subdistrictId)) {
                         return response()->json([
                             'type' => 'FeatureCollection',
                             'features' => [],
-                            'warning' => 'Pilih kecamatan atau desa terlebih dahulu untuk memuat poligon LBS 2026 demi proteksi memori sistem.',
+                            'warning' => 'Pilih kecamatan atau desa terlebih dahulu untuk memuat poligon LP2B 2026 demi proteksi memori sistem.',
                         ]);
                     }
 
-                    $query = Lbs2026::query();
+                    $query = Lp2b2026::query();
 
                     if (!empty($subdistrictId)) {
                         $sub = Subdistrict::with('district')->find($subdistrictId);
@@ -240,25 +243,34 @@ class SpatialCommodityController extends Controller
                     }
 
                     // Ambil data poligon dengan limit aman
-                    $rows = $query->limit(400)->get(['id', 'district_name', 'village_name', 'qname25', 'jswh', 'luas', 'geojson']);
+                    $rows = $query->limit(400)->get(['id', 'subdistrict_id', 'district_name', 'village_name', 'lbs', 'lp2b', 'luas', 'geojson']);
 
                     foreach ($rows as $r) {
                         $geom = is_string($r->geojson) ? json_decode($r->geojson, true) : $r->geojson;
                         if ($geom) {
-                            $isIrigasi = (stripos($r->jswh, 'irigasi') !== false);
+                            $isLp2b = (strtoupper($r->lp2b ?? '') === 'LP2B');
+                            $isLcp2b = (strtoupper($r->lp2b ?? '') === 'LCP2B');
+                            $isIrigasi = ($r->lbs === 'LBS');
+                            $warnaHex = $isLp2b ? '#16A34A' : ($isLcp2b ? '#F59E0B' : '#94A3B8');
+
                             $features[] = [
                                 'type' => 'Feature',
                                 'geometry' => $geom,
                                 'properties' => [
-                                    'layer' => 'lbs',
+                                    'layer' => 'lp2b',
                                     'id' => $r->id,
                                     'district_name' => $r->district_name,
                                     'village_name' => $r->village_name,
-                                    'qname25' => $r->qname25,
-                                    'jswh' => $r->jswh,
+                                    'status_lp2b' => $r->lp2b ?: 'NONLP2B',
+                                    'status_lbs' => $r->lbs ?: 'NONLBS',
+                                    'lp2b' => $r->lp2b,
+                                    'lbs' => $r->lbs,
+                                    'qname25' => $r->lp2b ?: 'LP2B',
+                                    'jswh' => $r->lbs === 'LBS' ? 'Lahan Baku Sawah' : 'Bukan LBS',
+                                    'is_lp2b' => $isLp2b,
                                     'is_irigasi' => $isIrigasi,
                                     'luas_ha' => round((float)$r->luas, 2),
-                                    'warna_hex' => $isIrigasi ? '#2563EB' : '#10B981', // Biru untuk Irigasi Teknis, Hijau untuk Tadah Hujan
+                                    'warna_hex' => $warnaHex,
                                 ]
                             ];
                         }
@@ -495,17 +507,17 @@ class SpatialCommodityController extends Controller
             ];
         }
 
-        // Anomali B: Komoditas Kering/Horti didaftarkan di Hamparan Sawah Irigasi Teknis LBS
+        // Anomali B: Komoditas Kering/Horti didaftarkan di Hamparan Lahan LP2B (Zona Lindung Berkelanjutan)
         if (in_array($commodityKey, ['JAGUNG', 'JERUK', 'BUAH NAGA', 'CABAI'])) {
-            $irigasiTeknisCount = Lbs2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName)))
-                ->where('jswh', 'Irigasi')
+            $lp2bCount = Lp2b2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName)))
+                ->where('lp2b', 'LP2B')
                 ->count();
 
-            if ($irigasiTeknisCount > 0 && $pendaftarKomoditas > 0 && $mtKey === 'MT1') {
+            if ($lp2bCount > 0 && $pendaftarKomoditas > 0 && $mtKey === 'MT1') {
                 $anomaliAlerts[] = [
                     'type' => 'info',
-                    'title' => "Verifikasi Lapang Sawah Irigasi Teknis LBS ({$mtKey})",
-                    'message' => "Tercatat {$pendaftarKomoditas} petani membudidayakan {$commodityMeta['name']} di wilayah beririgasi teknis LBS pada musim hujan ({$season['name']}). Disarankan cross-check PPL untuk memastikan drainase bedengan dibuat optimal guna menghindari busuk akar akibat genangan air limpasan sawah.",
+                    'title' => "Verifikasi Lapang Zona LP2B 2026 ({$mtKey})",
+                    'message' => "Tercatat {$pendaftarKomoditas} petani membudidayakan {$commodityMeta['name']} di zona lindung LP2B pada musim hujan ({$season['name']}). Disarankan cross-check PPL untuk memastikan pemanfaatan lahan pangan berkelanjutan dan drainase bedengan dibuat optimal guna menghindari busuk akar akibat limpasan.",
                 ];
             }
         }
@@ -531,12 +543,16 @@ class SpatialCommodityController extends Controller
             }
         }
 
-        // 5. Ringkasan Luas Sawah Baku LBS & Tutupan BIG di Wilayah Ini
-        $lbsStats = [
-            'total_poligon' => Lbs2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName)))->count(),
-            'luas_ha' => round((float)Lbs2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName)))->sum('luas'), 1),
-            'irigasi_ha' => round((float)Lbs2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName))->where('jswh', 'Irigasi'))->sum('luas'), 1),
-            'tadah_hujan_ha' => round((float)Lbs2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName))->where('jswh', '!=', 'Irigasi'))->sum('luas'), 1),
+        // 5. Ringkasan Luas Hamparan LP2B 2026 & Tutupan BIG di Wilayah Ini
+        $lp2bStats = [
+            'total_poligon' => Lp2b2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName)))->count(),
+            'luas_ha' => round((float)Lp2b2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName)))->sum('luas'), 1),
+            'lp2b_ha' => round((float)Lp2b2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName))->where('lp2b', 'LP2B'))->sum('luas'), 1),
+            'lcp2b_ha' => round((float)Lp2b2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName))->where('lp2b', 'LCP2B'))->sum('luas'), 1),
+            'non_lp2b_ha' => round((float)Lp2b2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName))->where('lp2b', 'NONLP2B'))->sum('luas'), 1),
+            // Serta fallback key untuk kompatibilitas view
+            'irigasi_ha' => round((float)Lp2b2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName))->where('lp2b', 'LP2B'))->sum('luas'), 1),
+            'tadah_hujan_ha' => round((float)Lp2b2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName))->where('lp2b', '!=', 'LP2B'))->sum('luas'), 1),
         ];
 
         return response()->json([
@@ -547,13 +563,14 @@ class SpatialCommodityController extends Controller
                 'district' => $district ? $district->name : 'Seluruh Kabupaten',
                 'subdistrict' => $subdistrict ? $subdistrict->name : null,
             ],
+            'lp2b_stats' => $lp2bStats,
+            'lbs_stats' => $lp2bStats,
             'petani_stats' => [
                 'total_petani' => $totalPetaniWilayah,
                 'pendaftar_komoditas' => $pendaftarKomoditas,
                 'pendaftar_padi' => $pendaftarPadi,
                 'persentase_komoditas' => $totalPetaniWilayah > 0 ? round(($pendaftarKomoditas / $totalPetaniWilayah) * 100, 1) : 0,
             ],
-            'lbs_stats' => $lbsStats,
             'agroklimat' => $agroklimat,
             'suitability_matrix' => $suitabilityMatrix,
             'alerts' => $anomaliAlerts,

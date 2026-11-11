@@ -242,7 +242,7 @@ def main():
     print("[3/4] Menyiapkan tabel `LP2B_2026` di database lokal `isumcclp_sinorma`...")
     mysql_cmd = get_mysql_cmd()
     init_sql = """
-    CREATE TABLE IF NOT EXISTS `LP2B_2026` (
+    CREATE TABLE IF NOT EXISTS `lp2b_2026` (
       `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
       `subdistrict_id` bigint(20) unsigned DEFAULT NULL,
       `district_name` varchar(255) DEFAULT NULL,
@@ -259,7 +259,7 @@ def main():
       KEY `idx_lp2b_status` (`lp2b`),
       KEY `idx_lp2b_lbs` (`lbs`)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-    TRUNCATE TABLE `LP2B_2026`;
+    TRUNCATE TABLE `lp2b_2026`;
     """
     p_init = subprocess.Popen(mysql_cmd, stdin=subprocess.PIPE)
     p_init.communicate(input=init_sql.encode('utf-8'))
@@ -342,14 +342,14 @@ def main():
             batch.append(val_tuple)
             
             if len(batch) >= batch_size:
-                insert_sql = "INSERT INTO `LP2B_2026` (`subdistrict_id`, `district_name`, `village_name`, `lbs`, `lp2b`, `luas`, `geojson`) VALUES\n" + ",\n".join(batch) + ";\n"
+                insert_sql = "INSERT INTO `lp2b_2026` (`subdistrict_id`, `district_name`, `village_name`, `lbs`, `lp2b`, `luas`, `geojson`) VALUES\n" + ",\n".join(batch) + ";\n"
                 mysql_proc.stdin.write(insert_sql.encode('utf-8'))
                 total_inserted += len(batch)
                 batch = []
                 print(f"      -> Terimpor {total_inserted:,} / {len(dbf_records):,} poligon...", end='\r')
                 
         if batch:
-            insert_sql = "INSERT INTO `LP2B_2026` (`subdistrict_id`, `district_name`, `village_name`, `lbs`, `lp2b`, `luas`, `geojson`) VALUES\n" + ",\n".join(batch) + ";\n"
+            insert_sql = "INSERT INTO `lp2b_2026` (`subdistrict_id`, `district_name`, `village_name`, `lbs`, `lp2b`, `luas`, `geojson`) VALUES\n" + ",\n".join(batch) + ";\n"
             mysql_proc.stdin.write(insert_sql.encode('utf-8'))
             total_inserted += len(batch)
             batch = []

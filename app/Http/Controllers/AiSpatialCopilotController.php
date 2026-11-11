@@ -7,6 +7,7 @@ use App\Http\Controllers\FuncController;
 use App\Models\Dtsen;
 use App\Models\FarmerGroup;
 use App\Models\Lbs2026;
+use App\Models\Lp2b2026;
 use App\Models\SpasialInfrastrukturIrigasi;
 use App\Models\SpasialJenisTanah;
 use App\Models\SpasialLingkunganPertanian;
@@ -49,7 +50,8 @@ class AiSpatialCopilotController extends Controller
             'total_tutupan_big' => SpasialTutupanLahanBig::count(),
             'total_poktan' => FarmerGroup::count(),
             'total_petani' => DB::table('farmers')->count(),
-            'total_lbs' => Lbs2026::count(),
+            'total_lp2b' => Lp2b2026::count(),
+            'total_lbs' => Lp2b2026::count(),
             'total_dtsen' => $totalDtsen,
         ];
 
@@ -253,9 +255,10 @@ class AiSpatialCopilotController extends Controller
                     }
                     break;
 
+                case 'lp2b':
                 case 'lbs':
-                    // Layer Luas Baku Sawah 2026 (Polygon Sawah Baku per Desa/Kecamatan)
-                    $query = Lbs2026::query();
+                    // Layer Lahan Pertanian Pangan Berkelanjutan (LP2B 2026) / Sawah Baku
+                    $query = Lp2b2026::query();
                     if ($request->filled('kecamatan')) {
                         $kec = strtoupper(trim($request->input('kecamatan')));
                         $query->where('district_name', 'LIKE', "%{$kec}%");
@@ -266,26 +269,46 @@ class AiSpatialCopilotController extends Controller
                         // Cegah default id 1-100 yang memicu poligon Bangorejo ketika kecamatan tidak dispesifikasikan
                         $query->where('district_name', 'BANYUWANGI');
                     }
+                    if ($request->filled('lp2b')) {
+                        $query->where('lp2b', $request->input('lp2b'));
+                    }
+                    if ($request->filled('lbs')) {
+                        $query->where('lbs', $request->input('lbs'));
+                    }
                     if ($request->filled('jswh')) {
-                        $query->where('jswh', $request->input('jswh'));
+                        $jswhVal = $request->input('jswh');
+                        if (stripos($jswhVal, 'irigasi') !== false) {
+                            $query->where('lbs', 'LBS');
+                        }
                     }
 
                     $rows = $query->limit($limit)->get();
                     foreach ($rows as $row) {
                         $geom = is_string($row->geojson) ? json_decode($row->geojson, true) : $row->geojson;
                         if ($geom) {
+                            $isLp2b = (strtoupper($row->lp2b ?? '') === 'LP2B');
+                            $isLcp2b = (strtoupper($row->lp2b ?? '') === 'LCP2B');
+                            $isIrigasi = ($row->lbs === 'LBS');
+                            $warnaHex = $isLp2b ? '#16A34A' : ($isLcp2b ? '#F59E0B' : '#94A3B8');
+
                             $features[] = [
                                 'type' => 'Feature',
                                 'geometry' => $geom,
                                 'properties' => [
-                                    'layer' => 'lbs',
+                                    'layer' => 'lp2b',
                                     'id' => $row->id,
                                     'district_name' => $row->district_name,
                                     'village_name' => $row->village_name,
-                                    'qname25' => $row->qname25,
-                                    'jswh' => $row->jswh,
+                                    'status_lp2b' => $row->lp2b ?: 'NONLP2B',
+                                    'status_lbs' => $row->lbs ?: 'NONLBS',
+                                    'lp2b' => $row->lp2b,
+                                    'lbs' => $row->lbs,
+                                    'qname25' => $row->lp2b ?: 'LP2B',
+                                    'jswh' => $row->lbs === 'LBS' ? 'Lahan Baku Sawah' : 'Bukan LBS',
+                                    'is_lp2b' => $isLp2b,
+                                    'is_irigasi' => $isIrigasi,
                                     'luas_ha' => round((float)$row->luas, 2),
-                                    'warna_hex' => $row->jswh === 'Irigasi' ? '#2563eb' : '#eab308',
+                                    'warna_hex' => $warnaHex,
                                 ]
                             ];
                         }

@@ -25,15 +25,17 @@ return new class extends Migration
             });
         }
 
-        // Tambah indeks pada lbs_2026 via raw SQL agar tidak butuh doctrine/dbal
+        // Tambah indeks pada lp2b_2026 via raw SQL agar tidak butuh doctrine/dbal
         try {
-            $existing = DB::select("SHOW INDEX FROM lbs_2026 WHERE Key_name = 'idx_lbs_district_name'");
-            if (empty($existing)) {
-                DB::statement("ALTER TABLE lbs_2026 ADD INDEX idx_lbs_district_name (district_name)");
-            }
-            $existingSub = DB::select("SHOW INDEX FROM lbs_2026 WHERE Key_name = 'idx_lbs_subdistrict_id'");
-            if (empty($existingSub)) {
-                DB::statement("ALTER TABLE lbs_2026 ADD INDEX idx_lbs_subdistrict_id (subdistrict_id)");
+            if (Schema::hasTable('lp2b_2026')) {
+                $existing = DB::select("SHOW INDEX FROM lp2b_2026 WHERE Key_name = 'idx_lp2b_district_name'");
+                if (empty($existing)) {
+                    DB::statement("ALTER TABLE lp2b_2026 ADD INDEX idx_lp2b_district_name (district_name)");
+                }
+                $existingSub = DB::select("SHOW INDEX FROM lp2b_2026 WHERE Key_name = 'idx_lp2b_subdistrict_id'");
+                if (empty($existingSub)) {
+                    DB::statement("ALTER TABLE lp2b_2026 ADD INDEX idx_lp2b_subdistrict_id (subdistrict_id)");
+                }
             }
         } catch (\Throwable $e) {
             // Ignore if already exists
