@@ -576,6 +576,14 @@
     let isDrawerCollapsed = false;
     let currentSessionId = "{{ $sessionId ?? '' }}";
 
+    // Layer Groups & Controls untuk Persistensi Layer
+    let layerControl = null;
+    let layerGroupTanah = null;
+    let layerGroupIrigasi = null;
+    let layerGroupTutupan = null;
+    let layerGroupLbs = null;
+    let layerGroupPoktan = null;
+
     // Inisialisasi Peta Leaflet saat DOM Ready
     document.addEventListener('DOMContentLoaded', function () {
         initCopilotMap();
@@ -590,7 +598,26 @@
             center: banyuwangiCenter,
             zoom: defaultZoom,
             zoomControl: true,
+            preferCanvas: true, // ⚡ Render ringan via HTML5 Canvas
         });
+
+        // =========================================================================
+        // LEAFLET MAP PANES (Z-INDEX STACKING RESMI)
+        // =========================================================================
+        copilotMap.createPane('sptPane');
+        copilotMap.getPane('sptPane').style.zIndex = 350;
+
+        copilotMap.createPane('lbsPane');
+        copilotMap.getPane('lbsPane').style.zIndex = 400;
+
+        copilotMap.createPane('bigPane');
+        copilotMap.getPane('bigPane').style.zIndex = 420;
+
+        copilotMap.createPane('irigasiPane');
+        copilotMap.getPane('irigasiPane').style.zIndex = 450;
+
+        copilotMap.createPane('poktanPane');
+        copilotMap.getPane('poktanPane').style.zIndex = 500;
 
         // 1. Base Layer OpenStreetMap Standar (Tanpa API Key)
         const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -604,12 +631,61 @@
             attribution: '&copy; Esri World Imagery &copy; SINORMATANI'
         });
 
-        // Kontrol Pemilih Basemap (OSM vs Satelit)
+        // Inisialisasi Layer Groups
+        layerGroupTanah = L.geoJSON(null, { pane: 'sptPane' });
+        layerGroupIrigasi = L.geoJSON(null, { pane: 'irigasiPane' });
+        layerGroupTutupan = L.geoJSON(null, { pane: 'bigPane' });
+        layerGroupLbs = L.geoJSON(null, { pane: 'lbsPane' });
+        layerGroupPoktan = L.geoJSON(null, { pane: 'poktanPane' });
+
+        // Kontrol Pemilih Basemap & Overlay Layers (Interactive Switcher)
         const baseMaps = {
             "🗺️ Peta Standar (OSM)": osmLayer,
             "🛰️ Citra Satelit (Esri)": satelliteLayer
         };
-        L.control.layers(baseMaps, null, { position: 'topright' }).addTo(copilotMap);
+
+        const overlayMaps = {
+            "🌋 <b>Jenis Tanah (SPT)</b>": layerGroupTanah,
+            "💧 <b>Jaringan Irigasi PU</b>": layerGroupIrigasi,
+            "🌱 <b>Tutupan Ladang (BIG)</b>": layerGroupTutupan,
+            "🌾 <b>Sawah Baku LBS 2026</b>": layerGroupLbs,
+            "📍 <b>Calon Poktan (CPCL)</b>": layerGroupPoktan,
+        };
+
+        layerControl = L.control.layers(baseMaps, overlayMaps, { position: 'topright', collapsed: true }).addTo(copilotMap);
+
+        copilotMap.on('overlayadd overlayremove', updateDynamicLegend);
+    }
+
+    function updateDynamicLegend() {
+        const container = document.getElementById('legend-items');
+        if (!container) return;
+        let html = '';
+        let count = 0;
+        if (copilotMap.hasLayer(layerGroupTanah) && layerGroupTanah.getLayers().length > 0) {
+            html += `<div><span style="display:inline-block; width:10px; height:10px; background:#E67E22; border-radius:2px; margin-right:4px;"></span> Jenis Tanah (SPT)</div>`;
+            count++;
+        }
+        if (copilotMap.hasLayer(layerGroupIrigasi) && layerGroupIrigasi.getLayers().length > 0) {
+            html += `<div><span style="display:inline-block; width:10px; height:10px; background:#00d2d3; border-radius:2px; margin-right:4px;"></span> Jaringan Irigasi PU</div>`;
+            count++;
+        }
+        if (copilotMap.hasLayer(layerGroupTutupan) && layerGroupTutupan.getLayers().length > 0) {
+            html += `<div><span style="display:inline-block; width:10px; height:10px; background:#ffbe0b; border-radius:2px; margin-right:4px;"></span> Tutupan Ladang BIG</div>`;
+            count++;
+        }
+        if (copilotMap.hasLayer(layerGroupLbs) && layerGroupLbs.getLayers().length > 0) {
+            html += `<div><span style="display:inline-block; width:10px; height:10px; background:#2563eb; border-radius:2px; margin-right:4px;"></span> Sawah Baku LBS 2026</div>`;
+            count++;
+        }
+        if (copilotMap.hasLayer(layerGroupPoktan) && layerGroupPoktan.getLayers().length > 0) {
+            html += `<div><span style="display:inline-block; width:10px; height:10px; background:#10b981; border-radius:2px; margin-right:4px;"></span> Calon Poktan (CPCL)</div>`;
+            count++;
+        }
+        if (count === 0) {
+            html = `<div class="text-muted" style="font-size:0.75rem;"><i>(Belum ada layer aktif)</i></div>`;
+        }
+        container.innerHTML = html;
     }
 
     function resetCopilotView() {
@@ -718,6 +794,23 @@
                     session_id: currentSessionId
                 })
             });
+
+            if (!response.ok) {
+                let errText = 'Terjadi kesalahan server (HTTP ' + response.status + ')';
+                try {
+                    const errJson = await response.json();
+                    if (errJson && errJson.message) errText = errJson.message;
+                } catch(e) {
+                    if (response.status === 504) {
+                        errText = 'Server Timeout (504): Proses analisis data/AI memakan waktu melebihi batas waktu server. Silakan coba kembali atau gunakan mode fallback.';
+                    } else if (response.status === 419) {
+                        errText = 'Sesi telah kedaluwarsa (419). Silakan muat ulang halaman (refresh browser) lalu coba lagi.';
+                    } else if (response.status === 401) {
+                        errText = 'Sesi login telah berakhir (401). Silakan login kembali.';
+                    }
+                }
+                throw new Error(errText);
+            }
 
             const json = await response.json();
             document.getElementById('copilot-loading').classList.add('d-none');
@@ -900,20 +993,22 @@
             });
         }
 
-        // Bersihkan layer sebelumnya & panggil layer baru
-        clearActiveLayers();
+        // Hanya bersihkan total saat memulai babak pertama (Scene 0) agar layer terakumulasi secara cerdas (Multi-Layer Stacking)
+        if (sceneIdx === 0) {
+            clearActiveLayers();
+        }
 
         if (action.activate_layers) {
             action.activate_layers.forEach(layerName => {
                 if (layerName === 'spasial_jenis_tanah') {
                     const sptParams = action.filter_spt ? `spt=${action.filter_spt.join(',')}` : '';
-                    loadLayerGeojson('tanah', sptParams, action.highlight_color || '#E67E22', 0.55);
+                    loadLayerGeojson('tanah', sptParams, action.highlight_color || '#E67E22', 0.35);
                 } else if (layerName === 'spasial_infrastruktur_irigasi') {
                     const korsdaParam = action.korsda ? `korsda=${action.korsda}` : 'korsda=BANYUWANGI';
-                    loadLayerGeojson('irigasi', `${korsdaParam}&kategori=saluran,bangunan_utama`, action.highlight_color || '#00d2d3', 0.8);
+                    loadLayerGeojson('irigasi', `${korsdaParam}&kategori=saluran,bangunan_utama`, action.highlight_color || '#00d2d3', 0.85);
                 } else if (layerName === 'spasial_tutupan_lahan_big') {
                     const katParam = action.kategori ? `kategori=${action.kategori}` : 'kategori=ladang';
-                    loadLayerGeojson('tutupan_big', katParam, action.highlight_color || '#ffbe0b', 0.6);
+                    loadLayerGeojson('tutupan_big', katParam, action.highlight_color || '#ffbe0b', 0.45);
                 } else if (layerName === 'lbs') {
                     let targetKec = action.kecamatan 
                                  || currentAiResult?.intent?.target_district 
@@ -921,7 +1016,7 @@
                                  || currentAiResult?.recommended_poktan?.[0]?.kecamatan 
                                  || '';
                     const kecParam = targetKec ? `kecamatan=${encodeURIComponent(targetKec)}` : '';
-                    loadLayerGeojson('lbs', kecParam, action.highlight_color || '#2563eb', 0.45);
+                    loadLayerGeojson('lbs', kecParam, action.highlight_color || '#2563eb', 0.40);
                 } else if (layerName === 'poktan') {
                     let poktanParams = '';
                     if (currentAiResult && Array.isArray(currentAiResult.recommended_poktan) && currentAiResult.recommended_poktan.length > 0) {
@@ -937,10 +1032,10 @@
                                        || currentAiResult?.intent?.target_district 
                                        || currentAiResult?.intent?.districts?.[0] 
                                        || currentAiResult?.recommended_poktan?.[0]?.kecamatan 
-                                       || 'Wongsorejo';
+                                       || 'Banyuwangi';
                         poktanParams = `kecamatan=${encodeURIComponent(targetKec)}`;
                     }
-                    loadLayerGeojson('poktan', poktanParams, '#10b981', 0.9);
+                    loadLayerGeojson('poktan', poktanParams, '#10b981', 0.95);
                 }
             });
         }
@@ -953,22 +1048,57 @@
     }
 
     function clearActiveLayers() {
+        if (layerGroupTanah) layerGroupTanah.clearLayers();
+        if (layerGroupIrigasi) layerGroupIrigasi.clearLayers();
+        if (layerGroupTutupan) layerGroupTutupan.clearLayers();
+        if (layerGroupLbs) layerGroupLbs.clearLayers();
+        if (layerGroupPoktan) layerGroupPoktan.clearLayers();
+
         activeGeojsonLayers.forEach(l => copilotMap.removeLayer(l));
         activeGeojsonLayers = [];
+
+        updateDynamicLegend();
     }
 
     async function loadLayerGeojson(layerType, queryParams = '', color = '#4f46e5', fillOpacity = 0.5) {
         try {
+            const tokenHeader = (typeof getAuthorization === 'function' ? getAuthorization() : 'Bearer ' + (Cookies.get("sinorma-access-token") || ''));
             const url = `{{ route('dashboard.ai-copilot.layer-data') }}?layer=${layerType}&${queryParams}`;
-            const res = await fetch(url);
+            const res = await fetch(url, {
+                headers: {
+                    'Authorization': tokenHeader,
+                    'Accept': 'application/json'
+                }
+            });
             const geojson = await res.json();
 
             if (geojson && geojson.features && geojson.features.length > 0) {
-                const layer = L.geoJSON(geojson, {
+                // Tentukan target pane & layer group
+                let targetGroup = layerGroupTanah;
+                let targetPane = 'sptPane';
+
+                if (layerType === 'irigasi') {
+                    targetGroup = layerGroupIrigasi;
+                    targetPane = 'irigasiPane';
+                } else if (layerType === 'tutupan_big') {
+                    targetGroup = layerGroupTutupan;
+                    targetPane = 'bigPane';
+                } else if (layerType === 'lbs') {
+                    targetGroup = layerGroupLbs;
+                    targetPane = 'lbsPane';
+                } else if (layerType === 'poktan') {
+                    targetGroup = layerGroupPoktan;
+                    targetPane = 'poktanPane';
+                }
+
+                targetGroup.clearLayers();
+
+                const tempLayer = L.geoJSON(geojson, {
+                    pane: targetPane,
                     style: function (feat) {
                         return {
                             color: feat.properties?.warna_hex || color,
-                            weight: (feat.geometry.type.includes('Line')) ? 4 : 2,
+                            weight: (feat.geometry.type && feat.geometry.type.includes('Line')) ? 3.5 : 1.5,
                             fillColor: feat.properties?.warna_hex || color,
                             fillOpacity: fillOpacity,
                         };
@@ -980,7 +1110,8 @@
                             color: '#ffffff',
                             weight: 2,
                             opacity: 1,
-                            fillOpacity: 0.9
+                            fillOpacity: 0.9,
+                            pane: targetPane
                         });
                     },
                     onEachFeature: function (feat, lyr) {
@@ -1025,14 +1156,20 @@
                         popupHtml += `</div>`;
                         lyr.bindPopup(popupHtml);
                     }
-                }).addTo(copilotMap);
+                });
 
-                activeGeojsonLayers.push(layer);
+                targetGroup.addLayer(tempLayer);
+
+                if (!copilotMap.hasLayer(targetGroup)) {
+                    targetGroup.addTo(copilotMap);
+                }
+
+                updateDynamicLegend();
 
                 // Jika layer titik poktan atau polygon lbs, fokuskan kamera ke bounds hanya jika scene tidak memiliki fly_to eksplisit
                 const currentSceneAction = currentAiResult?.scenes?.[currentSceneIndex]?.action;
-                if (!currentSceneAction?.fly_to && (layerType === 'poktan' || layerType === 'lbs') && layer.getBounds && layer.getBounds().isValid()) {
-                    copilotMap.fitBounds(layer.getBounds(), { padding: [40, 40], maxZoom: layerType === 'poktan' ? 14 : 13 });
+                if (!currentSceneAction?.fly_to && (layerType === 'poktan' || layerType === 'lbs') && targetGroup.getBounds && targetGroup.getBounds().isValid()) {
+                    copilotMap.fitBounds(targetGroup.getBounds(), { padding: [40, 40], maxZoom: layerType === 'poktan' ? 14 : 13 });
                 }
             }
         } catch (e) {

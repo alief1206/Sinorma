@@ -19,6 +19,9 @@ class CheckPermission
         $user = FuncController::getUser();
 
         if (empty($user)) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Sesi login telah berakhir. Silakan login kembali.'], 401);
+            }
             return redirect()->route('auth.login');
         }
 

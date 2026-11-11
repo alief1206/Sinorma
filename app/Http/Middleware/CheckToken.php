@@ -36,6 +36,9 @@ class CheckToken
         }
 
         if (!$hasValidToken) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'Sesi login telah berakhir. Silakan login kembali.'], 401);
+            }
             if ($this->routeMatches($routeName, $this->protectedRoutes)) {
                 return redirect()->route('auth.login')
                     ->withCookie(Cookie::forget($cookieKey))

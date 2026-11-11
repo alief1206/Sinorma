@@ -1195,6 +1195,7 @@
     <!-- Injeksi Script dari Halaman Anak -->
 
     @stack('script')
+    @stack('scripts')
 
 
 

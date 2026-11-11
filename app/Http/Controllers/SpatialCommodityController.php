@@ -1,0 +1,740 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\AgroklimatForecast;
+use App\Models\District;
+use App\Models\Farmer;
+use App\Models\FarmerGroup;
+use App\Models\Lbs2026;
+use App\Models\SpasialInfrastrukturIrigasi;
+use App\Models\SpasialJenisTanah;
+use App\Models\SpasialTutupanLahanBig;
+use App\Models\Subdistrict;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+
+class SpatialCommodityController extends Controller
+{
+    /**
+     * Daftar komoditas unggulan Banyuwangi dengan status regulasi pupuk bersubsidi
+     * (Sesuai Permentan No. 10/2022 & Kepmentan No. 01/2024).
+     */
+    protected array $commodities = [
+        [
+            'id' => 'PADI',
+            'name' => 'Padi Sawah',
+            'icon' => '🌾',
+            'subsektor' => 'Tanaman Pangan',
+            'subsidi' => true,
+            'regulasi' => 'Subsidi Pupuk (Urea & NPK)',
+            'syarat_tumbuh' => 'Memerlukan genangan berkala, tanah tekstur lempung berdebu/liat, drainase agak terhambat.',
+        ],
+        [
+            'id' => 'JAGUNG',
+            'name' => 'Jagung Hibrida',
+            'icon' => '🌽',
+            'subsektor' => 'Tanaman Pangan',
+            'subsidi' => true,
+            'regulasi' => 'Subsidi Pupuk (Urea & NPK)',
+            'syarat_tumbuh' => 'Sensitif terhadap genangan air, memerlukan drainase baik hingga cepat, solum tanah sedang-dalam.',
+        ],
+        [
+            'id' => 'KEDELAI',
+            'name' => 'Kedelai',
+            'icon' => '🫘',
+            'subsektor' => 'Tanaman Pangan',
+            'subsidi' => true,
+            'regulasi' => 'Subsidi Pupuk (Urea & NPK)',
+            'syarat_tumbuh' => 'Optimal pada MT-2/MT-3, tanah gembur, pH 5.8 - 7.0, drainase lancar bebas genangan.',
+        ],
+        [
+            'id' => 'CABAI',
+            'name' => 'Cabai Rawit / Merah',
+            'icon' => '🌶️',
+            'subsektor' => 'Hortikultura',
+            'subsidi' => true,
+            'regulasi' => 'Subsidi Pupuk (NPK Khusus Horti)',
+            'syarat_tumbuh' => 'Drainase sangat baik, peka penyakit tular tanah (fusarium/antraknosa) pada kelembaban tinggi.',
+        ],
+        [
+            'id' => 'BAWANG MERAH',
+            'name' => 'Bawang Merah',
+            'icon' => '🧅',
+            'subsektor' => 'Hortikultura',
+            'subsidi' => true,
+            'regulasi' => 'Subsidi Pupuk (NPK Khusus Horti)',
+            'syarat_tumbuh' => 'Tanah lempung berpasir remah, pH netral 6.0 - 6.8, ketersediaan air teratur tanpa banjir.',
+        ],
+        [
+            'id' => 'KOPI',
+            'name' => 'Kopi Robusta / Arabika',
+            'icon' => '☕',
+            'subsektor' => 'Perkebunan',
+            'subsidi' => true,
+            'regulasi' => 'Subsidi Pupuk (NPK Formula Khusus)',
+            'syarat_tumbuh' => 'Dataran sedang-tinggi (Andisols/Inceptisols vulkanik lereng Ijen/Raung), drainase baik, kaya bahan organik.',
+        ],
+        [
+            'id' => 'JERUK',
+            'name' => 'Jeruk Siam Banyuwangi',
+            'icon' => '🍊',
+            'subsektor' => 'Hortikultura',
+            'subsidi' => false,
+            'regulasi' => 'Non-Subsidi Pupuk',
+            'syarat_tumbuh' => 'Tanah aluvial/inceptisols remah, air tanah <1.5m, tidak tahan genangan lama.',
+        ],
+        [
+            'id' => 'BUAH NAGA',
+            'name' => 'Buah Naga',
+            'icon' => '🐉',
+            'subsektor' => 'Hortikultura',
+            'subsidi' => false,
+            'regulasi' => 'Non-Subsidi Pupuk',
+            'syarat_tumbuh' => 'Tanah pasir berliat berpori tinggi, drainase cepat, sinar matahari penuh, sensitif busuk sulur pada tanah becek.',
+        ],
+        [
+            'id' => 'KAKAO',
+            'name' => 'Kakao',
+            'icon' => '🍫',
+            'subsektor' => 'Perkebunan',
+            'subsidi' => true,
+            'regulasi' => 'Subsidi Pupuk (NPK Formula Khusus)',
+            'syarat_tumbuh' => 'Tanah dalam >1m, aerasi baik, kapasitas simpan air tinggi, lereng landai berpeneduh.',
+        ],
+    ];
+
+    /**
+     * Definisi Kalender Musim Tanam (MT-1, MT-2, MT-3)
+     */
+    protected array $seasons = [
+        'MT1' => [
+            'id' => 'MT1',
+            'name' => 'MT-1 (Okt – Mar / Rendengan)',
+            'column' => 'komoditas_mt1',
+            'period' => 'Oktober s.d. Maret',
+            'karakter' => 'Curah Hujan Tinggi, Risiko Genangan & Banjir di Daerah Cekungan/Bantaran',
+            'rekomendasi_rotasi' => 'Padi Sawah (Irigasi Teknis & Tadah Hujan), Jagung (Hanya Lahan Berdrainase Cepat)',
+        ],
+        'MT2' => [
+            'id' => 'MT2',
+            'name' => 'MT-2 (Apr – Jul / Gadu 1)',
+            'column' => 'komoditas_mt2',
+            'period' => 'April s.d. Juli',
+            'karakter' => 'Curah Hujan Sedang (Musim Peralihan), Ketersediaan Air Irigasi Mulai Turun',
+            'rekomendasi_rotasi' => 'Padi Sawah (Wilayah Hulu/Irigasi Mantap), Palawija & Hortikultura (Hilir)',
+        ],
+        'MT3' => [
+            'id' => 'MT3',
+            'name' => 'MT-3 (Agu – Sep / Gadu 2)',
+            'column' => 'komoditas_mt3',
+            'period' => 'Agustus s.d. September',
+            'karakter' => 'Kemarau / Kering, Ketersediaan Air Terbatas, Risiko Kekeringan Ekstrem',
+            'rekomendasi_rotasi' => 'Palawija Hemat Air (Jagung, Kedelai, Kacang Hijau, Tembakau, Bera Terkendali)',
+        ],
+    ];
+
+    /**
+     * Tampilkan Halaman Utama Modul Kesesuaian Lahan & Spasial Komoditas.
+     */
+    public function index(Request $request): View
+    {
+        $districts = District::orderBy('name')->get();
+        $commodities = $this->commodities;
+        $seasons = $this->seasons;
+
+        // KPI Agregat Kabupaten
+        $kpi = [
+            'total_spt' => 15,
+            'total_poligon_lbs' => Lbs2026::count(),
+            'total_aset_irigasi' => SpasialInfrastrukturIrigasi::count(),
+            'total_poktan' => FarmerGroup::whereNotNull('coordinate')->where('coordinate', '!=', '')->count(),
+            'total_petani_terdata' => Farmer::count(),
+        ];
+
+        return view('dashboard.spatial_commodity.index', compact('districts', 'commodities', 'seasons', 'kpi'));
+    }
+
+    /**
+     * Endpoint API GeoJSON dengan Proteksi Memori & Viewport Chunking.
+     */
+    public function getGeojson(Request $request): JsonResponse
+    {
+        $layer = $request->input('layer', 'tanah');
+        $districtId = $request->input('district_id');
+        $subdistrictId = $request->input('subdistrict_id');
+        $kategori = $request->input('kategori');
+        $sptId = $request->input('spt');
+
+        $features = [];
+
+        try {
+            switch ($layer) {
+                // 1. Satuan Peta Tanah (15 SPT) - Ringan (~100KB), aman dimuat global
+                case 'tanah':
+                    $query = SpasialJenisTanah::query();
+                    if ($sptId) {
+                        $sptArr = array_filter(array_map('intval', explode(',', $sptId)));
+                        if (!empty($sptArr)) {
+                            $query->whereIn('spt', $sptArr);
+                        }
+                    }
+
+                    $rows = $query->get(['id', 'spt', 'nama_tanah', 'ordo_tanah', 'tekstur_tanah', 'drainase', 'kesuburan_alami', 'karakteristik', 'kesesuaian_tanaman', 'rekomendasi_pengelolaan', 'wilayah_sebaran', 'luas_ha', 'warna_hex', 'geojson']);
+
+                    foreach ($rows as $r) {
+                        $geom = is_string($r->geojson) ? json_decode($r->geojson, true) : $r->geojson;
+                        if ($geom) {
+                            $features[] = [
+                                'type' => 'Feature',
+                                'geometry' => $geom,
+                                'properties' => [
+                                    'layer' => 'tanah',
+                                    'id' => $r->id,
+                                    'spt' => $r->spt,
+                                    'nama_tanah' => $r->nama_tanah,
+                                    'ordo_tanah' => $r->ordo_tanah,
+                                    'tekstur_tanah' => $r->tekstur_tanah,
+                                    'drainase' => $r->drainase,
+                                    'kesuburan' => $r->kesuburan_alami,
+                                    'kesesuaian' => $r->kesesuaian_tanaman,
+                                    'rekomendasi' => $r->rekomendasi_pengelolaan,
+                                    'sebaran' => $r->wilayah_sebaran,
+                                    'luas_ha' => (float)$r->luas_ha,
+                                    'warna_hex' => $r->warna_hex ?: '#D2B48C',
+                                ]
+                            ];
+                        }
+                    }
+                    break;
+
+                // 2. Luas Baku Sawah (LBS 2026 ATR/BPN) - PROTEKSI MEMORI KETAT (159MB Data)
+                case 'lbs':
+                    // Wajib ada filter district_id atau subdistrict_id untuk mencegah out-of-memory
+                    if (empty($districtId) && empty($subdistrictId)) {
+                        return response()->json([
+                            'type' => 'FeatureCollection',
+                            'features' => [],
+                            'warning' => 'Pilih kecamatan atau desa terlebih dahulu untuk memuat poligon LBS 2026 demi proteksi memori sistem.',
+                        ]);
+                    }
+
+                    $query = Lbs2026::query();
+
+                    if (!empty($subdistrictId)) {
+                        $sub = Subdistrict::with('district')->find($subdistrictId);
+                        if ($sub) {
+                            // Scoped matching: pastikan kecamatan + desa cocok untuk menghindari desa kembar
+                            $query->where('village_name', strtoupper(trim($sub->name)));
+                            if ($sub->district) {
+                                $query->where('district_name', strtoupper(trim($sub->district->name)));
+                            }
+                        }
+                    } elseif (!empty($districtId)) {
+                        $dist = District::find($districtId);
+                        if ($dist) {
+                            $query->where('district_name', strtoupper(trim($dist->name)));
+                        }
+                    }
+
+                    // Ambil data poligon dengan limit aman
+                    $rows = $query->limit(400)->get(['id', 'district_name', 'village_name', 'qname25', 'jswh', 'luas', 'geojson']);
+
+                    foreach ($rows as $r) {
+                        $geom = is_string($r->geojson) ? json_decode($r->geojson, true) : $r->geojson;
+                        if ($geom) {
+                            $isIrigasi = (stripos($r->jswh, 'irigasi') !== false);
+                            $features[] = [
+                                'type' => 'Feature',
+                                'geometry' => $geom,
+                                'properties' => [
+                                    'layer' => 'lbs',
+                                    'id' => $r->id,
+                                    'district_name' => $r->district_name,
+                                    'village_name' => $r->village_name,
+                                    'qname25' => $r->qname25,
+                                    'jswh' => $r->jswh,
+                                    'is_irigasi' => $isIrigasi,
+                                    'luas_ha' => round((float)$r->luas, 2),
+                                    'warna_hex' => $isIrigasi ? '#2563EB' : '#10B981', // Biru untuk Irigasi Teknis, Hijau untuk Tadah Hujan
+                                ]
+                            ];
+                        }
+                    }
+                    break;
+
+                // 3. Jaringan Irigasi PU (1.751 Aset Saluran & Bangunan Utama)
+                case 'irigasi':
+                    $query = SpasialInfrastrukturIrigasi::query();
+
+                    if (!empty($request->input('korsda'))) {
+                        $query->where('korsda', strtoupper(trim($request->input('korsda'))));
+                    } elseif (!empty($districtId)) {
+                        // Petakan KORSDA terdekat jika district_id diberikan
+                        $dist = District::find($districtId);
+                        if ($dist) {
+                            $korsda = $this->resolveDistrictKorsda($dist->name);
+                            $query->where('korsda', $korsda);
+                        }
+                    }
+
+                    $rows = $query->limit(300)->get(['id', 'korsda', 'kategori_aset', 'nama_di', 'nama_objek', 'elevasi_mdpl', 'tipe_geometri', 'geojson']);
+
+                    foreach ($rows as $r) {
+                        $geom = is_string($r->geojson) ? json_decode($r->geojson, true) : $r->geojson;
+                        if ($geom) {
+                            $features[] = [
+                                'type' => 'Feature',
+                                'geometry' => $geom,
+                                'properties' => [
+                                    'layer' => 'irigasi',
+                                    'id' => $r->id,
+                                    'korsda' => $r->korsda,
+                                    'kategori_aset' => $r->kategori_aset,
+                                    'nama_objek' => $r->nama_objek,
+                                    'nama_di' => $r->nama_di,
+                                    'elevasi_mdpl' => $r->elevasi_mdpl,
+                                    'tipe_geometri' => $r->tipe_geometri,
+                                    'warna_hex' => ($r->tipe_geometri === 'LineString' || $r->tipe_geometri === 'MultiLineString') ? '#00D2D3' : '#FF5722',
+                                ]
+                            ];
+                        }
+                    }
+                    break;
+
+                // 4. Tutupan Lahan BIG (Ladang/Tegalan & Perkebunan)
+                case 'tutupan_big':
+                    $query = SpasialTutupanLahanBig::query();
+                    if (!empty($kategori)) {
+                        $query->where('kategori', strtolower(trim($kategori)));
+                    }
+                    if (!empty($districtId)) {
+                        $dist = District::find($districtId);
+                        if ($dist) {
+                            $query->where('remark', 'LIKE', "%{$dist->name}%")->orWhere('keterangan', 'LIKE', "%{$dist->name}%");
+                        }
+                    }
+
+                    $rows = $query->limit(200)->get(['id', 'kategori', 'nama', 'remark', 'luas_ha', 'warna_hex', 'geojson']);
+                    foreach ($rows as $r) {
+                        $geom = is_string($r->geojson) ? json_decode($r->geojson, true) : $r->geojson;
+                        if ($geom) {
+                            $features[] = [
+                                'type' => 'Feature',
+                                'geometry' => $geom,
+                                'properties' => [
+                                    'layer' => 'tutupan_big',
+                                    'id' => $r->id,
+                                    'nama' => $r->nama,
+                                    'kategori' => $r->kategori,
+                                    'remark' => $r->remark,
+                                    'luas_ha' => (float)$r->luas_ha,
+                                    'warna_hex' => $r->warna_hex ?: ($r->kategori === 'ladang' ? '#D4A373' : '#2EC4B6'),
+                                ]
+                            ];
+                        }
+                    }
+                    break;
+
+                // 5. Sebaran Poktan (1.610 Kelompok Tani) - RFC 7946 GeoJSON [lng, lat]
+                case 'poktan':
+                    $query = FarmerGroup::with(['subdistrict.district'])
+                        ->whereNotNull('coordinate')
+                        ->where('coordinate', '!=', '')
+                        ->where('coordinate', '!=', 'Belum ada koordinat')
+                        ->withCount('farmers as total_petani')
+                        ->withSum('farmers as total_luas_lahan', 'land_area');
+
+                    if (!empty($subdistrictId)) {
+                        $query->where('id_subdistrict', $subdistrictId);
+                    } elseif (!empty($districtId)) {
+                        $query->whereHas('subdistrict', fn($q) => $q->where('id_district', $districtId));
+                    }
+
+                    $rows = $query->limit(350)->get();
+
+                    foreach ($rows as $p) {
+                        $parts = explode(',', $p->coordinate);
+                        if (count($parts) === 2) {
+                            $lat = (float)trim($parts[0]);
+                            $lng = (float)trim($parts[1]);
+
+                            // Validasi rentang koordinat Banyuwangi
+                            if ($lat >= -9.0 && $lat <= -7.5 && $lng >= 113.8 && $lng <= 114.6) {
+                                $features[] = [
+                                    'type' => 'Feature',
+                                    'geometry' => [
+                                        'type' => 'Point',
+                                        // ⚡ TRANSFORMASI PRESISI SESUAI STANDAR RFC 7946: [lng, lat]
+                                        'coordinates' => [$lng, $lat]
+                                    ],
+                                    'properties' => [
+                                        'layer' => 'poktan',
+                                        'id' => $p->id,
+                                        'nama_poktan' => $p->name,
+                                        'gapoktan' => $p->gapoktan ?: '-',
+                                        'subsektor' => $p->subsektor ?: 'Tanaman Pangan',
+                                        'desa' => optional($p->subdistrict)->name ?: '-',
+                                        'kecamatan' => optional(optional($p->subdistrict)->district)->name ?: '-',
+                                        'total_petani' => (int)$p->total_petani,
+                                        'total_luas_lahan' => round((float)$p->total_luas_lahan, 2),
+                                        'coordinate_raw' => $p->coordinate,
+                                    ]
+                                ];
+                            }
+                        }
+                    }
+                    break;
+            }
+
+            return response()->json([
+                'type' => 'FeatureCollection',
+                'layer' => $layer,
+                'count' => count($features),
+                'features' => $features,
+            ]);
+
+        } catch (\Throwable $e) {
+            return response()->json([
+                'type' => 'FeatureCollection',
+                'error' => true,
+                'message' => 'Gagal memuat GeoJSON: ' . $e->getMessage(),
+                'features' => [],
+            ], 500);
+        }
+    }
+
+    /**
+     * Endpoint API Analisis Kesesuaian Lahan & Efek Tanah terhadap Tanaman.
+     */
+    public function getAnalysis(Request $request): JsonResponse
+    {
+        $commodityKey = strtoupper(trim($request->input('commodity', 'JAGUNG')));
+        $mtKey = strtoupper(trim($request->input('mt', 'MT1')));
+        $districtId = $request->input('district_id');
+        $subdistrictId = $request->input('subdistrict_id');
+
+        $season = $this->seasons[$mtKey] ?? $this->seasons['MT1'];
+        $mtColumn = $season['column'];
+
+        // Cari metadata komoditas
+        $commodityMeta = null;
+        foreach ($this->commodities as $c) {
+            if ($c['id'] === $commodityKey) {
+                $commodityMeta = $c;
+                break;
+            }
+        }
+        if (!$commodityMeta) {
+            $commodityMeta = $this->commodities[1]; // Fallback Jagung
+        }
+
+        // Ambil Data Wilayah Terpilih
+        $district = $districtId ? District::find($districtId) : null;
+        $subdistrict = $subdistrictId ? Subdistrict::find($subdistrictId) : null;
+        $districtName = $district ? $district->name : ($subdistrict && $subdistrict->district ? $subdistrict->district->name : null);
+
+        // 1. Analisis SPT Tanah Terhadap Komoditas (15 SPT)
+        $sptList = SpasialJenisTanah::orderBy('spt')->get();
+        $suitabilityMatrix = [];
+
+        foreach ($sptList as $s) {
+            $eval = $this->evaluateCropSuitability($commodityKey, $s, $mtKey);
+            $suitabilityMatrix[] = [
+                'spt' => $s->spt,
+                'nama_tanah' => $s->nama_tanah,
+                'ordo_tanah' => $s->ordo_tanah,
+                'tekstur' => $s->tekstur_tanah,
+                'drainase' => $s->drainase,
+                'kesuburan' => $s->kesuburan_alami,
+                'luas_ha' => (float)$s->luas_ha,
+                'warna_hex' => $s->warna_hex,
+                'sebaran' => $s->wilayah_sebaran,
+                'suitability_class' => $eval['class'], // S1, S2, S3, N
+                'suitability_label' => $eval['label'],
+                'suitability_color' => $eval['color'],
+                'agronomic_impact' => $eval['impact'],
+                'rekomendasi_teknis' => $eval['recommendation'],
+            ];
+        }
+
+        // 2. Data Riil Pendaftaran Petani (Tabel farmers) pada MT Terpilih
+        $farmerQuery = Farmer::query();
+        if ($subdistrictId) {
+            $farmerQuery->where('id_subdistrict', $subdistrictId);
+        } elseif ($districtId) {
+            $farmerQuery->whereHas('subdistrict', fn($q) => $q->where('id_district', $districtId));
+        }
+
+        $totalPetaniWilayah = (clone $farmerQuery)->count();
+
+        // Pendaftar komoditas terpilih di MT aktif
+        $pendaftarKomoditas = (clone $farmerQuery)
+            ->where(function($q) use ($mtColumn, $commodityMeta, $commodityKey) {
+                $q->where($mtColumn, 'LIKE', "%{$commodityMeta['name']}%")
+                  ->orWhere($mtColumn, 'LIKE', "%{$commodityKey}%");
+            })
+            ->count();
+
+        // Pendaftar Padi di MT aktif sebagai pembanding rasio sawah
+        $pendaftarPadi = (clone $farmerQuery)
+            ->where($mtColumn, 'LIKE', '%padi%')
+            ->count();
+
+        // 3. Deteksi Anomali / Moral Hazard & Regulasi Lahan
+        $anomaliAlerts = [];
+
+        // Anomali A: Komoditas Non-Subsidi didaftarkan oleh petani gurem
+        if (!$commodityMeta['subsidi']) {
+            $anomaliAlerts[] = [
+                'type' => 'warning',
+                'title' => "Regulasi Pupuk Bersubsidi ({$commodityMeta['name']})",
+                'message' => "Komoditas {$commodityMeta['name']} berstatus NON-SUBSIDI berdasarkan Permentan No. 10/2022. Petani tidak berhak atas alokasi pupuk bersubsidi (Urea/NPK) untuk luas tanam komoditas ini.",
+            ];
+        }
+
+        // Anomali B: Komoditas Kering/Horti didaftarkan di Hamparan Sawah Irigasi Teknis LBS
+        if (in_array($commodityKey, ['JAGUNG', 'JERUK', 'BUAH NAGA', 'CABAI'])) {
+            $irigasiTeknisCount = Lbs2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName)))
+                ->where('jswh', 'Irigasi')
+                ->count();
+
+            if ($irigasiTeknisCount > 0 && $pendaftarKomoditas > 0 && $mtKey === 'MT1') {
+                $anomaliAlerts[] = [
+                    'type' => 'info',
+                    'title' => "Verifikasi Lapang Sawah Irigasi Teknis LBS ({$mtKey})",
+                    'message' => "Tercatat {$pendaftarKomoditas} petani membudidayakan {$commodityMeta['name']} di wilayah beririgasi teknis LBS pada musim hujan ({$season['name']}). Disarankan cross-check PPL untuk memastikan drainase bedengan dibuat optimal guna menghindari busuk akar akibat genangan air limpasan sawah.",
+                ];
+            }
+        }
+
+        // 4. Data Agroklimat Kecamatan Terpilih (agroklimat_forecasts)
+        $agroklimat = null;
+        if ($districtName) {
+            $agroRow = AgroklimatForecast::where('kecamatan', 'LIKE', "%{$districtName}%")
+                ->latest('tanggal_ramalan')
+                ->first();
+
+            if ($agroRow) {
+                $agroklimat = [
+                    'kecamatan' => $agroRow->kecamatan,
+                    'tanggal_ramalan' => $agroRow->tanggal_ramalan,
+                    'curah_hujan_mm' => (float)$agroRow->curah_hujan_mm,
+                    'peluang_hujan' => (int)$agroRow->peluang_hujan_persen,
+                    'suhu_rata' => (float)$agroRow->suhu_rata,
+                    'kelembapan' => (int)$agroRow->kelembapan_rata_persen,
+                    'status_cuaca_opt' => $agroRow->indikator_cuaca_opt,
+                    'risiko_genangan' => ($agroRow->curah_hujan_mm >= 20 || $agroRow->peluang_hujan_persen >= 80) ? 'Tinggi' : 'Rendah - Sedang',
+                ];
+            }
+        }
+
+        // 5. Ringkasan Luas Sawah Baku LBS & Tutupan BIG di Wilayah Ini
+        $lbsStats = [
+            'total_poligon' => Lbs2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName)))->count(),
+            'luas_ha' => round((float)Lbs2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName)))->sum('luas'), 1),
+            'irigasi_ha' => round((float)Lbs2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName))->where('jswh', 'Irigasi'))->sum('luas'), 1),
+            'tadah_hujan_ha' => round((float)Lbs2026::when($districtName, fn($q) => $q->where('district_name', strtoupper($districtName))->where('jswh', '!=', 'Irigasi'))->sum('luas'), 1),
+        ];
+
+        return response()->json([
+            'status' => 'success',
+            'commodity' => $commodityMeta,
+            'season' => $season,
+            'scope' => [
+                'district' => $district ? $district->name : 'Seluruh Kabupaten',
+                'subdistrict' => $subdistrict ? $subdistrict->name : null,
+            ],
+            'petani_stats' => [
+                'total_petani' => $totalPetaniWilayah,
+                'pendaftar_komoditas' => $pendaftarKomoditas,
+                'pendaftar_padi' => $pendaftarPadi,
+                'persentase_komoditas' => $totalPetaniWilayah > 0 ? round(($pendaftarKomoditas / $totalPetaniWilayah) * 100, 1) : 0,
+            ],
+            'lbs_stats' => $lbsStats,
+            'agroklimat' => $agroklimat,
+            'suitability_matrix' => $suitabilityMatrix,
+            'alerts' => $anomaliAlerts,
+        ]);
+    }
+
+    /**
+     * Mesin Evaluasi Kesesuaian Lahan & Efek Tanah ke Tanaman (Agronomic Suitability Rule Engine).
+     */
+    protected function evaluateCropSuitability(string $commodity, SpasialJenisTanah $spt, string $mt): array
+    {
+        $kesesuaianStr = strtolower($spt->kesesuaian_tanaman ?: '');
+        $drainaseStr = strtolower($spt->drainase ?: '');
+        $ordoStr = strtolower($spt->ordo_tanah ?: '');
+        $teksturStr = strtolower($spt->tekstur_tanah ?: '');
+
+        $comLower = strtolower($commodity);
+        $isMatchedExplicitly = str_contains($kesesuaianStr, $comLower);
+
+        // Aturan Evaluasi Berdasarkan Dinamika Agronomi:
+        switch ($commodity) {
+            case 'PADI':
+                if (str_contains($drainaseStr, 'terhambat') || str_contains($drainaseStr, 'agak terhambat') || str_contains($teksturStr, 'liat') || str_contains($teksturStr, 'debu')) {
+                    return [
+                        'class' => 'S1',
+                        'label' => 'Sangat Sesuai (S1)',
+                        'color' => '#10B981',
+                        'impact' => "Drainase {$spt->drainase} dengan tekstur {$spt->tekstur_tanah} mampu mengikat air sawah irigasi secara stabil dan menghemat kebutuhan suplai air.",
+                        'recommendation' => "Pemupukan NPK berimbang, pengeringan berkala saat anakan maksimal untuk merangsang akar, dan rotasi palawija di MT-3.",
+                    ];
+                } elseif (str_contains($drainaseStr, 'cepat') || str_contains($teksturStr, 'pasir')) {
+                    return [
+                        'class' => 'S3',
+                        'label' => 'Sesuai Marginal (S3)',
+                        'color' => '#F59E0B',
+                        'impact' => "Drainase {$spt->drainase} menyebabkan air irigasi cepat merembes ke bawah (perkolasi tinggi), memicu pemborosan air dan pencucian unsur hara pupuk.",
+                        'recommendation' => "Pemberian bahan organik padat/kompos 2-3 ton/Ha untuk menaikkan kapasitas simpan air, atau alihkan ke komoditas palawija/jagung.",
+                    ];
+                } else {
+                    return [
+                        'class' => 'S2',
+                        'label' => 'Cukup Sesuai (S2)',
+                        'color' => '#3B82F6',
+                        'impact' => "Kondisi tanah mendukung pertumbuhan padi sawah namun memerlukan pengelolaan pintu air saluran irigasi yang disiplin.",
+                        'recommendation' => "Pemeliharaan parit kuarter dan penambahan pupuk organik hayati.",
+                    ];
+                }
+
+            case 'JAGUNG':
+                if (str_contains($drainaseStr, 'cepat') || str_contains($drainaseStr, 'baik')) {
+                    return [
+                        'class' => 'S1',
+                        'label' => 'Sangat Sesuai (S1)',
+                        'color' => '#10B981',
+                        'impact' => "Drainase {$spt->drainase} menjamin perakaran jagung bebas dari risiko busuk akar dan hipoksia (kekurangan oksigen) di daerah perakaran.",
+                        'recommendation' => "Gunakan benih hibrida bersertifikat; pada MT-3 berikan mulsa organik tebal untuk menjaga kelembaban mikro.",
+                    ];
+                } elseif (str_contains($drainaseStr, 'terhambat') || str_contains($drainaseStr, 'agak terhambat')) {
+                    $cls = ($mt === 'MT1') ? 'N' : 'S3';
+                    $lbl = ($mt === 'MT1') ? 'Tidak Sesuai / Berisiko (N)' : 'Sesuai Marginal (S3)';
+                    $clr = ($mt === 'MT1') ? '#EF4444' : '#F59E0B';
+                    return [
+                        'class' => $cls,
+                        'label' => $lbl,
+                        'color' => $clr,
+                        'impact' => "Pada musim hujan ({$mt}), drainase terhambat memicu genangan yang menyebabkan klorosis (daun menguning), kerdil, dan pembusukan perakaran jagung.",
+                        'recommendation' => "Wajib pembuatan guludan/bedengan tinggi (minimal 30 cm) dan saluran parit drainase keliling sedalam 40 cm jika tetap ditanam di lahan ini.",
+                    ];
+                } else {
+                    return [
+                        'class' => 'S2',
+                        'label' => 'Cukup Sesuai (S2)',
+                        'color' => '#3B82F6',
+                        'impact' => "Tanah cukup mendukung dengan aerasi sedang, cocok untuk pola rotasi setelah panen padi MT-1.",
+                        'recommendation' => "Aplikasi pupuk dasar berimbang dan olah tanah minimum.",
+                    ];
+                }
+
+            case 'CABAI':
+            case 'BAWANG MERAH':
+                if (str_contains($drainaseStr, 'baik') && (str_contains($ordoStr, 'andisols') || str_contains($teksturStr, 'lempung'))) {
+                    return [
+                        'class' => 'S1',
+                        'label' => 'Sangat Sesuai (S1)',
+                        'color' => '#10B981',
+                        'impact' => "Struktur tanah remah dengan drainase {$spt->drainase} meminimalkan kolonisasi jamur tanah parasit (Fusarium oxysporum & Phytophthora capsici).",
+                        'recommendation' => "Aplikasi Trichoderma sp. pada pupuk kandang matang saat olah tanah dan penggunaan mulsa plastik perak-hitam.",
+                    ];
+                } elseif (str_contains($drainaseStr, 'terhambat') || str_contains($teksturStr, 'liat')) {
+                    return [
+                        'class' => 'N',
+                        'label' => 'Tidak Sesuai / Berisiko (N)',
+                        'color' => '#EF4444',
+                        'impact' => "Kelembaban jenuh pada tanah berliat memicu busuk umbi pada bawang merah dan penyakit layu bakteri/fusarium parah pada cabai.",
+                        'recommendation' => "Hindari penanaman di musim hujan di tanah ini; jika mendesak gunakan bedengan ekstra tinggi dan sungkup plastik UV.",
+                    ];
+                } else {
+                    return [
+                        'class' => 'S2',
+                        'label' => 'Cukup Sesuai (S2)',
+                        'color' => '#3B82F6',
+                        'impact' => "Dapat berproduksi baik dengan perlakuan teknis drainase dan penyesuaian pH tanah.",
+                        'recommendation' => "Pengapuran dengan dolomit 1.5 ton/Ha jika pH di bawah 6.0.",
+                    ];
+                }
+
+            case 'KOPI':
+            case 'KAKAO':
+                if (str_contains($ordoStr, 'andisols') || str_contains($ordoStr, 'inceptisols') && (str_contains($drainaseStr, 'baik') || str_contains($drainaseStr, 'cepat'))) {
+                    return [
+                        'class' => 'S1',
+                        'label' => 'Sangat Sesuai (S1)',
+                        'color' => '#10B981',
+                        'impact' => "Solum tanah vulkanik dalam dengan kandungan hara alami {$spt->kesuburan_alami} sangat ideal untuk perkembangan perakaran tunggang pohon.",
+                        'recommendation' => "Pembuatan terasering dan rorak untuk konservasi air dan tanah, serta pemangkasan peneduh teratur.",
+                    ];
+                } else {
+                    return [
+                        'class' => 'S2',
+                        'label' => 'Cukup Sesuai (S2)',
+                        'color' => '#3B82F6',
+                        'impact' => "Kondisi tanah sedang, perlu penambahan mulsa organik untuk mempertahankan kelembaban mikro.",
+                        'recommendation' => "Penanaman pohon peneduh tetap (Lamtoro/Gamal) dan pemupukan NPK bertahap.",
+                    ];
+                }
+
+            case 'JERUK':
+            case 'BUAH NAGA':
+                if (str_contains($drainaseStr, 'cepat') || str_contains($teksturStr, 'pasir') || str_contains($drainaseStr, 'baik')) {
+                    return [
+                        'class' => 'S1',
+                        'label' => 'Sangat Sesuai (S1)',
+                        'color' => '#10B981',
+                        'impact' => "Aerasi perakaran optimal, mencegah busuk sulur pada buah naga dan busuk akar (Phytophthora) pada tanaman jeruk.",
+                        'recommendation' => "Pemupukan organik berkala dan penyiraman terkontrol (irigasi tetes/sprinkler) saat fase pembungaan.",
+                    ];
+                } else {
+                    return [
+                        'class' => 'S2',
+                        'label' => 'Cukup Sesuai (S2)',
+                        'color' => '#3B82F6',
+                        'impact' => "Perlu kewaspadaan terhadap genangan air saat curah hujan tinggi di hamparan datar.",
+                        'recommendation' => "Pembuatan saluran drainase antar-baris tanaman sedalam minimal 50 cm.",
+                    ];
+                }
+
+            default:
+                return [
+                    'class' => $isMatchedExplicitly ? 'S1' : 'S2',
+                    'label' => $isMatchedExplicitly ? 'Sangat Sesuai (S1)' : 'Cukup Sesuai (S2)',
+                    'color' => $isMatchedExplicitly ? '#10B981' : '#3B82F6',
+                    'impact' => "Kesesuaian agronomi umum pada jenis tanah {$spt->nama_tanah}.",
+                    'recommendation' => $spt->rekomendasi_pengelolaan ?: "Terapkan pemupukan berimbang dan rotasi tanaman.",
+                ];
+        }
+    }
+
+    /**
+     * Pemetaan nama kecamatan ke wilayah kerja KORSDA Pengairan PU.
+     */
+    protected function resolveDistrictKorsda(string $districtName): string
+    {
+        $d = strtolower(trim($districtName));
+        if (in_array($d, ['wongsorejo', 'kalipuro', 'banyuwangi', 'giri', 'glagah', 'licin'])) {
+            return 'BANYUWANGI';
+        }
+        if (in_array($d, ['rogojampi', 'kabat', 'blimbingsari', 'singojuruh', 'songgon'])) {
+            return 'ROGOJAMPI';
+        }
+        if (in_array($d, ['genteng', 'glenmore', 'kalibaru', 'sempu'])) {
+            return 'GENTENG';
+        }
+        if (in_array($d, ['cluring', 'srono', 'muncar'])) {
+            return 'SRONO';
+        }
+        if (in_array($d, ['bangorejo', 'purwoharjo', 'tegaldlimo'])) {
+            return 'BANGOREJO';
+        }
+        if (in_array($d, ['pesanggaran', 'siliragung', 'tegalsari'])) {
+            return 'PESANGGARAN';
+        }
+        return 'BANYUWANGI';
+    }
+}

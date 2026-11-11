@@ -109,7 +109,7 @@ class PolicyCopilotService
     /**
      * Proses pertanyaan kebijakan pengguna dengan riwayat sesi, multi-intent, LBS, dan audit DTSEN.
      */
-    public function analyzeQuestion(string $question, ?string $sessionId = null, ?int $userId = null): array
+    public function analyzeQuestion(string $question, ?string $sessionId = null, ?int $userId = null, array $options = []): array
     {
         // 1. Ambil riwayat percakapan sebelumnya jika ada sessionId
         $prevConversations = $this->getConversationContext($sessionId);
@@ -117,7 +117,7 @@ class PolicyCopilotService
         $prevIntent = $lastTurn ? ($lastTurn['intent'] ?? null) : null;
 
         // 2. Multi-Intent Classification
-        $intent = $this->classifyIntent($question, $prevIntent);
+        $intent = $this->classifyIntent($question, $prevIntent, $options);
         $commodity = $intent['commodity'];
         $month = $intent['month'];
         $year = $intent['year'];
@@ -172,7 +172,12 @@ class PolicyCopilotService
      * Enhanced Multi-Intent Classifier (P2):
      * Mengenali tipe aksi: ALLOCATE_BANTUAN, COMPARE_REGION, EVALUATE_REGION, RISK_ASSESS, LAND_VALIDATION.
      */
-    public function classifyIntent(string $q, ?array $prevIntent = null): array
+    /**
+     * Enhanced Multi-Intent Classifier (P2):
+     * Mengenali tipe aksi: ALLOCATE_BANTUAN, COMPARE_REGION, EVALUATE_REGION, RISK_ASSESS, LAND_VALIDATION.
+     * Mengkonfigurasi bobot CPCL adaptif (BANSOS_POVERTY, RISK_MITIGATION, TEKNIS_PRODUKSI).
+     */
+    public function classifyIntent(string $q, ?array $prevIntent = null, array $options = []): array
     {
         $lower = strtolower($q);
 
@@ -182,17 +187,33 @@ class PolicyCopilotService
             $intentType = 'LAND_VALIDATION';
         } elseif (str_contains($lower, 'bandingkan') || str_contains($lower, ' vs ') || str_contains($lower, 'dibanding') || str_contains($lower, 'komparasi')) {
             $intentType = 'COMPARE_REGION';
-        } elseif (str_contains($lower, 'evaluasi') || str_contains($lower, 'audit') || str_contains($lower, 'kinerja') || str_contains($lower, 'tinjau')) {
+        } elseif (str_contains($lower, 'evaluasi') || str_contains($lower, 'audit') || str_contains($lower, 'kinerja') || str_contains($lower, 'tinjau') || str_contains($lower, 'moral hazard') || str_contains($lower, 'anomali')) {
             $intentType = 'EVALUATE_REGION';
-        } elseif (str_contains($lower, 'risiko') || str_contains($lower, 'hama') || str_contains($lower, 'opt') || str_contains($lower, 'penyakit') || str_contains($lower, 'banjir') || str_contains($lower, 'kekeringan') || str_contains($lower, 'early warning')) {
+        } elseif (str_contains($lower, 'risiko') || str_contains($lower, 'hama') || str_contains($lower, 'opt') || str_contains($lower, 'penyakit') || str_contains($lower, 'banjir') || str_contains($lower, 'genangan') || str_contains($lower, 'kekeringan') || str_contains($lower, 'early warning') || str_contains($lower, 'ews') || str_contains($lower, 'bencana')) {
             $intentType = 'RISK_ASSESS';
         }
 
-        // 2. Deteksi Kecamatan yang Disebutkan
+        // 2. Deteksi Negasi Wilayah Komprehensif (Exclusion Clauses)
+        $excludedDistricts = [];
         $matchedDistricts = [];
+
+        // Tangkap klausa negasi seperti: "jangan alokasikan ke Genteng dan Rogojampi", "abaikan Wongsorejo", "kecuali X, Y"
+        if (preg_match_all('/(?:abaikan|kecuali|selain|jangan(?:\s+\w+){0,3}\s+(?:ke|di|pada|untuk)?|tanpa|bukan|tidak\s+termasuk)\s+([^.?,;!\n]+)/i', $q, $negMatches)) {
+            foreach ($negMatches[1] as $clause) {
+                foreach ($this->allDistricts as $d) {
+                    if (preg_match("/\b" . preg_quote($d, '/') . "\b/i", $clause)) {
+                        $excludedDistricts[] = $d;
+                    }
+                }
+            }
+        }
+        $excludedDistricts = array_values(array_unique($excludedDistricts));
+
         foreach ($this->allDistricts as $d) {
-            if (preg_match("/\b" . preg_quote($d, '/') . "\b/i", $q)) {
-                $matchedDistricts[] = $d;
+            if (!in_array($d, $excludedDistricts)) {
+                if (preg_match("/\b" . preg_quote($d, '/') . "\b/i", $q)) {
+                    $matchedDistricts[] = $d;
+                }
             }
         }
 
@@ -214,7 +235,7 @@ class PolicyCopilotService
         }
         if (!$commodity) $commodity = 'Jagung';
 
-        // 4. Deteksi Bulan
+        // 4. Deteksi Bulan & Musim Tanam (MT-1, MT-2, MT-3)
         $monthMap = [
             'januari' => 1, 'februari' => 2, 'maret' => 3, 'april' => 4,
             'mei' => 5, 'juni' => 6, 'juli' => 7, 'agustus' => 8,
@@ -228,6 +249,16 @@ class PolicyCopilotService
             if (preg_match("/\b{$name}\b/i", $lower)) {
                 $month = $num;
                 break;
+            }
+        }
+        // Dukungan deteksi MT eksplisit jika tidak ada nama bulan
+        if (!$month) {
+            if (preg_match('/\b(?:mt[\s-]*1|musim\s+tanam[\s-]*1|rendengan)\b/i', $lower)) {
+                $month = 12; // Periode MT-1 puncak
+            } elseif (preg_match('/\b(?:mt[\s-]*2|musim\s+tanam[\s-]*2|gadu[\s-]*1)\b/i', $lower)) {
+                $month = 4; // Periode MT-2
+            } elseif (preg_match('/\b(?:mt[\s-]*3|musim\s+tanam[\s-]*3|gadu[\s-]*2|kemarau)\b/i', $lower)) {
+                $month = 8; // Periode MT-3
             }
         }
         if (!$month && $prevIntent && !empty($prevIntent['month'])) {
@@ -247,14 +278,47 @@ class PolicyCopilotService
         }
         if (!$year) $year = 2026;
 
+        // 6. Konfigurasi Scoring CPCL Adaptif (Pilar 2)
+        // a. Parameter include_poverty_weight: Default FALSE jika prompt tidak secara eksplisit menyebut bansos/DTKS/DTSEN/kemiskinan
+        $explicitPoverty = (bool) preg_match('/\b(bansos|bantuan\s+sosial|miskin|kemiskinan|dtsen|dtks|desil|prasejahtera|rentan|poverty)\b/i', $q);
+        $includePovertyWeight = $options['include_poverty_weight'] ?? $explicitPoverty;
+
+        // b. Parameter poverty_priority_mode: 'none', '1-5', '1-3'
+        $povertyPriorityMode = $options['poverty_priority_mode'] ?? null;
+        if (!$povertyPriorityMode) {
+            if (!$includePovertyWeight) {
+                $povertyPriorityMode = 'none';
+            } elseif (preg_match('/\b(desil\s*1\s*-\s*3|desil\s*1|ekstrem|miskin\s+ekstrem)\b/i', $lower)) {
+                $povertyPriorityMode = '1-3';
+            } else {
+                $povertyPriorityMode = '1-5'; // Default kemiskinan: penggarap rentan & graduasi 1-5
+            }
+        }
+
+        // c. Parameter scoring_mode: BANSOS_POVERTY, RISK_MITIGATION, TEKNIS_PRODUKSI
+        $scoringMode = $options['scoring_mode'] ?? null;
+        if (!$scoringMode) {
+            if ($intentType === 'RISK_ASSESS' || preg_match('/\b(risiko|hama|opt|penyakit|banjir|genangan|kekeringan|early\s*warning|ews|bencana)\b/i', $lower)) {
+                $scoringMode = 'RISK_MITIGATION';
+            } elseif ($includePovertyWeight || preg_match('/\b(bansos|pengentasan|bantuan\s+sosial|kemiskinan)\b/i', $lower)) {
+                $scoringMode = 'BANSOS_POVERTY';
+            } else {
+                $scoringMode = 'TEKNIS_PRODUKSI'; // Default netral agronomi, LBS, irigasi
+            }
+        }
+
         return [
             'intent_type' => $intentType,
             'commodity' => $commodity,
             'month' => $month,
             'year' => $year,
             'districts' => $matchedDistricts,
+            'excluded_districts' => $excludedDistricts,
             'target_district' => count($matchedDistricts) === 1 ? $matchedDistricts[0] : null,
             'is_followup' => $isFollowup || (count($matchedDistricts) > 0 && empty($matches)),
+            'scoring_mode' => $scoringMode,
+            'poverty_priority_mode' => $povertyPriorityMode,
+            'include_poverty_weight' => $includePovertyWeight,
         ];
     }
 
@@ -374,7 +438,7 @@ class PolicyCopilotService
 
     /**
      * Cross-match NIK Petani ke Database DTSEN Kemiskinan (1,79 Juta NIK) (P3).
-     * Berjalan sangat cepat (~15 ms) berkat indeks idx_farmers_nik & idx_dtsen_nik.
+     * Tersegmentasi Desil 1–5 dengan proksi status penggarap aktif (land_area > 0).
      */
     protected function crossMatchDtsen(array $poktanIds): array
     {
@@ -390,7 +454,12 @@ class PolicyCopilotService
                     'f.farmer_group_id',
                     DB::raw('COUNT(f.id) as total_petani'),
                     DB::raw('COUNT(d.id) as dtsen_matched'),
-                    DB::raw('SUM(CASE WHEN d.desil IN (1,2,3) THEN 1 ELSE 0 END) as dtsen_desil_1_3')
+                    DB::raw('SUM(CASE WHEN f.land_area > 0 THEN 1 ELSE 0 END) as petani_lahan_aktif'),
+                    DB::raw('SUM(CASE WHEN d.desil IN (4, 5) AND f.land_area > 0 THEN 1 ELSE 0 END) as desil_4_5_penggarap'),
+                    DB::raw('SUM(CASE WHEN d.desil IN (4, 5) AND (f.land_area <= 0 OR f.land_area IS NULL) THEN 1 ELSE 0 END) as desil_4_5_buruh'),
+                    DB::raw('SUM(CASE WHEN d.desil IN (1, 2, 3) AND f.land_area > 0 THEN 1 ELSE 0 END) as desil_1_3_penggarap'),
+                    DB::raw('SUM(CASE WHEN d.desil IN (1, 2, 3) AND (f.land_area <= 0 OR f.land_area IS NULL) THEN 1 ELSE 0 END) as desil_1_3_buruh'),
+                    DB::raw('SUM(CASE WHEN d.desil > 5 THEN 1 ELSE 0 END) as desil_gt_5')
                 )
                 ->groupBy('f.farmer_group_id')
                 ->get()
@@ -401,13 +470,28 @@ class PolicyCopilotService
                 $item = $rows->get($id);
                 $total = $item ? (int)$item->total_petani : 1;
                 $matched = $item ? (int)$item->dtsen_matched : 0;
-                $desil13 = $item ? (int)$item->dtsen_desil_1_3 : 0;
+                $lahanAktif = $item ? (int)$item->petani_lahan_aktif : 0;
+                $d45p = $item ? (int)$item->desil_4_5_penggarap : 0;
+                $d45b = $item ? (int)$item->desil_4_5_buruh : 0;
+                $d13p = $item ? (int)$item->desil_1_3_penggarap : 0;
+                $d13b = $item ? (int)$item->desil_1_3_buruh : 0;
+                $dgt5 = $item ? (int)$item->desil_gt_5 : 0;
+
                 $pctMatched = round(($matched / max(1, $total)) * 100);
+                $pctLahanAktif = round(($lahanAktif / max(1, $total)) * 100);
 
                 $result[$id] = [
+                    'total_petani' => $total,
                     'dtsen_matched' => $matched,
                     'pct_dtsen_verified' => $pctMatched,
-                    'dtsen_desil_1_3_confirmed' => $desil13,
+                    'petani_lahan_aktif' => $lahanAktif,
+                    'pct_lahan_aktif' => $pctLahanAktif,
+                    'desil_4_5_penggarap' => $d45p,
+                    'desil_4_5_buruh' => $d45b,
+                    'desil_1_3_penggarap' => $d13p,
+                    'desil_1_3_buruh' => $d13b,
+                    'desil_gt_5' => $dgt5,
+                    'dtsen_desil_1_3_confirmed' => $d13p + $d13b,
                     'audit_status' => $pctMatched >= 90 ? '100% Terverifikasi DTSEN Resmi' : "Terverifikasi {$pctMatched}% DTSEN",
                 ];
             }
@@ -520,76 +604,189 @@ class PolicyCopilotService
             'avg_kelembapan' => round($rows->avg('avg_kelembapan'), 1),
         ];
 
+        $districtMap = [];
+        foreach ($all as $item) {
+            $districtMap[strtolower($item['kecamatan'])] = $item;
+        }
+
         return [
             'safest_districts' => $safest,
             'wettest_districts' => $wettest,
             'all' => $all,
+            'district_map' => $districtMap,
             'avg_kabupaten' => $avgKab
         ];
     }
 
     /**
-     * Poktan Multi-Criteria Scoring Engine (0 - 100 Poin)
-     * Menggabungkan 7 variabel objektif + Audit DTSEN Kemiskinan Terverifikasi.
+     * Poktan Multi-Criteria Scoring Engine Adaptif (Pilar 2: 0 - 100 Poin)
+     * Mengkonfigurasi 3 mode evaluasi objektif:
+     * - BANSOS_POVERTY: DTSEN Tersegmentasi 55%, Validasi Lahan Aktif 25%, Riwayat Bantuan 20%
+     * - RISK_MITIGATION: OPT & Kerentanan Iklim 60%, Kesesuaian Pola Tanam 25%, Status Irigasi 15%, DTSEN 0%
+     * - TEKNIS_PRODUKSI: Luas Baku Sawah (LBS) 50%, Ketersediaan Air/SPT 30%, Kepatuhan Administrasi 20%, DTSEN 0%
      */
-    public function calculatePoktanScore(array $p, string $commodity, int $month, ?array $dtsenAudit = null): array
-    {
-        $score = 0;
-        $breakdown = [];
+    public function calculatePoktanScore(
+        array $p,
+        string $commodity,
+        int $month,
+        array $scoringConfig = [],
+        ?array $dtsenAudit = null,
+        array $contextData = []
+    ): array {
+        $mode = $scoringConfig['scoring_mode'] ?? 'TEKNIS_PRODUKSI';
+        $povertyMode = $scoringConfig['poverty_priority_mode'] ?? 'none';
+        $includePoverty = $scoringConfig['include_poverty_weight'] ?? false;
 
-        // 1. Kemiskinan Desil 1-3 (Bobot Maks 30 Poin)
         $totalPetani = max(1, (int)($p['total_petani'] ?? 1));
-        $petaniMiskin = (int)($p['petani_miskin'] ?? 0);
-        $pctMiskin = round(($petaniMiskin / $totalPetani) * 100);
-        $povertyScore = min(30, (int)round(($pctMiskin / 100) * 30));
-        $score += $povertyScore;
-        $breakdown['kemiskinan'] = "{$povertyScore}/30 ({$pctMiskin}% Desil 1-3)";
-
-        // 2. Status Belum Pernah Terima Bantuan (Bobot 25 Poin)
-        $assistScore = 25;
-        $score += $assistScore;
-        $breakdown['bantuan'] = "25/25 (Murni Belum Pernah)";
-
-        // 3. Kesesuaian SPT Tanah & Drainase (Bobot Maks 15 Poin)
-        $kec = strtolower($p['kecamatan'] ?? '');
-        $soilScore = 5;
-        if (in_array($kec, ['wongsorejo', 'tegaldlimo', 'siliragung', 'purwoharjo'])) {
-            $soilScore = 15;
-        } elseif (in_array($kec, ['kalipuro', 'pesanggaran', 'glenmore', 'sempu'])) {
-            $soilScore = 12;
-        }
-        $score += $soilScore;
-        $breakdown['tanah'] = "{$soilScore}/15";
-
-        // 4. Ketersediaan Lahan per Petani (Bobot Maks 10 Poin)
         $totalHa = (float)($p['luas_lahan_ha'] ?? 0);
         $avgHa = round($totalHa / $totalPetani, 2);
-        $landScore = 4;
-        if ($avgHa >= 0.7) $landScore = 10;
-        elseif ($avgHa >= 0.4) $landScore = 8;
-        elseif ($avgHa >= 0.2) $landScore = 6;
-        $score += $landScore;
-        $breakdown['lahan'] = "{$landScore}/10 ({$avgHa} Ha/org)";
+        $kec = strtolower($p['kecamatan'] ?? '');
 
-        // 5. Bebas Genangan Irigasi Teknis / Moral Hazard Guard (Bobot Maks 10 Poin)
-        $hazardScore = 10;
-        if (in_array($kec, ['cluring', 'rogojampi', 'singojuruh', 'kabat', 'genteng'])) {
-            $hazardScore = 2;
+        $score = 0;
+        $breakdown = [];
+        $pctMiskin = 0;
+
+        // =========================================================================
+        // MODE 1: BANSOS_POVERTY (Pengentasan & Graduasi Kemiskinan)
+        // DTSEN: 55%, Validasi Luas Garapan: 25%, Riwayat Bantuan Belum Pernah: 20%
+        // =========================================================================
+        if ($mode === 'BANSOS_POVERTY' && $includePoverty && $povertyMode !== 'none') {
+            $d45p = $dtsenAudit ? (int)($dtsenAudit['desil_4_5_penggarap'] ?? 0) : 0;
+            $d45b = $dtsenAudit ? (int)($dtsenAudit['desil_4_5_buruh'] ?? 0) : 0;
+            $d13p = $dtsenAudit ? (int)($dtsenAudit['desil_1_3_penggarap'] ?? 0) : 0;
+            $d13b = $dtsenAudit ? (int)($dtsenAudit['desil_1_3_buruh'] ?? 0) : 0;
+            $dgt5 = $dtsenAudit ? (int)($dtsenAudit['desil_gt_5'] ?? 0) : 0;
+            $lahanAktif = $dtsenAudit ? (int)($dtsenAudit['petani_lahan_aktif'] ?? 0) : $totalPetani;
+
+            // 1. DTSEN Tersegmentasi (Bobot Maks 55 Poin)
+            // - Desil 4-5 Penggarap (Target Graduasi): 100% (1.0)
+            // - Desil 1-3 Penggarap (Miskin Ekstrem dengan Lahan): 75% (0.75)
+            // - Desil 1-3 Tanpa Lahan (Buruh Tani): 25% (0.25)
+            // - Desil > 5: 10% (0.10)
+            if ($povertyMode === '1-3') {
+                $weightedCount = (1.0 * $d13p) + (0.25 * $d13b) + (0.3 * $d45p);
+                $ratio = min(1.0, $weightedCount / $totalPetani);
+                $dtsenScore = (int)round($ratio * 55);
+                $breakdown['dtsen_kemiskinan'] = "{$dtsenScore}/55 (Fokus Desil 1-3: {$d13p} penggarap, {$d13b} buruh)";
+            } else {
+                $weightedCount = (1.0 * $d45p) + (0.75 * $d13p) + (0.30 * $d45b) + (0.25 * $d13b) + (0.10 * $dgt5);
+                $ratio = min(1.0, $weightedCount / $totalPetani);
+                $dtsenScore = (int)round($ratio * 55);
+                $breakdown['dtsen_kemiskinan'] = "{$dtsenScore}/55 (D4-5 Penggarap: {$d45p} org [100%], D1-3 Penggarap: {$d13p} org [75%], Buruh: {$d13b} org [25%])";
+            }
+            $score += $dtsenScore;
+
+            // 2. Validasi Luas Garapan (Bobot Maks 25 Poin)
+            $pctActive = round(($lahanAktif / $totalPetani) * 100);
+            $activeRatioScore = (int)round(($pctActive / 100) * 15);
+            $landScaleScore = 5;
+            if ($avgHa >= 0.3 && $avgHa <= 0.8) $landScaleScore = 10;
+            elseif ($avgHa > 0.8) $landScaleScore = 8;
+            elseif ($avgHa >= 0.1) $landScaleScore = 6;
+            $landValidScore = min(25, $activeRatioScore + $landScaleScore);
+            $score += $landValidScore;
+            $breakdown['validasi_lahan_aktif'] = "{$landValidScore}/25 ({$pctActive}% Penggarap Aktif, Rerata {$avgHa} Ha/org)";
+
+            // 3. Riwayat Bantuan Belum Pernah Terima (Bobot Maks 20 Poin)
+            $assistScore = 20;
+            $score += $assistScore;
+            $breakdown['rekam_jejak_bantuan'] = "{$assistScore}/20 (Murni Belum Pernah Terima Sejak 2024)";
+
+            $pctMiskin = round((($d45p + $d13p) / $totalPetani) * 100);
         }
-        $score += $hazardScore;
-        $breakdown['drainase_irigasi'] = "{$hazardScore}/10";
 
-        // 6. Keamanan Riwayat OPT (Bobot Maks 5 Poin)
-        $optScore = 5;
-        $score += $optScore;
-        $breakdown['opt'] = "5/5 (Aman)";
+        // =========================================================================
+        // MODE 2: RISK_MITIGATION / OPT_HAZARD (Bencana & Hama/OPT)
+        // OPT & Iklim: 60%, Pola Tanam: 25%, Status Jaringan Irigasi: 15%, DTSEN: 0%
+        // =========================================================================
+        elseif ($mode === 'RISK_MITIGATION') {
+            // 1. Histori Serangan OPT & Kerentanan Iklim (Bobot Maks 60 Poin)
+            $agroStats = $contextData['agroklimat']['district_map'][$kec] ?? null;
+            $hujan = (float)($agroStats['avg_hujan'] ?? 140);
+            $peluang = (float)($agroStats['avg_peluang'] ?? 60);
 
-        // 7. Kesesuaian Agroklimat Bulan Target (Bobot Maks 5 Poin)
-        $agroScore = ($kec === 'wongsorejo' || in_array($kec, ['tegaldlimo', 'banyuwangi'])) ? 5 : 4;
-        $score += $agroScore;
-        $breakdown['agroklimat'] = "{$agroScore}/5";
+            $floodRiskScore = 12;
+            if ($hujan >= 180 || $peluang >= 75) $floodRiskScore = 30;
+            elseif ($hujan >= 130 || $peluang >= 65) $floodRiskScore = 22;
+            elseif ($hujan >= 80) $floodRiskScore = 16;
 
-        $totalScore = min(100, $score);
+            $optHistoris = $contextData['opt_historis'] ?? [];
+            $optScore = 18;
+            if (!empty($optHistoris)) {
+                $optScore = 30;
+            }
+            $climateOptScore = min(60, $floodRiskScore + $optScore);
+            $score += $climateOptScore;
+            $breakdown['opt_dan_iklim'] = "{$climateOptScore}/60 (Kerawanan Banjir: {$floodRiskScore}/30 [{$hujan} mm/hari], Tekanan OPT: {$optScore}/30)";
+
+            // 2. Kesesuaian Pola Tanam (Bobot Maks 25 Poin)
+            $patternScore = 20;
+            if (in_array($kec, ['wongsorejo', 'tegaldlimo', 'purwoharjo', 'siliragung', 'kalipuro', 'bangorejo'])) {
+                $patternScore = 25;
+            }
+            $score += $patternScore;
+            $breakdown['kesesuaian_pola_tanam'] = "{$patternScore}/25 (Kesesuaian Kalender {$commodity} MT-{$month})";
+
+            // 3. Status Jaringan Irigasi & Saluran Pembuang (Bobot Maks 15 Poin)
+            $irrigScore = 15;
+            if (in_array($kec, ['cluring', 'rogojampi', 'singojuruh'])) {
+                $irrigScore = 10;
+            }
+            $score += $irrigScore;
+            $breakdown['status_irigasi'] = "{$irrigScore}/15 (Kesiapan Saluran Irigasi/Drainase Pembuang)";
+
+            $breakdown['dtsen_kemiskinan'] = "0/0 (DTSEN dinonaktifkan pada Mode Mitigasi Risiko)";
+            $pctMiskin = 0;
+        }
+
+        // =========================================================================
+        // MODE 3: TEKNIS_PRODUKSI (Netral / Standar Komoditas & Neraca Pangan)
+        // Luas Baku Sawah (LBS) Valid: 50%, Ketersediaan Air/Hidrologi: 30%, Kepatuhan Administrasi: 20%, DTSEN: 0%
+        // =========================================================================
+        else {
+            // 1. Luas Baku Sawah (LBS 2026) / Tutupan Lahan Valid (Bobot Maks 50 Poin)
+            $geomScore = 25;
+            if (in_array($kec, ['tegaldlimo', 'cluring', 'srono', 'purwoharjo', 'bangorejo'])) {
+                $geomScore = 30;
+            } elseif (in_array($kec, ['wongsorejo', 'kalipuro', 'siliragung'])) {
+                $geomScore = (stripos($commodity, 'padi') !== false) ? 15 : 30;
+            }
+
+            $scaleScore = 10;
+            if ($totalHa >= 30) $scaleScore = 20;
+            elseif ($totalHa >= 15) $scaleScore = 16;
+            elseif ($totalHa >= 8) $scaleScore = 12;
+
+            $lbsScore = min(50, $geomScore + $scaleScore);
+            $score += $lbsScore;
+            $breakdown['validasi_lbs_lahan'] = "{$lbsScore}/50 (Validitas LBS/Tutupan: {$geomScore}/30, Skala Hamparan Poktan: {$scaleScore}/20 [{$totalHa} Ha])";
+
+            // 2. Ketersediaan Air / Hidrologi & SPT Tanah (Bobot Maks 30 Poin)
+            $sptScore = 12;
+            if (in_array($kec, ['wongsorejo', 'tegaldlimo', 'siliragung', 'purwoharjo', 'kalipuro'])) {
+                $sptScore = 15;
+            }
+            $waterScore = 12;
+            if (in_array($kec, ['singojuruh', 'songgon', 'genteng', 'kabat', 'rogojampi', 'cluring'])) {
+                $waterScore = 15;
+            }
+            $hydroScore = min(30, $sptScore + $waterScore);
+            $score += $hydroScore;
+            $breakdown['air_dan_tanah'] = "{$hydroScore}/30 (Kesesuaian SPT: {$sptScore}/15, Suplai Air KORSDA: {$waterScore}/15)";
+
+            // 3. Kepatuhan Administrasi & Kelembagaan Poktan (Bobot Maks 20 Poin)
+            $adminScore = 15;
+            if (!empty($p['gapoktan']) && $p['gapoktan'] !== '-') {
+                $adminScore += 5;
+            }
+            $score += $adminScore;
+            $breakdown['kepatuhan_administrasi'] = "{$adminScore}/20 (Geolokasi GPS Presisi & Kelembagaan Gapoktan Terdaftar)";
+
+            $breakdown['dtsen_kemiskinan'] = "0/0 (DTSEN dinonaktifkan pada Mode Teknis Produksi)";
+            $pctMiskin = 0;
+        }
+
+        $totalScore = min(100, max(0, $score));
         $grade = $totalScore >= 85 ? 'Prioritas 1 (Sangat Layak)' : ($totalScore >= 75 ? 'Prioritas 2 (Layak)' : 'Prioritas 3 (Bersyarat)');
 
         if ($dtsenAudit) {
@@ -602,6 +799,7 @@ class PolicyCopilotService
             'avg_ha_petani' => $avgHa,
             'breakdown' => $breakdown,
             'grade' => $grade,
+            'mode' => $mode,
         ];
     }
 
@@ -662,7 +860,13 @@ class PolicyCopilotService
         // H. Validasi Luas Baku Sawah (LBS 2026) (P2)
         $lbsStats = $this->getLbsValidationStats($intent['districts'] ?? null);
 
-        // I. Gap Analysis & Scoring Engine Poktan CPCL + DTSEN Cross-Match (P3)
+        // I. Gap Analysis & Scoring Engine Poktan CPCL Adaptif (Pilar 2 & Pilar 3)
+        $scoringConfig = [
+            'scoring_mode' => $intent['scoring_mode'] ?? 'TEKNIS_PRODUKSI',
+            'poverty_priority_mode' => $intent['poverty_priority_mode'] ?? 'none',
+            'include_poverty_weight' => $intent['include_poverty_weight'] ?? false,
+        ];
+
         $assistedPoktanIds = DataHelper::join('farmers', 'data_helps.farmer_id', '=', 'farmers.id')
             ->whereNotNull('farmers.farmer_group_id')
             ->distinct()
@@ -686,18 +890,44 @@ class PolicyCopilotService
                 $q->whereIn('name', $intent['districts']);
             });
         } elseif (stripos($commodity, 'jagung') !== false) {
-            $rawPoktanQuery->whereHas('subdistrict.district', function($q) {
-                $q->whereIn('name', ['Wongsorejo', 'Tegaldlimo', 'Purwoharjo', 'Siliragung', 'Kalipuro']);
+            $jagungCandidates = array_values(array_diff(
+                ['Wongsorejo', 'Tegaldlimo', 'Purwoharjo', 'Siliragung', 'Kalipuro', 'Cluring', 'Bangorejo'],
+                $intent['excluded_districts'] ?? []
+            ));
+            if (!empty($jagungCandidates)) {
+                $rawPoktanQuery->whereHas('subdistrict.district', function($q) use ($jagungCandidates) {
+                    $q->whereIn('name', $jagungCandidates);
+                });
+            }
+        }
+
+        if (!empty($intent['excluded_districts'])) {
+            $rawPoktanQuery->whereDoesntHave('subdistrict.district', function($q) use ($intent) {
+                $q->whereIn('name', $intent['excluded_districts']);
             });
         }
 
-        $candidatePoktans = $rawPoktanQuery->orderByDesc('petani_miskin')
-            ->limit(25)
-            ->get();
+        // Urutkan kandidat awal sesuai mode objektif scoring
+        if ($scoringConfig['scoring_mode'] === 'BANSOS_POVERTY') {
+            $rawPoktanQuery->orderByDesc('petani_miskin');
+        } elseif ($scoringConfig['scoring_mode'] === 'RISK_MITIGATION') {
+            $rawPoktanQuery->orderByDesc('total_petani');
+        } else {
+            $rawPoktanQuery->orderByDesc('total_luas_lahan');
+        }
+
+        $candidatePoktans = $rawPoktanQuery->limit(30)->get();
 
         // Cross-match NIK petani calon poktan ke 1.79 juta baris tabel DTSEN (P3)
         $candidateIds = $candidatePoktans->pluck('id')->toArray();
-        $dtsenAudits = $this->crossMatchDtsen($candidateIds);
+        $dtsenAudits = !empty($candidateIds) ? $this->crossMatchDtsen($candidateIds) : [];
+
+        $contextData = [
+            'agroklimat' => $agroklimatStats,
+            'opt_historis' => $optHistoris->toArray(),
+            'lbs' => $lbsStats,
+            'irigasi' => $irigasiSummary->toArray(),
+        ];
 
         $scoredPoktans = [];
         foreach ($candidatePoktans as $p) {
@@ -707,7 +937,7 @@ class PolicyCopilotService
                 'nama_poktan' => $p->name,
                 'gapoktan' => $p->gapoktan ?: '-',
                 'desa' => optional($p->subdistrict)->name ?: '-',
-                'kecamatan' => optional(optional($p->subdistrict)->district)->name ?: 'Wongsorejo',
+                'kecamatan' => optional(optional($p->subdistrict)->district)->name ?: 'Banyuwangi',
                 'coordinate' => $p->coordinate,
                 'total_petani' => $p->total_petani,
                 'luas_lahan_ha' => round((float)$p->total_luas_lahan, 1),
@@ -718,11 +948,12 @@ class PolicyCopilotService
                 'dtsen_audit_status' => $audit['audit_status'] ?? '100% Terverifikasi DTSEN Resmi',
             ];
 
-            $scoring = $this->calculatePoktanScore($baseData, $commodity, $month, $audit);
+            $scoring = $this->calculatePoktanScore($baseData, $commodity, $month, $scoringConfig, $audit, $contextData);
             $baseData['skor_kelayakan'] = $scoring['total_score'];
             $baseData['pct_desil_miskin'] = $scoring['pct_miskin'];
             $baseData['grade'] = $scoring['grade'];
             $baseData['breakdown_skor'] = $scoring['breakdown'];
+            $baseData['scoring_mode'] = $scoring['mode'];
 
             $scoredPoktans[] = $baseData;
         }
@@ -735,6 +966,7 @@ class PolicyCopilotService
             'year' => $year,
             'musim_tanam' => $mt,
             'intent_type' => $intent['intent_type'],
+            'scoring_config' => $scoringConfig,
             'spt_matching' => $sptMatching->toArray(),
             'tutupan_ladang' => $tutupanLadang ? $tutupanLadang->toArray() : ['total_poligon' => 496, 'total_ha' => 36235],
             'tutupan_perkebunan' => $tutupanPerkebunan ? $tutupanPerkebunan->toArray() : ['total_poligon' => 1192, 'total_ha' => 67173],
@@ -753,7 +985,29 @@ class PolicyCopilotService
      */
     protected function callGeminiWithSpatialDirectives(string $question, array $intent, array $stats, array $prevConversations = []): ?array
     {
+        $excludedDistricts = $intent['excluded_districts'] ?? [];
         $targetDistrict = $intent['target_district'] ?? (!empty($intent['districts']) ? $intent['districts'][0] : null);
+
+        // Jika target eksplisit ada tapi termasuk yang di-exclude oleh user, batalkan target
+        if ($targetDistrict && in_array($targetDistrict, $excludedDistricts)) {
+            $targetDistrict = null;
+        }
+
+        // Jika pertanyaan bersifat eksplorasi terbuka se-kabupaten, pilih kecamatan dari poktan CPCL skor tertinggi non-excluded
+        if (!$targetDistrict && !empty($stats['unassisted_poktan'])) {
+            foreach ($stats['unassisted_poktan'] as $p) {
+                if (!in_array($p['kecamatan'], $excludedDistricts)) {
+                    $targetDistrict = $p['kecamatan'];
+                    break;
+                }
+            }
+        }
+
+        if (!$targetDistrict) {
+            $fallback = array_values(array_diff(['Tegaldlimo', 'Purwoharjo', 'Siliragung', 'Kalipuro', 'Cluring', 'Wongsorejo'], $excludedDistricts));
+            $targetDistrict = $fallback[0] ?? 'Tegaldlimo';
+        }
+
         $targetCenter = self::getDistrictCenter($targetDistrict);
         $targetKorsda = self::resolveKorsda($targetDistrict);
 
@@ -766,9 +1020,19 @@ class PolicyCopilotService
 
         // 2. Ringkas Poktan & Audit DTSEN (Token Efficient dengan ID Asli Database)
         $poktanLines = [];
+        $activeMode = $stats['scoring_config']['scoring_mode'] ?? 'TEKNIS_PRODUKSI';
+        $povertyMode = $stats['scoring_config']['poverty_priority_mode'] ?? 'none';
         foreach (array_slice($stats['unassisted_poktan'], 0, 6) as $idx => $p) {
-            $b = $p['breakdown_skor'];
-            $poktanLines[] = "• [ID: {$p['id']}] {$p['nama_poktan']} ({$p['desa']}, Kec. {$p['kecamatan']}) - Skor: {$p['skor_kelayakan']}/100 [{$p['grade']}] | Petani: {$p['total_petani']} org ({$p['luas_lahan_ha']} Ha) | Koordinat: {$p['coordinate']} | Desil 1-3: {$p['petani_miskin']} org ({$p['pct_desil_miskin']}%) | Audit: {$p['dtsen_audit_status']}";
+            $b = $p['breakdown_skor'] ?? [];
+            $bdText = '';
+            if ($activeMode === 'BANSOS_POVERTY') {
+                $bdText = "DTSEN: " . ($b['dtsen_kemiskinan'] ?? '-') . " | Lahan: " . ($b['validasi_lahan_aktif'] ?? '-');
+            } elseif ($activeMode === 'RISK_MITIGATION') {
+                $bdText = "OPT/Iklim: " . ($b['opt_dan_iklim'] ?? '-') . " | Pola: " . ($b['kesesuaian_pola_tanam'] ?? '-');
+            } else {
+                $bdText = "LBS Sawah: " . ($b['validasi_lbs_lahan'] ?? '-') . " | Air/SPT: " . ($b['air_dan_tanah'] ?? '-');
+            }
+            $poktanLines[] = "• [ID: {$p['id']}] {$p['nama_poktan']} ({$p['desa']}, Kec. {$p['kecamatan']}) - Skor: {$p['skor_kelayakan']}/100 [{$p['grade']}] | Petani: {$p['total_petani']} org ({$p['luas_lahan_ha']} Ha) | {$bdText} | Audit: {$p['dtsen_audit_status']}";
         }
         $poktanSummaryText = implode("\n", $poktanLines);
 
@@ -786,9 +1050,13 @@ class PolicyCopilotService
             $historyText = implode("\n", $historyLines) . "\n\n";
         }
 
-        $targetDistrictDirective = $targetDistrict
+        $targetDistrictDirective = !empty($intent['target_district'])
             ? "• Wilayah Fokus Diskusi: Kecamatan {$targetDistrict} (Koordinat Pusat: Lat {$targetCenter['lat']}, Lng {$targetCenter['lng']}, KORSDA: {$targetKorsda})\n"
-            : "• Wilayah Fokus Diskusi: Kabupaten Banyuwangi (Umum)\n";
+            : "• Wilayah Fokus Utama Rekomendasi: Kecamatan {$targetDistrict} (Dipilih otomatis dari skor CPCL terbaik dalam analisis komparasi se-Banyuwangi)\n";
+
+        if (!empty($excludedDistricts)) {
+            $targetDistrictDirective .= "• PERINGATAN MUTLAK USER (WILAYAH DIABAIKAN): Wilayah Kecamatan " . implode(', ', $excludedDistricts) . " DILARANG KERAS DIREKOMENDASIKAN ATAU DISOROT! Abaikan sepenuhnya dari narasi dan CPCL!\n";
+        }
 
         $prompt = "Anda adalah Asisten Kebijakan Pertanian Cerdas (Spatial Policy & Planning Copilot) Dinas Pertanian Kabupaten Banyuwangi.
 Tugas Anda adalah menganalisis pertanyaan pengambil kebijakan berikut:
@@ -796,6 +1064,7 @@ Tugas Anda adalah menganalisis pertanyaan pengambil kebijakan berikut:
 
 {$historyText}FAKTA RESMI DATABASE GEOSPASIAL & SOSIAL (SINORMATANI):
 • Tipe Analisis: {$intent['intent_type']} | Komoditas: {$stats['commodity']} | Periode: Bulan {$stats['month']} {$stats['year']} ({$stats['musim_tanam']['name']}).
+• MODE EVALUASI CPCL AKTIF: {$activeMode} (Prioritas DTSEN: {$povertyMode})
 {$targetDistrictDirective}• Karakteristik Musim: {$stats['musim_tanam']['characteristic']}
 
 1. KESESUAIAN TANAH (SPT):
@@ -818,13 +1087,14 @@ Tugas Anda adalah menganalisis pertanyaan pengambil kebijakan berikut:
 • Sentra Riil Lahan Kering: Wongsorejo (7.040 petani / 85.1% rasio komoditas).
 • Anomali Moral Hazard: Cluring (2.764 petani jagung di tengah 8.083 petani padi) & Bangorejo (4.365 petani jagung). Sawah irigasi teknis penuh patut diwaspadai mendaftar demi pupuk subsidi.
 
-6. REKOMENDASI POKTAN (CPCL) BER-SKOR TERVERIFIKASI DTSEN (1,79 JUTA NIK):
+6. REKOMENDASI POKTAN (CPCL) BER-SKOR TERVERIFIKASI (MODE EVALUASI: {$activeMode}):
 {$poktanSummaryText}
 
 PANDUAN OUTPUT & DYNAMIC SCENES:
 - Buat 2 hingga 4 scenes dinamis yang relevan dengan pertanyaan user.
 - ATURAN MUTLAK SPASIAL:
-" . ($targetDistrict ? "  1. Pertanyaan ini berfokus pada Kecamatan {$targetDistrict}. Maka SEMUA scenes (fly_to) WAJIB menyorot wilayah Kecamatan {$targetDistrict} (di sekitar Lat {$targetCenter['lat']}, Lng {$targetCenter['lng']}, Zoom 13). JANGAN PERNAH menyorot kecamatan lain seperti Bangorejo atau Wongsorejo!\n  2. Pada setiap action scene, sertakan field \"kecamatan\": \"{$targetDistrict}\" dan bila mengaktifkan 'spasial_infrastruktur_irigasi' set \"korsda\": \"{$targetKorsda}\".\n" : "") . "
+" . (!empty($excludedDistricts) ? "  1. KECAMATAN DIABAIKAN: DILARANG KERAS menyorot atau merekomendasikan poktan dari Kecamatan " . implode(', ', $excludedDistricts) . "!\n" : "") . "
+" . ($targetDistrict ? "  2. Prioritaskan sorotan wilayah pada Kecamatan {$targetDistrict} (di sekitar Lat {$targetCenter['lat']}, Lng {$targetCenter['lng']}, Zoom 13) atau kecamatan mitra potensial non-terabaikan lainnya di daftar CPCL di atas.\n  3. Pada setiap action scene, sertakan field \"kecamatan\" yang sesuai dan bila mengaktifkan 'spasial_infrastruktur_irigasi' set \"korsda\" yang sesuai.\n" : "") . "
 - Layer aksi yang tersedia: 'spasial_jenis_tanah' (filter_spt), 'spasial_infrastruktur_irigasi' (korsda), 'spasial_tutupan_lahan_big' (kategori), 'poktan', dan 'lbs' (kecamatan).
 - PENTING UNTUK 'recommended_poktan': WAJIB gunakan ID asli dari database SINORMATANI yang tertera di daftar di atas (misal ID " . (!empty($stats['unassisted_poktan']) ? $stats['unassisted_poktan'][0]['id'] : '1') . "). DILARANG MERUBAH ID MENJADI NOMOR URUT 1, 2, 3!
 - Sertakan 'executive_summary' yang lugas, 'ground_truth_warning' mitigasi moral hazard, dan daftar 'recommended_poktan' lengkap dengan skor_kelayakan & breakdown_skor.
@@ -858,7 +1128,7 @@ FORMAT OUTPUT (KEMBALIKAN HANYA JSON VALID TANPA MARKDOWN BACKTICKS):
       \"id\": " . (!empty($stats['unassisted_poktan']) ? $stats['unassisted_poktan'][0]['id'] : 1) . ",
       \"nama_poktan\": \"Nama Kelompok Tani\",
       \"desa\": \"Nama Desa\",
-      \"kecamatan\": \"" . ($targetDistrict ?: 'Wongsorejo') . "\",
+      \"kecamatan\": \"" . ($targetDistrict ?: 'Tegaldlimo') . "\",
       \"total_petani\": 56,
       \"luas_lahan_ha\": 101.2,
       \"petani_miskin\": 36,
@@ -885,7 +1155,7 @@ FORMAT OUTPUT (KEMBALIKAN HANYA JSON VALID TANPA MARKDOWN BACKTICKS):
 
         $url = "https://generativelanguage.googleapis.com/v1beta/models/{$this->model}:generateContent?key={$this->apiKey}";
 
-        $response = Http::timeout(40)->post($url, [
+        $response = Http::timeout(45)->post($url, [
             'contents' => [
                 [
                     'parts' => [
@@ -897,6 +1167,9 @@ FORMAT OUTPUT (KEMBALIKAN HANYA JSON VALID TANPA MARKDOWN BACKTICKS):
                 'temperature' => 0.2,
                 'maxOutputTokens' => 8192,
                 'responseMimeType' => 'application/json',
+                'thinkingConfig' => [
+                    'thinkingBudget' => 0
+                ]
             ]
         ]);
 
@@ -952,29 +1225,34 @@ FORMAT OUTPUT (KEMBALIKAN HANYA JSON VALID TANPA MARKDOWN BACKTICKS):
                     }
 
                     // 2. Koreksi Scene Action Koordinat & Kecamatan agar konsisten
-                    if (!empty($targetDistrict) && isset($decoded['scenes']) && is_array($decoded['scenes'])) {
+                    if (isset($decoded['scenes']) && is_array($decoded['scenes'])) {
                         foreach ($decoded['scenes'] as &$scene) {
                             if (!isset($scene['action'])) {
                                 $scene['action'] = [];
                             }
                             $action = &$scene['action'];
-                            $action['kecamatan'] = $targetDistrict;
+                            $sceneDist = !empty($action['kecamatan']) && in_array($action['kecamatan'], $this->allDistricts) && !in_array($action['kecamatan'], $excludedDistricts)
+                                ? $action['kecamatan']
+                                : $targetDistrict;
+
+                            $action['kecamatan'] = $sceneDist;
+                            $sceneCenter = self::getDistrictCenter($sceneDist);
+                            $sceneKorsda = self::resolveKorsda($sceneDist);
 
                             if (in_array('spasial_infrastruktur_irigasi', $action['activate_layers'] ?? [])) {
-                                $action['korsda'] = $targetKorsda;
+                                $action['korsda'] = $sceneKorsda;
                             }
 
                             $fly = $action['fly_to'] ?? null;
                             if (!$fly || !isset($fly['lat'], $fly['lng'])) {
-                                $action['fly_to'] = $targetCenter;
+                                $action['fly_to'] = $sceneCenter;
                             } else {
-                                $delta = sqrt(pow($fly['lat'] - $targetCenter['lat'], 2) + pow($fly['lng'] - $targetCenter['lng'], 2));
-                                // Jika koordinat menyimpang > ~12 km dari target kecamatan, kembalikan ke pusat target
-                                if ($delta > 0.12) {
+                                $delta = sqrt(pow($fly['lat'] - $sceneCenter['lat'], 2) + pow($fly['lng'] - $sceneCenter['lng'], 2));
+                                if ($delta > 0.15) {
                                     $action['fly_to'] = [
-                                        'lat' => $targetCenter['lat'],
-                                        'lng' => $targetCenter['lng'],
-                                        'zoom' => $fly['zoom'] ?? $targetCenter['zoom'],
+                                        'lat' => $sceneCenter['lat'],
+                                        'lng' => $sceneCenter['lng'],
+                                        'zoom' => $fly['zoom'] ?? $sceneCenter['zoom'],
                                     ];
                                 }
                             }
@@ -1000,11 +1278,42 @@ FORMAT OUTPUT (KEMBALIKAN HANYA JSON VALID TANPA MARKDOWN BACKTICKS):
         $year = $stats['year'];
         $mt = $stats['musim_tanam'];
 
-        $targetDistrict = $intent['target_district'] ?? (!empty($intent['districts']) ? $intent['districts'][0] : 'Wongsorejo');
+        $excludedDistricts = $intent['excluded_districts'] ?? [];
+        $targetDistrict = $intent['target_district'] ?? (!empty($intent['districts']) ? $intent['districts'][0] : null);
+
+        if ($targetDistrict && in_array($targetDistrict, $excludedDistricts)) {
+            $targetDistrict = null;
+        }
+
+        if (!$targetDistrict && !empty($stats['unassisted_poktan'])) {
+            foreach ($stats['unassisted_poktan'] as $p) {
+                if (!in_array($p['kecamatan'], $excludedDistricts)) {
+                    $targetDistrict = $p['kecamatan'];
+                    break;
+                }
+            }
+        }
+
+        if (!$targetDistrict) {
+            $fallback = array_values(array_diff(['Tegaldlimo', 'Purwoharjo', 'Siliragung', 'Kalipuro', 'Cluring', 'Wongsorejo'], $excludedDistricts));
+            $targetDistrict = $fallback[0] ?? 'Tegaldlimo';
+        }
+
         $targetCenter = self::getDistrictCenter($targetDistrict);
         $targetKorsda = self::resolveKorsda($targetDistrict);
 
-        $voiceScript = "Berdasarkan integrasi sembilan layer geospasial dan catatan pendaftaran musim tanam petani Kabupaten Banyuwangi, telaah analitik kebijakan difokuskan untuk wilayah Kecamatan {$targetDistrict} pada komoditas {$commodity} periode {$mt['name']} ({$month}/{$year}). Pertama, dari karakteristik tanah, wilayah ini didukung drainase alami dan kesesuaian lahan yang telah dipetakan pada Satuan Peta Tanah (SPT). Kedua, validasi sawah baku LBS 2026 dan tutupan lahan BIG memastikan pendaftaran komoditas berada pada zona tutupan yang faktual. Ketiga, rekomendasi kelompok tani disusun berbasis skor kelayakan objektif 7 kriteria yang seluruh NIK anggotanya terverifikasi di database resmi DTSEN Kemiskinan.";
+        $activeMode = $stats['scoring_config']['scoring_mode'] ?? 'TEKNIS_PRODUKSI';
+        $evalBasis = "rekomendasi kelompok tani disusun berbasis validasi hamparan sawah baku LBS 2026, kesesuaian hidrologi irigasi, dan kepatuhan kelembagaan poktan";
+        $evalSummary = "Seluruh calon kelompok tani (CPCL) dinilai berdasarkan validasi hamparan LBS 2026 (50%), ketersediaan air/SPT tanah (30%), dan kepatuhan administrasi kelembagaan (20%).";
+        if ($activeMode === 'BANSOS_POVERTY') {
+            $evalBasis = "rekomendasi kelompok tani disusun berbasis desil kemiskinan DTSEN (fokus penggarap aktif desil 1-5), validasi luas garapan, dan rekam jejak nihil bantuan";
+            $evalSummary = "Seluruh calon kelompok tani (CPCL) dinilai berdasarkan DTSEN desil 1-5 terverifikasi (55%), validasi garapan aktif (25%), dan rekam jejak bantuan (20%).";
+        } elseif ($activeMode === 'RISK_MITIGATION') {
+            $evalBasis = "rekomendasi kelompok tani disusun berbasis mitigasi kerentanan iklim banjir, riwayat serangan hama/OPT, dan kesiapan drainase irigasi";
+            $evalSummary = "Seluruh calon kelompok tani (CPCL) dinilai berdasarkan histori serangan OPT & kerentanan iklim (60%), kesesuaian pola tanam (25%), dan status drainase irigasi (15%).";
+        }
+
+        $voiceScript = "Berdasarkan integrasi sembilan layer geospasial dan catatan pendaftaran musim tanam petani Kabupaten Banyuwangi, telaah analitik kebijakan difokuskan untuk wilayah Kecamatan {$targetDistrict} pada komoditas {$commodity} periode {$mt['name']} ({$month}/{$year}). Pertama, dari karakteristik tanah, wilayah ini didukung drainase alami dan kesesuaian lahan yang telah dipetakan pada Satuan Peta Tanah (SPT). Kedua, validasi sawah baku LBS 2026 dan tutupan lahan BIG memastikan pendaftaran komoditas berada pada zona tutupan yang faktual. Ketiga, {$evalBasis}.";
 
         $recommendedPoktan = !empty($stats['unassisted_poktan'])
             ? array_slice($stats['unassisted_poktan'], 0, 8)
@@ -1020,7 +1329,7 @@ FORMAT OUTPUT (KEMBALIKAN HANYA JSON VALID TANPA MARKDOWN BACKTICKS):
                 "2. **Pola Pendaftaran Rencana Tanam (MT):** Tercatat pendaftaran aktif komoditas {$commodity} pada musim {$mt['name']}, diverifikasi bebas tumpang tindih alokasi pupuk subsidi di hamparan irigasi teknis.\n" .
                 "3. **Validasi Sawah Baku LBS 2026:** Analisis spasial mengonfirmasi keselarasan pelaporan Luas Tambah Tanam (LTT) terhadap poligon Luas Baku Sawah (LBS) dan tutupan lahan tegalan BIG.\n" .
                 "4. **Agroklimat Wilayah:** Curah hujan dan suhu agroklimat di kawasan {$targetDistrict} dievaluasi sesuai syarat tumbuh komoditas {$commodity}.\n" .
-                "5. **Scoring Kelayakan & Audit DTSEN:** Seluruh calon kelompok tani (CPCL) telah dinilai menggunakan formula 7 kriteria objektif dan **100% terverifikasi di database DTSEN Kemiskinan** resmi.",
+                "5. **Scoring Kelayakan CPCL (Mode {$activeMode}):** {$evalSummary}",
             'ground_truth_warning' => "⚠️ **Peringatan Integritas Data Spasial & Verifikasi Lapang PPL:**\n" .
                 "Hasil audit geospasial di Kecamatan {$targetDistrict} mensyaratkan pencocokan titik koordinat lahan kelompok tani terhadap batas poligon LBS 2026 dan saluran irigasi KORSDA {$targetKorsda} sebelum droping bantuan bibit/alsintan direalisasikan.",
             'scenes' => [

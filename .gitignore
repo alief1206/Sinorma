@@ -24,6 +24,8 @@ yarn-error.log
 # Backup archives
 sinorma.zip
 /sinorma/
+*.sql
+*.sql.gz
 
 
 # Security: Env variants & backups

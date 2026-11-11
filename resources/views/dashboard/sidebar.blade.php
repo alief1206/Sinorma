@@ -119,6 +119,13 @@
                     <span class="sidebar-badge-pill badge-soft-warning">EWS</span>
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/spatial-suitability*') ? 'active' : '' }}" href="{{ route('dashboard.spatial-suitability.index') }}">
+                    <i class="material-icons">terrain</i>
+                    <span>Kesesuaian Lahan &amp; Spasial</span>
+                    <span class="sidebar-badge-pill badge-soft-info">GIS</span>
+                </a>
+            </li>
 
             <!-- GROUP 3: MONITORING & EVALUASI -->
             <li class="nav-section-header">Monitoring &amp; Audit</li>
@@ -203,6 +210,13 @@
                     <i class="material-icons">health_and_safety</i>
                     <span>Pengendalian OPT &amp; EWS</span>
                     <span class="sidebar-badge-pill badge-soft-warning">EWS</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/spatial-suitability*') ? 'active' : '' }}" href="{{ route('dashboard.spatial-suitability.index') }}">
+                    <i class="material-icons">terrain</i>
+                    <span>Kesesuaian Lahan &amp; Spasial</span>
+                    <span class="sidebar-badge-pill badge-soft-info">GIS</span>
                 </a>
             </li>
 

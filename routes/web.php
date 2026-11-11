@@ -13,6 +13,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\LttReportController;
 use App\Http\Controllers\OptReportController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\SpatialCommodityController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Route;
@@ -91,6 +92,11 @@ Route::middleware('check.token')->group(function () {
         Route::get('ai-spatial-copilot', [AiSpatialCopilotController::class, 'index'])->name('dashboard.ai-copilot.index');
         Route::post('ai-spatial-copilot/ask', [AiSpatialCopilotController::class, 'ask'])->name('dashboard.ai-copilot.ask');
         Route::get('ai-spatial-copilot/layer-data', [AiSpatialCopilotController::class, 'getLayerData'])->name('dashboard.ai-copilot.layer-data');
+
+        // Modul Geospasial: Kesesuaian Lahan & Spasial Komoditas (Produksi & Komoditas Pertanian)
+        Route::get('spatial-suitability', [SpatialCommodityController::class, 'index'])->name('dashboard.spatial-suitability.index');
+        Route::get('spatial-suitability/geojson', [SpatialCommodityController::class, 'getGeojson'])->name('dashboard.spatial-suitability.geojson');
+        Route::get('spatial-suitability/analysis', [SpatialCommodityController::class, 'getAnalysis'])->name('dashboard.spatial-suitability.analysis');
 
         Route::get('profile', function () {
             $user = FuncController::getUser();

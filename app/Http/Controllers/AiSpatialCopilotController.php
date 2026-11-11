@@ -73,9 +73,14 @@ class AiSpatialCopilotController extends Controller
      */
     public function ask(Request $request): JsonResponse
     {
+        @set_time_limit(90);
+
         $request->validate([
             'question' => 'required|string|min:4|max:1000',
             'session_id' => 'nullable|string|max:64',
+            'poverty_priority_mode' => 'nullable|string|in:none,1-5,1-3',
+            'scoring_mode' => 'nullable|string|in:BANSOS_POVERTY,RISK_MITIGATION,TEKNIS_PRODUKSI',
+            'include_poverty_weight' => 'nullable|boolean',
         ]);
 
         try {
@@ -84,7 +89,18 @@ class AiSpatialCopilotController extends Controller
             $user = FuncController::getUser();
             $userId = $user ? $user->id : null;
 
-            $result = $this->copilotService->analyzeQuestion($question, $sessionId, $userId);
+            $options = [];
+            if ($request->filled('poverty_priority_mode')) {
+                $options['poverty_priority_mode'] = $request->input('poverty_priority_mode');
+            }
+            if ($request->filled('scoring_mode')) {
+                $options['scoring_mode'] = $request->input('scoring_mode');
+            }
+            if ($request->has('include_poverty_weight')) {
+                $options['include_poverty_weight'] = $request->boolean('include_poverty_weight');
+            }
+
+            $result = $this->copilotService->analyzeQuestion($question, $sessionId, $userId, $options);
             $result['session_id'] = $sessionId;
 
             return response()->json([
