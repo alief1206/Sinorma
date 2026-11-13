@@ -18,7 +18,7 @@ class PestAiService
     public function __construct()
     {
         $this->apiKey = config('services.gemini.api_key') ?: env('GEMINI_API_KEY', '');
-        $this->model = config('services.gemini.model') ?: env('GEMINI_MODEL', 'gemini-3.8-flash');
+        $this->model = config('services.gemini.model') ?: env('GEMINI_MODEL', 'gemini-2.5-flash');
     }
 
     /**
@@ -33,7 +33,7 @@ class PestAiService
             $bulan = $latestOpt ? $latestOpt->bulan : date('n');
         }
 
-        // 2. Agregasi Statistik Data OPT & LTT
+        // 2. Agregasi Statistik Data OPT & LTT dengan Parameter Juknis Lengkap
         $stats = $this->aggregateStats($tahun, $bulan);
 
         // 3. Panggil Gemini AI atau Local Fallback
@@ -63,7 +63,7 @@ class PestAiService
             [
                 'risk_level' => $aiResult['risk_level'] ?? 'safe',
                 'dominant_opt' => $stats['dominant_opt'] ?? 'PBP / WBC',
-                'attack_area_ha' => $stats['total_ltsj'],
+                'attack_area_ha' => $stats['total_lksj'] > 0 ? $stats['total_lksj'] : $stats['total_ltsj'],
                 'controlled_area_ha' => $stats['total_dikendalikan'],
                 'control_ratio' => $stats['rasio_pengendalian'],
                 'executive_summary' => $aiResult['executive_summary'],
@@ -72,6 +72,8 @@ class PestAiService
                     'source' => $source,
                     'model' => $this->model,
                     'analyzed_at' => now()->toIso8601String(),
+                    'total_waspada_ha' => $stats['total_waspada'],
+                    'wsi_severity_index' => $stats['wsi'],
                     'district_risks' => $aiResult['district_risks'] ?? [],
                 ],
                 'trigger_type' => $triggerType,
@@ -97,7 +99,7 @@ class PestAiService
     }
 
     /**
-     * Agregasi data LTT dan OPT Banyuwangi untuk bahan inferensi
+     * Agregasi data LTT dan OPT Banyuwangi untuk bahan inferensi (Lengkap 38 Kolom Juknis)
      */
     protected function aggregateStats(int $tahun, ?int $bulan = null): array
     {
@@ -106,33 +108,58 @@ class PestAiService
             $optQuery->where('bulan', $bulan);
         }
 
+        // Luas Tambah Serangan Baru (LTS)
         $totalLtsj = (float)$optQuery->sum('ltsj');
-        $totalLtsp = (float)$optQuery->sum('ltsp'); // Puso
-        $totalLtsb = (float)$optQuery->sum('ltsb'); // Berat
-        $totalLtss = (float)$optQuery->sum('ltss'); // Sedang
-        $totalLtsr = (float)$optQuery->sum('ltsr'); // Ringan
+        $totalLtsp = (float)$optQuery->sum('ltsp'); // Puso Baru
+        $totalLtsb = (float)$optQuery->sum('ltsb');
+        $totalLtss = (float)$optQuery->sum('ltss');
+        $totalLtsr = (float)$optQuery->sum('ltsr');
 
+        // Luas Keadaan Serangan Aktif (LKS - Standing Attack)
+        $totalLksj = (float)$optQuery->sum('lksj');
+        $totalLksp = (float)$optQuery->sum('lksp'); // Puso Aktif
+        $totalLksb = (float)$optQuery->sum('lksb'); // Berat Aktif
+        $totalLkss = (float)$optQuery->sum('lkss'); // Sedang Aktif
+        $totalLksr = (float)$optQuery->sum('lksr'); // Ringan Aktif
+
+        // Areal Waspada & Hasil Pengendalian
+        $totalWaspada = (float)$optQuery->sum('waspada');
+        $totalTerkendali = (float)$optQuery->sum('terkendali');
+        $totalPanen = (float)$optQuery->sum('panen');
+
+        // Metode Pengendalian
         $totalKimia = (float)$optQuery->sum('kimia');
         $totalHayati = (float)$optQuery->sum('hayati');
         $totalEradikasi = (float)$optQuery->sum('eradikasi');
         $totalCaraLain = (float)$optQuery->sum('cara_lain');
         $totalDikendalikan = (float)$optQuery->sum('jumlah_pengendali');
 
+        // Weighted Severity Index (WSI)
+        $baseAttack = $totalLksj > 0 ? $totalLksj : max(1.0, $totalLtsj);
+        $wsi = round((($totalLksr * 0.25 + $totalLkss * 0.50 + $totalLksb * 0.75 + $totalLksp * 1.00) / $baseAttack) * 100, 1);
+
         // Top 5 OPT
         $topOpt = OptReport::where('tahun', $tahun)
             ->when($bulan, fn($q) => $q->where('bulan', $bulan))
-            ->select('opt', DB::raw('SUM(ltsj) as total_ha'))
+            ->select('opt', DB::raw('SUM(lksj) as total_lksj'), DB::raw('SUM(ltsj) as total_ltsj'), DB::raw('SUM(waspada) as total_waspada'))
             ->groupBy('opt')
-            ->orderByDesc('total_ha')
+            ->orderByDesc('total_lksj')
             ->limit(5)
             ->get();
 
         // Top 5 Kecamatan Terdampak
         $topKecamatan = OptReport::where('tahun', $tahun)
             ->when($bulan, fn($q) => $q->where('bulan', $bulan))
-            ->select('kecamatan', DB::raw('SUM(ltsj) as total_ha'), DB::raw('SUM(jumlah_pengendali) as terkendali_ha'), DB::raw('SUM(ltsp) as puso_ha'))
+            ->select(
+                'kecamatan',
+                DB::raw('SUM(lksj) as total_lksj'),
+                DB::raw('SUM(ltsj) as total_ltsj'),
+                DB::raw('SUM(waspada) as total_waspada'),
+                DB::raw('SUM(jumlah_pengendali) as terkendali_ha'),
+                DB::raw('SUM(lksp) as puso_ha')
+            )
             ->groupBy('kecamatan')
-            ->orderByDesc('total_ha')
+            ->orderByDesc('total_lksj')
             ->limit(5)
             ->get();
 
@@ -141,41 +168,73 @@ class PestAiService
             ->when($bulan, fn($q) => $q->where('bulan', $bulan))
             ->sum('luas_tanam_ha');
 
-        $rasioPengendalian = $totalLtsj > 0 ? round(($totalDikendalikan / $totalLtsj) * 100, 2) : 100;
-        $rasioSerangan = $totalLtt > 0 ? round(($totalLtsj / $totalLtt) * 100, 2) : 0;
+        $rasioPengendalian = $baseAttack > 0 ? round(($totalDikendalikan / $baseAttack) * 100, 2) : 100;
+        $rasioSerangan = $totalLtt > 0 ? round(($baseAttack / $totalLtt) * 100, 2) : 0;
 
-        $dominantOpt = $topOpt->first() ? $topOpt->first()->opt : 'Tidak Terdata';
+        $dominantOpt = $topOpt->first() ? $topOpt->first()->opt : 'PBP';
 
         // Tarik Ringkasan Proyeksi Agroklimat 14 Hari Kedepan dari Open-Meteo
         $agroklimatSummary = app(OpenMeteoService::class)->get14DaySummaryForAi();
 
-        // Hitung status kerawanan per kecamatan untuk pewarnaan peta Leaflet
+        // Hitung status kerawanan EWS per kecamatan dengan Composite Risk Index (CRI)
         $districtRisks = [];
         $allKecData = OptReport::where('tahun', $tahun)
             ->when($bulan, fn($q) => $q->where('bulan', $bulan))
-            ->select('kecamatan', DB::raw('SUM(ltsj) as total_ltsj'), DB::raw('SUM(ltsp) as total_ltsp'), DB::raw('SUM(jumlah_pengendali) as total_kendal'))
+            ->select(
+                'kecamatan',
+                DB::raw('SUM(lksj) as total_lksj'),
+                DB::raw('SUM(ltsj) as total_ltsj'),
+                DB::raw('SUM(lksp) as total_lksp'),
+                DB::raw('SUM(lksb) as total_lksb'),
+                DB::raw('SUM(lkss) as total_lkss'),
+                DB::raw('SUM(lksr) as total_lksr'),
+                DB::raw('SUM(waspada) as total_waspada'),
+                DB::raw('SUM(jumlah_pengendali) as total_kendal'),
+                DB::raw('SUM(terkendali) as total_sembuh')
+            )
             ->groupBy('kecamatan')
             ->get();
 
         foreach ($allKecData as $k) {
             $nameNorm = strtolower(trim($k->kecamatan));
+            $lksj = (float)$k->total_lksj;
             $ltsj = (float)$k->total_ltsj;
-            $ltsp = (float)$k->total_ltsp;
+            $lksp = (float)$k->total_lksp;
+            $lksb = (float)$k->total_lksb;
+            $waspada = (float)$k->total_waspada;
             $kendal = (float)$k->total_kendal;
-            $ratio = $ltsj > 0 ? ($kendal / $ltsj) * 100 : 100;
+            $ratio = $lksj > 0 ? ($kendal / $lksj) * 100 : 100;
 
-            if ($ltsp > 2.0 || ($ltsj > 50 && $ratio < 60)) {
-                $status = 'danger'; // Merah
-            } elseif ($ltsj > 20 || $ratio < 80) {
-                $status = 'warning'; // Kuning
+            // Composite Risk Calculation per District
+            $cri = 0;
+            if ($lksj > 0 || $ltsj > 0) {
+                $sevScore = min(100, (($k->total_lksr * 0.25 + $k->total_lkss * 0.50 + $lksb * 0.75 + $lksp * 1.00) / max(1.0, $lksj)) * 100);
+                $loadScore = min(100, $lksj * 2.5);
+                $deficitScore = max(0, 100 - $ratio);
+                $threatScore = min(100, $waspada / 5.0);
+                $pusoScore = $lksp > 0 ? min(100, $lksp * 25.0) : 0;
+
+                $cri = round(0.30 * $loadScore + 0.25 * $sevScore + 0.20 * $deficitScore + 0.15 * $threatScore + 0.10 * $pusoScore, 1);
+            }
+
+            if ($lksp > 1.0 || $cri >= 70 || ($lksj > 40 && $ratio < 50)) {
+                $status = 'danger'; // Merah (Awas / Bahaya Eksplosi)
+            } elseif ($cri >= 45 || $lksj > 20 || $waspada > 100) {
+                $status = 'alert';  // Oranye (Siaga)
+            } elseif ($cri >= 20 || $lksj > 5 || $ratio < 80) {
+                $status = 'warning'; // Kuning (Waspada)
             } else {
-                $status = 'safe'; // Hijau
+                $status = 'safe'; // Hijau (Aman)
             }
 
             $districtRisks[$nameNorm] = [
                 'status' => $status,
-                'ltsj' => $ltsj,
-                'ltsp' => $ltsp,
+                'cri' => $cri,
+                'lksj' => round($lksj, 2),
+                'ltsj' => round($ltsj, 2),
+                'lksp' => round($lksp, 2),
+                'waspada' => round($waspada, 2),
+                'kendal' => round($kendal, 2),
                 'ratio' => round($ratio, 1),
             ];
         }
@@ -185,10 +244,16 @@ class PestAiService
             'bulan' => $bulan,
             'total_ltt' => $totalLtt,
             'total_ltsj' => $totalLtsj,
+            'total_lksj' => $totalLksj,
             'total_ltsp' => $totalLtsp,
-            'total_ltsb' => $totalLtsb,
-            'total_ltss' => $totalLtss,
-            'total_ltsr' => $totalLtsr,
+            'total_lksp' => $totalLksp,
+            'total_lksb' => $totalLksb,
+            'total_lkss' => $totalLkss,
+            'total_lksr' => $totalLksr,
+            'total_waspada' => $totalWaspada,
+            'total_terkendali' => $totalTerkendali,
+            'total_panen' => $totalPanen,
+            'wsi' => $wsi,
             'total_kimia' => $totalKimia,
             'total_hayati' => $totalHayati,
             'total_eradikasi' => $totalEradikasi,
@@ -210,26 +275,31 @@ class PestAiService
     protected function callGemini(array $stats): ?array
     {
         $prompt = "Anda adalah Pakar Epidemiologi Penyakit Tanaman & Agroklimat Dinas Pertanian Kabupaten Banyuwangi.
-Analisis data rekapitulasi Luas Tambah Tanam (LTT), Organisme Pengganggu Tumbuhan (OPT), dan Proyeksi Ramalan Agroklimat 14 Hari berikut:
-- Periode: Tahun {$stats['tahun']}" . ($stats['bulan'] ? " Bulan {$stats['bulan']}" : "") . "
-- Total Luas Tambah Tanam (LTT): " . number_format($stats['total_ltt'], 2) . " Ha
-- Total Luas Serangan Hama (LTSJ): " . number_format($stats['total_ltsj'], 2) . " Ha
-- Kerusakan Puso (LTSP): " . number_format($stats['total_ltsp'], 2) . " Ha
-- Intensitas Serangan: Berat " . number_format($stats['total_ltsb'], 2) . " Ha, Sedang " . number_format($stats['total_ltss'], 2) . " Ha, Ringan " . number_format($stats['total_ltsr'], 2) . " Ha
-- Tindakan Pengendalian: Kimia {$stats['total_kimia']} Ha, Hayati (APH) {$stats['total_hayati']} Ha, Eradikasi {$stats['total_eradikasi']} Ha, Total Terkendali: {$stats['total_dikendalikan']} Ha (Rasio Pengendalian: {$stats['rasio_pengendalian']}%)
-- Hama Dominan: " . json_encode($stats['top_opt']) . "
+Analisis data perlindungan tanaman pangan (sesuai standar Juknis POPT Kementan) dan Proyeksi Ramalan Agroklimat 14 Hari berikut:
+- Periode Pengamatan: Tahun {$stats['tahun']}" . ($stats['bulan'] ? " Bulan {$stats['bulan']}" : "") . "
+- Luas Keadaan Serangan Aktif (Standing Attack / LKSJ): " . number_format($stats['total_lksj'], 2) . " Ha
+- Luas Tambah Kasus Baru (LTSJ): " . number_format($stats['total_ltsj'], 2) . " Ha
+- Kerusakan Puso (LKSP): " . number_format($stats['total_lksp'], 2) . " Ha (Indeks Keparahan WSI: {$stats['wsi']}%)
+- Areal Waspada Terancam: " . number_format($stats['total_waspada'], 2) . " Ha
+- Tindakan Pengendalian Lapangan: Kimia {$stats['total_kimia']} Ha, Hayati (APH) {$stats['total_hayati']} Ha, Eradikasi {$stats['total_eradikasi']} Ha, Cara Lain {$stats['total_cara_lain']} Ha
+- Total Pengendali: {$stats['total_dikendalikan']} Ha (Rasio Pengendalian: {$stats['rasio_pengendalian']}%, Luas Sembuh Terkendali: {$stats['total_terkendali']} Ha)
+- Hama/Penyakit Utama: " . json_encode($stats['top_opt']) . "
 - Hotspot Kecamatan Tertinggi: " . json_encode($stats['top_kecamatan']) . "
-- PROYEKSI AGROKLIMAT CUACA 14 HARI (OPEN-METEO):
+- PROYEKSI AGROKLIMAT CUACA 14 HARI (OPEN-METEO BANYUWANGI):
 {$stats['agroklimat_summary']}
 
 Instruksi Tugas:
-1. Tentukan status risiko keseluruhan: 'safe' (Aman), 'warning' (Waspada), atau 'danger' (Bahaya).
-2. Buat ringkasan eksekutif (2-3 kalimat lugas) yang memadukan situasi serangan historis dengan proyeksi cuaca 14 hari ke depan (khususnya jika ada kelembapan >85% atau curah hujan ekstrem pemicu ledakan jamur/bakteri) serta ancaman migrasi hama antar-komoditas.
-3. Buat 4 poin rekomendasi teknis mitigasi lapangan yang spesifik dan preventif (Lead-Time 7-10 hari) untuk Petugas PPL & Kelompok Tani sebelum spora/hama berkembang biak.
+1. Tentukan status risiko keseluruhan: 'safe' (Aman), 'warning' (Waspada), 'alert' (Siaga), atau 'danger' (Bahaya / Awas).
+2. Buat ringkasan eksekutif (2-3 kalimat lugas) yang memadukan situasi serangan aktif (LKSJ), bentangan areal waspada yang terancam, dan proyeksi cuaca 14 hari ke depan (misal potensi RH tinggi >85% yang mempercepat spora jamur/bakteri atau suhu pemicu lonjakan serangga).
+3. Buat 4 poin rekomendasi tindakan mitigasi lapangan yang spesifik, preventif, dan operasional (Lead-Time 7-10 hari) untuk Petugas POPT, PPL & Kelompok Tani:
+   - Rekomendasi 1: Tindakan kuratif terpadu pada spot serangan aktif hama dominan.
+   - Rekomendasi 2: Tindakan proteksi preventif pada areal WASPADA di sekitarnya sebelum tertular.
+   - Rekomendasi 3: Pemilihan Agens Pengendali Hayati (APH) / Musuh Alami spesifik (seperti Beauveria bassiana, Paenibacillus, Trichoderma sp.) disesuaikan dengan kondisi cuaca.
+   - Rekomendasi 4: Sanitasi lingkungan, pengaturan tata air, atau gerakan gerdal serentak.
 
 KEMBALIKAN HANYA FORMAT JSON VALID TANPA MARKDOWN BACKTICKS DENGAN SKEMA:
 {
-  \"risk_level\": \"safe\" | \"warning\" | \"danger\",
+  \"risk_level\": \"safe\" | \"warning\" | \"alert\" | \"danger\",
   \"executive_summary\": \"teks ringkasan naratif eksekutif\",
   \"mitigation_recommendations\": [
     \"rekomendasi 1\",
@@ -258,7 +328,6 @@ KEMBALIKAN HANYA FORMAT JSON VALID TANPA MARKDOWN BACKTICKS DENGAN SKEMA:
         if ($response->successful()) {
             $json = $response->json();
             $rawText = $json['candidates'][0]['content']['parts'][0]['text'] ?? '';
-            // Bersihkan markdown backtick jika ada
             $cleaned = trim(preg_replace('/^```json\s*|\s*```$/i', '', trim($rawText)));
             $data = json_decode($cleaned, true);
             if (is_array($data) && isset($data['risk_level'], $data['executive_summary'])) {
@@ -275,32 +344,39 @@ KEMBALIKAN HANYA FORMAT JSON VALID TANPA MARKDOWN BACKTICKS DENGAN SKEMA:
      */
     protected function localFallbackEngine(array $stats): array
     {
+        $lksj = $stats['total_lksj'];
         $ltsj = $stats['total_ltsj'];
-        $ltsp = $stats['total_ltsp'];
+        $lksp = $stats['total_lksp'];
+        $waspada = $stats['total_waspada'];
         $ratio = $stats['rasio_pengendalian'];
         $dominant = $stats['dominant_opt'];
+        $wsi = $stats['wsi'];
 
-        if ($ltsp > 5.0 || ($ltsj > 200 && $ratio < 60)) {
+        $baseAttack = $lksj > 0 ? $lksj : $ltsj;
+
+        if ($lksp > 2.0 || ($baseAttack > 150 && $ratio < 60)) {
             $risk = 'danger';
-            $summary = "Peringatan Bahaya Outbreak: Ditemukan puso seluas " . number_format($ltsp, 2) . " Ha dengan akumulasi serangan mencapai " . number_format($ltsj, 2) . " Ha yang didominasi oleh {$dominant}. Respon pengendalian masih berada di bawah ambang batas aman ({$ratio}%). Diperlukan intervensi tanggap darurat Brigade Proteksi Tanaman untuk mencegah migrasi hama ke sentra hortikultura sekitar.";
-        } elseif ($ltsj > 50 || $ratio < 80) {
+            $summary = "Peringatan Bahaya Outbreak (Eksplosi): Terdeteksi puso seluas " . number_format($lksp, 2) . " Ha dengan akumulasi serangan aktif mencapai " . number_format($baseAttack, 2) . " Ha yang didominasi oleh {$dominant} (Indeks Keparahan {$wsi}%). Rasio respon pengendalian berada di bawah batas aman ({$ratio}%). Diperlukan intervensi tanggap darurat Brigade Proteksi Tanaman dan Gerdal massal serentak.";
+        } elseif ($baseAttack > 50 || $waspada > 500 || $ratio < 75) {
+            $risk = 'alert';
+            $summary = "Status Siaga EWS: Terdapat eskalasi serangan {$dominant} dengan total luas serangan aktif " . number_format($baseAttack, 2) . " Ha dan bentangan areal waspada mencapai " . number_format($waspada, 2) . " Ha. Diperlukan tindakan pengamanan dini pada zona penyangga untuk membendung perluasan serangan ke hamparan sehat.";
+        } elseif ($baseAttack > 15 || $waspada > 100 || $ratio < 85) {
             $risk = 'warning';
-            $summary = "Status Waspada: Terdeteksi peningkatan populasi {$dominant} dengan total luas serangan {$ltsj} Ha di beberapa kecamatan sentra. Rasio pengendalian saat ini mencapai {$ratio}%. Disarankan pemantauan ketat pada lag-time 2-3 dasarian terhadap potensi penularan ke hamparan tanaman muda.";
+            $summary = "Status Waspada: Terdeteksi populasi {$dominant} pada hamparan tanaman dengan luas serangan {$baseAttack} Ha dan areal waspada {$waspada} Ha. Rasio pengendalian saat ini {$ratio}%. Disarankan pemantauan intensif per setengah bulanan terhadap dinamika populasi hama.";
         } else {
             $risk = 'safe';
-            $summary = "Kondisi Terkendali & Aman: Populasi hama berada di bawah ambang ekonomi dengan total serangan {$ltsj} Ha dan tingkat pengendalian efektif mencapai {$ratio}%. Penggunaan agens hayati (APH) dan pengamatan rutin berjalan optimal.";
+            $summary = "Kondisi Terkendali & Aman: Populasi hama berada di bawah ambang kendali ekonomi dengan total serangan aktif " . number_format($baseAttack, 2) . " Ha dan tingkat respon pengendalian efektif mencapai {$ratio}%. Penggunaan agens hayati (APH) dan monitoring POPT berjalan optimal.";
         }
 
-        // Integrasikan Peringatan Dini Agroklimat 14 Hari
         if (!empty($stats['agroklimat_summary']) && str_contains($stats['agroklimat_summary'], 'rawan kelembapan tinggi')) {
-            $summary .= " Peringatan Agroklimat 14 Hari: Terdeteksi proyeksi hari berkelembapan tinggi (>85%) dan hujan di beberapa kecamatan sentra yang kondusif bagi spora jamur/bakteri.";
+            $summary .= " Catatan Agroklimat 14 Hari: Terdeteksi proyeksi hari berkelembapan tinggi (>85%) dan curah hujan intensif di sentra produksi padi yang sangat kondusif bagi spora jamur/bakteri.";
         }
 
         $recommendations = [
-            "Perkuat pengamatan lapangan (monitoring dini) menggunakan lampu perangkap (light trap) secara serentak di titik rawan {$dominant}.",
-            "Tingkatkan aplikasi Agens Pengendali Hayati (APH) seperti Paenibacillus polymyxa / Trichoderma sp. SEBELUM hujan lebat turun (Lead-Time 5-7 hari).",
-            "Lakukan gerakan sanitasi lingkungan pasca-panen dan pembersihan pematang untuk memutus siklus inang perantara hama polifag.",
-            "Sosialisasikan jadwal tanam serempak dalam satu hamparan irigasi untuk menghindari ketersediaan pakan hama yang berkesinambungan."
+            "Lakukan gerakan pengendalian (Gerdal) secara serentak di titik episentrum {$dominant} menggunakan agens hayati seperti Beauveria bassiana atau Paenibacillus polymyxa.",
+            "Berikan perlakuan proteksi preventif pada areal WASPADA seluas " . number_format($waspada, 1) . " Ha dengan penyemprotan agens antagonis sebelum gejala serangan meluas.",
+            "Terapkan pengeringan berselang (intermittent irrigation) pada petakan sawah terserang penyakit hawar/blas untuk menurunkan kelembapan mikro kanopi tanaman.",
+            "Pasang lampu perangkap (light trap) di pematang hamparan untuk memonitor kepadatan populasi imago dan menekan migrasi hama nokturnal."
         ];
 
         return [

@@ -25,7 +25,7 @@
         font-size: 24px;
     }
     #opt-map {
-        height: 460px;
+        height: 480px;
         border-radius: 10px;
         z-index: 1;
     }
@@ -38,6 +38,10 @@
     .ai-card-glow.danger {
         border-left-color: #ef4444;
         background: linear-gradient(135deg, #fef2f2 0%, #ffffff 100%);
+    }
+    .ai-card-glow.alert {
+        border-left-color: #ea580c;
+        background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%);
     }
     .ai-card-glow.warning {
         border-left-color: #f59e0b;
@@ -68,10 +72,10 @@
     <!-- Header Halaman -->
     <div class="page-header row no-gutters py-3 align-items-center border-bottom mb-3">
         <div class="col-12 col-md-7">
-            <span class="text-uppercase page-subtitle text-muted font-weight-bold">Produksi &amp; Komoditas Pertanian</span>
+            <span class="text-uppercase page-subtitle text-muted font-weight-bold">Produksi &amp; Perlindungan Tanaman Pangan</span>
             <h4 class="page-title font-weight-bold text-dark m-0 d-flex align-items-center">
                 <span>🛡️ PENGENDALIAN OPT &amp; EARLY WARNING SYSTEM (EWS)</span>
-                <span class="badge badge-warning ml-2 font-weight-normal" style="font-size: 0.72rem; border-radius: 8px;">17.526 Data Terpadu</span>
+                <span class="badge badge-success ml-2 font-weight-normal" style="font-size: 0.72rem; border-radius: 8px;">20.927 Data POPT (2017–2026)</span>
             </h4>
         </div>
         <div class="col-12 col-md-5 text-md-right mt-2 mt-md-0">
@@ -92,11 +96,11 @@
         <div class="card-body p-4">
             <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap">
                 <div class="d-flex align-items-center mb-2 mb-md-0">
-                    <span class="badge badge-pill {{ ($latestAi->risk_level ?? 'safe') == 'danger' ? 'badge-danger' : (($latestAi->risk_level ?? 'safe') == 'warning' ? 'badge-warning' : 'badge-success') }} px-3 py-1 font-weight-bold text-uppercase mr-2" id="ai-risk-badge" style="font-size: 0.8rem;">
-                        Status: {{ strtoupper($latestAi->risk_level ?? 'Aman') }}
+                    <span class="badge badge-pill {{ ($latestAi->risk_level ?? 'safe') == 'danger' ? 'badge-danger' : (($latestAi->risk_level ?? 'safe') == 'alert' ? 'badge-warning' : (($latestAi->risk_level ?? 'safe') == 'warning' ? 'badge-warning' : 'badge-success')) }} px-3 py-1 font-weight-bold text-uppercase mr-2" id="ai-risk-badge" style="font-size: 0.8rem;">
+                        Status EWS: {{ strtoupper($latestAi->risk_level ?? 'Aman') }}
                     </span>
                     <span class="small font-weight-bold text-muted d-flex align-items-center">
-                        <i class="fas fa-brain mr-1 text-info"></i> Model: <span id="ai-model-label" class="ml-1 text-dark">Google Gemini 3.8-Flash</span>
+                        <i class="fas fa-brain mr-1 text-info"></i> Engine: <span id="ai-model-label" class="ml-1 text-dark">Google Gemini 3.8-Flash + Juknis Epidemiologi</span>
                     </span>
                 </div>
                 <div class="small text-muted" id="ai-timestamp-label">
@@ -114,7 +118,7 @@
             <div class="p-3 bg-white border rounded" style="border-radius: 8px !important;">
                 <h6 class="font-weight-bold text-dark mb-2 small text-uppercase d-flex align-items-center">
                     <i class="fas fa-clipboard-check text-success mr-2"></i>
-                    Rekomendasi Tindakan Mitigasi Lapangan (PPL &amp; Kelompok Tani):
+                    Rekomendasi Tindakan Mitigasi Lapangan &amp; Penyelamatan Zona Waspada (POPT, PPL &amp; Poktan):
                 </h6>
                 <ul class="mb-0 pl-3 small text-muted" id="ai-recommendations-list" style="line-height: 1.8;">
                     @if (isset($latestAi->mitigation_recommendations) && is_array($latestAi->mitigation_recommendations))
@@ -163,7 +167,17 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-12 col-md-3 mb-2 mb-md-0">
+                <div class="col-12 col-md-2 mb-2 mb-md-0">
+                    <label class="filter-label-clean">
+                        <i class="fas fa-clock mr-1 text-teal" style="color: #0d9488;"></i> Periode (15 Hari)
+                    </label>
+                    <select class="form-control select2-filter" id="filter-period">
+                        <option value="">Semua Periode</option>
+                        <option value="1">Periode I (Tgl 1 - 15)</option>
+                        <option value="2">Periode II (Tgl 16 - 31)</option>
+                    </select>
+                </div>
+                <div class="col-12 col-md-2 mb-2 mb-md-0">
                     <label class="filter-label-clean">
                         <i class="fas fa-bug mr-1 text-teal" style="color: #0d9488;"></i> Jenis OPT / Hama
                     </label>
@@ -185,7 +199,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-12 col-md-3">
+                <div class="col-12 col-md-2">
                     <label class="filter-label-clean">
                         <i class="fas fa-map-marker-alt mr-1 text-teal" style="color: #0d9488;"></i> Kecamatan
                     </label>
@@ -199,8 +213,9 @@
         </div>
     </div>
 
-    <!-- 4 KPI Cards -->
+    <!-- 4 KPI Cards (Dinamika Serangan, Waspada, Puso & Pengendalian) -->
     <div class="row mb-4">
+        <!-- Keadaan Serangan Aktif (LKSJ) -->
         <div class="col-12 col-sm-6 col-xl-3 mb-3 mb-xl-0">
             <div class="card opt-kpi-card h-100 bg-white">
                 <div class="card-body d-flex align-items-center">
@@ -208,54 +223,59 @@
                         <i class="material-icons">pest_control</i>
                     </div>
                     <div>
-                        <div class="text-muted small font-weight-bold text-uppercase">Total Luas Terserang</div>
-                        <h4 class="font-weight-bold text-dark m-0" id="kpi-total-ltsj">... Ha</h4>
+                        <div class="text-muted small font-weight-bold text-uppercase">Serangan Aktif (LKSJ)</div>
+                        <h4 class="font-weight-bold text-dark m-0" id="kpi-total-lksj">... Ha</h4>
+                        <small class="text-muted">Kasus Baru: <span class="font-weight-bold text-danger" id="kpi-total-ltsj">... Ha</span></small><br>
                         <small class="text-muted" id="kpi-dominant-opt-label">Dominan: ...</small>
                     </div>
                 </div>
             </div>
         </div>
 
+        <!-- Areal Waspada / Terancam -->
         <div class="col-12 col-sm-6 col-xl-3 mb-3 mb-xl-0">
+            <div class="card opt-kpi-card h-100 bg-white">
+                <div class="card-body d-flex align-items-center">
+                    <div class="opt-icon-bubble text-warning mr-3" style="background-color: #fef3c7;">
+                        <i class="material-icons text-warning">warning_amber</i>
+                    </div>
+                    <div>
+                        <div class="text-muted small font-weight-bold text-uppercase">Areal Waspada (Terancam)</div>
+                        <h4 class="font-weight-bold text-warning m-0" id="kpi-total-waspada">... Ha</h4>
+                        <small class="text-muted">Indeks Keparahan (WSI): <strong id="kpi-wsi-label">...%</strong></small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Kerusakan Puso (Paling Parah) -->
+        <div class="col-12 col-sm-6 col-xl-3 mb-3 mb-sm-0">
             <div class="card opt-kpi-card h-100 bg-white">
                 <div class="card-body d-flex align-items-center">
                     <div class="opt-icon-bubble bg-light-dark text-dark mr-3" style="background-color: #f1f5f9;">
                         <i class="material-icons text-danger">dangerous</i>
                     </div>
                     <div>
-                        <div class="text-muted small font-weight-bold text-uppercase">Kerusakan Puso (LTSP)</div>
-                        <h4 class="font-weight-bold text-danger m-0" id="kpi-total-ltsp">... Ha</h4>
-                        <small class="text-muted">Total Kehilangan Hasil</small>
+                        <div class="text-muted small font-weight-bold text-uppercase">Kerusakan Puso (LKSP)</div>
+                        <h4 class="font-weight-bold text-danger m-0" id="kpi-total-lksp">... Ha</h4>
+                        <small class="text-muted">Puso Baru: <strong id="kpi-total-ltsp">... Ha</strong></small>
                     </div>
                 </div>
             </div>
         </div>
 
-        <div class="col-12 col-sm-6 col-xl-3 mb-3 mb-sm-0">
+        <!-- Total Pengendalian & Rasio -->
+        <div class="col-12 col-sm-6 col-xl-3">
             <div class="card opt-kpi-card h-100 bg-white">
                 <div class="card-body d-flex align-items-center">
                     <div class="opt-icon-bubble bg-light-success text-success mr-3">
                         <i class="material-icons">verified</i>
                     </div>
                     <div>
-                        <div class="text-muted small font-weight-bold text-uppercase">Total Pengendalian</div>
-                        <h4 class="font-weight-bold text-success m-0" id="kpi-total-kendal">... Ha</h4>
-                        <small class="text-muted">Kimia, Hayati &amp; Eradikasi</small>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card opt-kpi-card h-100 bg-white">
-                <div class="card-body d-flex align-items-center">
-                    <div class="opt-icon-bubble bg-light-info text-info mr-3">
-                        <i class="material-icons">percent</i>
-                    </div>
-                    <div>
-                        <div class="text-muted small font-weight-bold text-uppercase">Rasio Terkendali</div>
+                        <div class="text-muted small font-weight-bold text-uppercase">Rasio Pengendalian</div>
                         <h4 class="font-weight-bold text-dark m-0" id="kpi-control-ratio">...%</h4>
-                        <span class="badge badge-pill badge-success mt-1" id="kpi-control-badge">Terkendali Baik</span>
+                        <small class="text-muted">Total: <strong id="kpi-total-kendal">... Ha</strong> | Sembuh: <strong id="kpi-total-sembuh">... Ha</strong></small><br>
+                        <span class="badge badge-pill badge-success mt-1" id="kpi-control-badge">Terkendali</span>
                     </div>
                 </div>
             </div>
@@ -274,7 +294,10 @@
                     </h6>
                     <div class="btn-group btn-group-sm my-1 shadow-sm" role="group">
                         <button type="button" class="btn btn-primary active btn-map-mode px-3" data-mode="opt">
-                            <i class="fas fa-shield-alt mr-1"></i> Risiko OPT
+                            <i class="fas fa-shield-alt mr-1"></i> Zonasi EWS
+                        </button>
+                        <button type="button" class="btn btn-outline-primary btn-map-mode px-3" data-mode="points">
+                            <i class="fas fa-map-marker-alt mr-1"></i> Titik Sebaran GPS
                         </button>
                         <button type="button" class="btn btn-outline-primary btn-map-mode px-3" data-mode="weather">
                             <i class="fas fa-cloud-sun-rain mr-1"></i> Agroklimat 14 Hari
@@ -301,7 +324,7 @@
                         <canvas id="chartMethods"></canvas>
                     </div>
                     <div class="mt-3 text-center small text-muted">
-                        Upaya pencegahan mengedepankan Agens Pengendali Hayati (APH) dan eradikasi selektif.
+                        Upaya pencegahan mengedepankan Agens Pengendali Hayati (APH) dan eradikasi selektif sesuai prinsip PHT (Pengendalian Hama Terpadu).
                     </div>
                 </div>
             </div>
@@ -313,7 +336,7 @@
         <div class="card-header bg-white border-bottom py-3">
             <h6 class="m-0 font-weight-bold text-dark d-flex align-items-center">
                 <i class="material-icons text-primary mr-2">stacked_line_chart</i>
-                Grafik Komparasi Bulanan: Luas Serangan (LTSJ) vs Luas Pengendalian (Ha)
+                Grafik Komparasi Bulanan: Keadaan Serangan Aktif (LKSJ) vs Kasus Baru (LTSJ) vs Pengendalian (Ha)
             </h6>
         </div>
         <div class="card-body p-4">
@@ -328,37 +351,37 @@
         <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
             <h6 class="m-0 font-weight-bold text-dark d-flex align-items-center">
                 <i class="material-icons text-secondary mr-2">table_chart</i>
-                Data Laporan Kejadian Serangan OPT Tingkat Desa
+                Data Rekapitulasi Laporan Serangan OPT Sesuai Standar Juknis POPT
             </h6>
             <div id="table-info-counter" class="small text-muted font-weight-bold"></div>
         </div>
-        <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0 text-left align-middle" id="opt-table">
-                    <thead class="bg-light text-uppercase font-weight-bold text-muted small">
-                        <tr>
-                            <th class="py-3 px-3">No</th>
-                            <th class="py-3 px-3">Periode</th>
-                            <th class="py-3 px-3">Kecamatan / Desa</th>
-                            <th class="py-3 px-3">Komoditas / Varietas</th>
-                            <th class="py-3 px-3">Jenis OPT</th>
-                            <th class="py-3 px-3 text-right">Luas Serang</th>
-                            <th class="py-3 px-3 text-right">Puso</th>
-                            <th class="py-3 px-3 text-right">Pengendalian</th>
-                        </tr>
-                    </thead>
-                    <tbody id="opt-table-body">
-                        <tr>
-                            <td colspan="8" class="text-center py-4 text-muted">Memuat data kejadian OPT...</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-            <!-- Pagination Controls -->
-            <div class="d-flex justify-content-between align-items-center p-3 border-top bg-light" id="opt-pagination-container">
-                <div class="small text-muted" id="pagination-text"></div>
-                <ul class="pagination pagination-sm m-0" id="pagination-links"></ul>
-            </div>
+        <div class="table-responsive">
+            <table class="table table-hover table-striped mb-0 text-left align-middle" id="opt-table">
+                <thead class="bg-light text-uppercase font-weight-bold text-muted small">
+                    <tr>
+                        <th class="py-3 px-3">No</th>
+                        <th class="py-3 px-3">Waktu</th>
+                        <th class="py-3 px-3">Kecamatan / Desa</th>
+                        <th class="py-3 px-3">Komoditas / Varietas</th>
+                        <th class="py-3 px-3">Jenis OPT</th>
+                        <th class="py-3 px-3 text-right">Serangan Aktif (LKSJ)</th>
+                        <th class="py-3 px-3 text-right">Kasus Baru (LTSJ)</th>
+                        <th class="py-3 px-3 text-right">Puso</th>
+                        <th class="py-3 px-3 text-right">Waspada</th>
+                        <th class="py-3 px-3 text-right">Pengendalian</th>
+                    </tr>
+                </thead>
+                <tbody id="opt-table-body">
+                    <tr>
+                        <td colspan="10" class="text-center py-4 text-muted">Memuat data kejadian OPT...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <!-- Pagination Controls -->
+        <div class="d-flex justify-content-between align-items-center p-3 border-top bg-light" id="opt-pagination-container">
+            <div class="small text-muted" id="pagination-text"></div>
+            <ul class="pagination pagination-sm m-0" id="pagination-links"></ul>
         </div>
     </div>
 </div>
@@ -369,15 +392,17 @@
 $(document).ready(function() {
     let optMap = null;
     let geojsonLayer = null;
+    let spotPointsLayer = null;
     let chartMonthlyOpt = null;
     let chartMethods = null;
     let currentMapData = {};
     let currentWeatherData = {};
-    let currentMapMode = 'opt'; // 'opt' or 'weather'
+    let currentSpotPoints = [];
+    let currentMapMode = 'opt'; // 'opt', 'points', or 'weather'
     let currentPage = 1;
 
     // Inisialisasi Select2 Filter Modern
-    $('#filter-year, #filter-month, #filter-opt, #filter-commodity').select2({
+    $('#filter-year, #filter-month, #filter-period, #filter-opt, #filter-commodity').select2({
         width: '100%'
     });
     $('#filter-district').select2({
@@ -387,11 +412,12 @@ $(document).ready(function() {
         closeOnSelect: false
     });
 
-    // Helper warna zonasi risiko EWS
+    // Helper warna zonasi risiko EWS (4 Tingkat Standar Nasional)
     function getEwsColor(status) {
-        if (status === 'danger') return '#ef4444'; // Merah
-        if (status === 'warning') return '#f59e0b'; // Kuning
-        return '#10b981'; // Hijau (Aman)
+        if (status === 'danger') return '#ef4444'; // Merah: Awas / Bahaya Eksplosi
+        if (status === 'alert') return '#ea580c';  // Oranye: Siaga
+        if (status === 'warning') return '#f59e0b'; // Kuning: Waspada
+        return '#10b981'; // Hijau: Aman
     }
 
     // Helper warna ramalan cuaca (Biru)
@@ -403,38 +429,123 @@ $(document).ready(function() {
         return '#f1f5f9'; // Kering/Normal
     }
 
+    // Update gaya tampilan peta Leaflet sesuai mode aktif
     function updateMapStyles() {
         if (!geojsonLayer) return;
+
+        if (currentMapMode === 'points') {
+            // Mode Titik Sebaran GPS: sembunyikan atau transparankan poligon kecamatan
+            geojsonLayer.eachLayer(function(layer) {
+                layer.setStyle({ fillOpacity: 0.1, weight: 1, color: '#94a3b8' });
+            });
+            renderSpotPoints();
+            return;
+        }
+
+        // Jika bukan mode points, bersihkan layer titik
+        if (spotPointsLayer && optMap.hasLayer(spotPointsLayer)) {
+            optMap.removeLayer(spotPointsLayer);
+        }
+
         geojsonLayer.eachLayer(function(layer) {
             let f = layer.feature;
             let kec = (f.properties.NAME_3 || f.properties.KECAMATAN || f.properties.WADMKC || f.properties.name || '').toLowerCase().trim();
             let displayName = f.properties.NAME_3 || f.properties.KECAMATAN || f.properties.WADMKC || kec;
 
             if (currentMapMode === 'opt') {
-                let info = currentMapData[kec] || { status: 'safe', ltsj: 0, ltsp: 0, kendal: 0, ratio: 100 };
-                layer.setStyle({ fillColor: getEwsColor(info.status) });
+                let info = currentMapData[kec] || { status: 'safe', cri: 0, lksj: 0, ltsj: 0, lksp: 0, waspada: 0, kendal: 0, sembuh: 0, ratio: 100 };
+                layer.setStyle({ fillColor: getEwsColor(info.status), fillOpacity: 0.75, weight: 1.5, color: '#ffffff' });
 
-                let badgeClass = info.status === 'danger' ? 'danger' : (info.status === 'warning' ? 'warning' : 'success');
-                let statusLabel = info.status === 'danger' ? 'BAHAYA' : (info.status === 'warning' ? 'WASPADA' : 'AMAN');
-                layer.setPopupContent('<strong>Kecamatan: ' + displayName + '</strong><br>' +
-                                      '<span class="badge badge-' + badgeClass + ' mb-2">Status: ' + statusLabel + '</span><br>' +
-                                      'Luas Terserang (LTSJ): <strong>' + info.ltsj.toLocaleString('id-ID') + ' Ha</strong><br>' +
-                                      'Kerusakan Puso: <strong>' + info.ltsp.toLocaleString('id-ID') + ' Ha</strong><br>' +
-                                      'Luas Terkendali: <strong>' + info.kendal.toLocaleString('id-ID') + ' Ha</strong> (' + info.ratio + '%)');
+                let badgeClass = info.status === 'danger' ? 'danger' : (info.status === 'alert' ? 'warning' : (info.status === 'warning' ? 'warning' : 'success'));
+                let statusLabel = info.status === 'danger' ? 'AWAS / BAHAYA' : (info.status === 'alert' ? 'SIAGA' : (info.status === 'warning' ? 'WASPADA' : 'AMAN'));
+
+                layer.setPopupContent(
+                    '<div style="min-width: 200px;">' +
+                    '<h6 class="font-weight-bold mb-1 text-dark">' + displayName.toUpperCase() + '</h6>' +
+                    '<span class="badge badge-' + badgeClass + ' mb-2 text-uppercase">Status EWS: ' + statusLabel + ' (Skor ' + info.cri + ')</span><br>' +
+                    '<div class="small" style="line-height: 1.6;">' +
+                    '• Serangan Aktif (LKSJ): <strong>' + info.lksj.toLocaleString('id-ID') + ' Ha</strong><br>' +
+                    '• Kasus Baru (LTSJ): <strong>' + info.ltsj.toLocaleString('id-ID') + ' Ha</strong><br>' +
+                    '• Kerusakan Puso: <strong class="text-danger">' + info.lksp.toLocaleString('id-ID') + ' Ha</strong><br>' +
+                    '• Areal Waspada: <strong class="text-warning">' + info.waspada.toLocaleString('id-ID') + ' Ha</strong><br>' +
+                    '• Tindakan Pengendali: <strong>' + info.kendal.toLocaleString('id-ID') + ' Ha</strong> (' + info.ratio + '%)<br>' +
+                    '• Sembuh/Terkendali: <strong class="text-success">' + info.sembuh.toLocaleString('id-ID') + ' Ha</strong>' +
+                    '</div></div>'
+                );
             } else {
                 let winfo = currentWeatherData[kec] || { total_hujan: 0, avg_rh: 0, is_kondusif: false, kondusif_days: 0 };
-                layer.setStyle({ fillColor: getWeatherColor(winfo) });
+                layer.setStyle({ fillColor: getWeatherColor(winfo), fillOpacity: 0.75, weight: 1.5, color: '#ffffff' });
 
                 let alertBadge = winfo.is_kondusif 
                     ? '<span class="badge badge-primary mb-2"><i class="fas fa-exclamation-triangle mr-1"></i>SANGAT RAWAN SPORA HAMA</span>' 
                     : '<span class="badge badge-light border mb-2">Cuaca Normal</span>';
 
-                layer.setPopupContent('<strong>Kecamatan: ' + displayName + '</strong><br>' + alertBadge + '<br>' +
-                                      'Proyeksi Hujan 14 Hari: <strong>' + winfo.total_hujan + ' mm</strong><br>' +
-                                      'Kelembapan Rata-rata: <strong>' + winfo.avg_rh + '%</strong><br>' +
-                                      'Hari Rawan Ekstrem (RH>85%): <strong>' + winfo.kondusif_days + ' Hari</strong>');
+                layer.setPopupContent(
+                    '<div style="min-width: 200px;">' +
+                    '<h6 class="font-weight-bold mb-1 text-dark">' + displayName.toUpperCase() + '</h6>' +
+                    alertBadge + '<br>' +
+                    '<div class="small" style="line-height: 1.6;">' +
+                    '• Proyeksi Hujan 14 Hari: <strong>' + winfo.total_hujan + ' mm</strong><br>' +
+                    '• Kelembapan Rata-rata: <strong>' + winfo.avg_rh + '%</strong><br>' +
+                    '• Hari Ekstrem (RH>85%): <strong>' + winfo.kondusif_days + ' Hari</strong>' +
+                    '</div></div>'
+                );
             }
         });
+    }
+
+    // Render Titik Koordinat Spot Sebaran GPS
+    function renderSpotPoints() {
+        if (!optMap) return;
+        if (spotPointsLayer && optMap.hasLayer(spotPointsLayer)) {
+            optMap.removeLayer(spotPointsLayer);
+        }
+
+        spotPointsLayer = L.layerGroup();
+
+        if (currentSpotPoints.length === 0) {
+            return;
+        }
+
+        currentSpotPoints.forEach(function(pt) {
+            let lat = parseFloat(pt.lat);
+            let lng = parseFloat(pt.lng);
+            if (isNaN(lat) || isNaN(lng)) return;
+
+            let markerColor = '#ef4444';
+            let optUpper = (pt.opt || '').toUpperCase();
+            if (optUpper.includes('WBC')) markerColor = '#dc2626';
+            else if (optUpper.includes('PBP')) markerColor = '#2563eb';
+            else if (optUpper.includes('TIKUS')) markerColor = '#9333ea';
+            else if (optUpper.includes('HDB') || optUpper.includes('KRESEK')) markerColor = '#d97706';
+            else if (optUpper.includes('BLAS')) markerColor = '#059669';
+
+            let circle = L.circleMarker([lat, lng], {
+                radius: 6,
+                fillColor: markerColor,
+                color: '#ffffff',
+                weight: 1.5,
+                opacity: 1,
+                fillOpacity: 0.85
+            });
+
+            circle.bindPopup(
+                '<div style="min-width: 180px;">' +
+                '<h6 class="font-weight-bold mb-1 text-dark">' + (pt.opt || 'Hama') + ' - ' + (pt.komoditas || 'Pangan') + '</h6>' +
+                '<span class="badge badge-primary mb-2">' + (pt.kecamatan || '') + (pt.desa ? ' / ' + pt.desa : '') + '</span><br>' +
+                '<div class="small" style="line-height: 1.6;">' +
+                '• Serangan Aktif: <strong>' + (parseFloat(pt.lksj || 0)).toFixed(2) + ' Ha</strong><br>' +
+                '• Kasus Baru: <strong>' + (parseFloat(pt.ltsj || 0)).toFixed(2) + ' Ha</strong><br>' +
+                '• Areal Waspada: <strong>' + (parseFloat(pt.waspada || 0)).toFixed(2) + ' Ha</strong><br>' +
+                '• Periode: Thn ' + pt.tahun + ' Bln ' + pt.bulan + ' (P' + pt.periode + ')<br>' +
+                '• GPS: ' + lat.toFixed(5) + ', ' + lng.toFixed(5) +
+                '</div></div>'
+            );
+
+            spotPointsLayer.addLayer(circle);
+        });
+
+        spotPointsLayer.addTo(optMap);
     }
 
     function loadWeatherData() {
@@ -451,32 +562,32 @@ $(document).ready(function() {
         if (optMap) return;
         optMap = L.map('opt-map').setView([-8.35, 114.25], 10);
         
-        // 1. Base Layer OpenStreetMap Standar (Tanpa API Key)
+        // 1. Base Layer OpenStreetMap Standar
         const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; OpenStreetMap contributors &copy; SINORMATANI'
         }).addTo(optMap);
 
-        // 2. Base Layer Citra Satelit Esri (Opsional untuk inspeksi fisik lahan)
+        // 2. Base Layer Citra Satelit Esri
         const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 19,
             attribution: '&copy; Esri World Imagery &copy; SINORMATANI'
         });
 
-        // Kontrol Pemilih Basemap (OSM vs Satelit)
         const baseMaps = {
             "🗺️ Peta Standar (OSM)": osmLayer,
             "🛰️ Citra Satelit (Esri)": satelliteLayer
         };
         L.control.layers(baseMaps, null, { position: 'topright' }).addTo(optMap);
 
-        // Tambah Legend
+        // Tambah Legend EWS 4 Level
         let legend = L.control({position: 'bottomright'});
         legend.onAdd = function (map) {
             let div = L.DomUtil.create('div', 'leaflet-opt-legend');
-            div.innerHTML = '<strong>Zonasi Risiko EWS OPT</strong><br>' +
-                '<i style="background:#ef4444"></i> <strong>Bahaya (Outbreak/Puso)</strong><br>' +
-                '<i style="background:#f59e0b"></i> <strong>Waspada (Populasi Naik)</strong><br>' +
+            div.innerHTML = '<strong>Status Zonasi EWS OPT</strong><br>' +
+                '<i style="background:#ef4444"></i> <strong>Awas / Bahaya (Puso/Eksplosi)</strong><br>' +
+                '<i style="background:#ea580c"></i> <strong>Siaga (Gerdal Mendesak)</strong><br>' +
+                '<i style="background:#f59e0b"></i> <strong>Waspada (Monitoring Intensif)</strong><br>' +
                 '<i style="background:#10b981"></i> <strong>Aman (Terkendali)</strong>';
             return div;
         };
@@ -493,7 +604,7 @@ $(document).ready(function() {
             geojsonLayer = L.geoJson(data, {
                 style: function(feature) {
                     let kecName = (feature.properties.NAME_3 || feature.properties.KECAMATAN || feature.properties.WADMKC || feature.properties.name || '').toLowerCase().trim();
-                    let info = currentMapData[kecName] || { status: 'safe', ltsj: 0 };
+                    let info = currentMapData[kecName] || { status: 'safe', lksj: 0 };
                     return {
                         fillColor: getEwsColor(info.status),
                         weight: 1.5,
@@ -506,25 +617,37 @@ $(document).ready(function() {
                 onEachFeature: function(feature, layer) {
                     let kecName = feature.properties.NAME_3 || feature.properties.KECAMATAN || feature.properties.WADMKC || feature.properties.name || 'Kecamatan';
                     let norm = kecName.toLowerCase().trim();
-                    let info = currentMapData[norm] || { status: 'safe', ltsj: 0, ltsp: 0, kendal: 0, ratio: 100 };
+                    let info = currentMapData[norm] || { status: 'safe', cri: 0, lksj: 0, ltsj: 0, lksp: 0, waspada: 0, kendal: 0, sembuh: 0, ratio: 100 };
 
-                    let badgeClass = info.status === 'danger' ? 'danger' : (info.status === 'warning' ? 'warning' : 'success');
-                    let statusLabel = info.status === 'danger' ? 'BAHAYA' : (info.status === 'warning' ? 'WASPADA' : 'AMAN');
+                    let badgeClass = info.status === 'danger' ? 'danger' : (info.status === 'alert' ? 'warning' : (info.status === 'warning' ? 'warning' : 'success'));
+                    let statusLabel = info.status === 'danger' ? 'AWAS / BAHAYA' : (info.status === 'alert' ? 'SIAGA' : (info.status === 'warning' ? 'WASPADA' : 'AMAN'));
 
-                    layer.bindPopup('<strong>Kecamatan: ' + kecName + '</strong><br>' +
-                                    '<span class="badge badge-' + badgeClass + ' mb-2">Status: ' + statusLabel + '</span><br>' +
-                                    'Luas Terserang (LTSJ): <strong>' + info.ltsj.toLocaleString('id-ID') + ' Ha</strong><br>' +
-                                    'Kerusakan Puso: <strong>' + info.ltsp.toLocaleString('id-ID') + ' Ha</strong><br>' +
-                                    'Luas Terkendali: <strong>' + info.kendal.toLocaleString('id-ID') + ' Ha</strong> (' + info.ratio + '%)');
+                    layer.bindPopup(
+                        '<div style="min-width: 200px;">' +
+                        '<h6 class="font-weight-bold mb-1 text-dark">' + kecName.toUpperCase() + '</h6>' +
+                        '<span class="badge badge-' + badgeClass + ' mb-2 text-uppercase">Status EWS: ' + statusLabel + ' (Skor ' + info.cri + ')</span><br>' +
+                        '<div class="small" style="line-height: 1.6;">' +
+                        '• Serangan Aktif (LKSJ): <strong>' + info.lksj.toLocaleString('id-ID') + ' Ha</strong><br>' +
+                        '• Kasus Baru (LTSJ): <strong>' + info.ltsj.toLocaleString('id-ID') + ' Ha</strong><br>' +
+                        '• Kerusakan Puso: <strong class="text-danger">' + info.lksp.toLocaleString('id-ID') + ' Ha</strong><br>' +
+                        '• Areal Waspada: <strong class="text-warning">' + info.waspada.toLocaleString('id-ID') + ' Ha</strong><br>' +
+                        '• Tindakan Pengendali: <strong>' + info.kendal.toLocaleString('id-ID') + ' Ha</strong> (' + info.ratio + '%)<br>' +
+                        '• Sembuh/Terkendali: <strong class="text-success">' + info.sembuh.toLocaleString('id-ID') + ' Ha</strong>' +
+                        '</div></div>'
+                    );
                     
                     layer.on({
                         mouseover: function(e) {
-                            let l = e.target;
-                            l.setStyle({ weight: 3, color: '#334155', fillOpacity: 0.95 });
-                            l.bringToFront();
+                            if (currentMapMode !== 'points') {
+                                let l = e.target;
+                                l.setStyle({ weight: 3, color: '#334155', fillOpacity: 0.95 });
+                                l.bringToFront();
+                            }
                         },
                         mouseout: function(e) {
-                            geojsonLayer.resetStyle(e.target);
+                            if (currentMapMode !== 'points') {
+                                geojsonLayer.resetStyle(e.target);
+                            }
                         }
                     });
                 }
@@ -541,11 +664,12 @@ $(document).ready(function() {
         currentPage = page;
         let year = $('#filter-year').val();
         let month = $('#filter-month').val();
+        let period = $('#filter-period').val();
         let opt = $('#filter-opt').val();
         let commodity = $('#filter-commodity').val();
         let district = $('#filter-district').val();
 
-        $('#opt-table-body').html('<tr><td colspan="8" class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin mr-2"></i>Memuat data OPT...</td></tr>');
+        $('#opt-table-body').html('<tr><td colspan="10" class="text-center py-4 text-muted"><i class="fas fa-spinner fa-spin mr-2"></i>Memuat data OPT...</td></tr>');
 
         $.ajax({
             url: '{{ route("dashboard.opt.data") }}',
@@ -553,6 +677,7 @@ $(document).ready(function() {
             data: {
                 year: year,
                 month: month,
+                periode: period,
                 opt: opt,
                 commodity: commodity,
                 district: district,
@@ -560,9 +685,14 @@ $(document).ready(function() {
             },
             success: function(res) {
                 // 1. Update KPI Cards
+                $('#kpi-total-lksj').text(res.kpi.total_lksj + ' Ha');
                 $('#kpi-total-ltsj').text(res.kpi.total_ltsj + ' Ha');
+                $('#kpi-total-waspada').text(res.kpi.total_waspada + ' Ha');
+                $('#kpi-wsi-label').text(res.kpi.wsi + '%');
+                $('#kpi-total-lksp').text(res.kpi.total_lksp + ' Ha');
                 $('#kpi-total-ltsp').text(res.kpi.total_ltsp + ' Ha');
                 $('#kpi-total-kendal').text(res.kpi.total_kendal + ' Ha');
+                $('#kpi-total-sembuh').text(res.kpi.total_terkendali + ' Ha');
                 $('#kpi-control-ratio').text(res.kpi.control_ratio + '%');
                 $('#kpi-dominant-opt-label').text('Dominan: ' + res.kpi.dominant_opt + ' (' + res.kpi.dominant_opt_ha + ' Ha)');
 
@@ -576,24 +706,10 @@ $(document).ready(function() {
                     badgeEl.removeClass('badge-success badge-warning').addClass('badge-danger').text('Bahaya / Kritis');
                 }
 
-                // 2. Update Map Data
+                // 2. Update Map Data & Spot Points
                 currentMapData = res.map_districts || {};
-                if (geojsonLayer) {
-                    geojsonLayer.eachLayer(function(layer) {
-                        let f = layer.feature;
-                        let kec = (f.properties.NAME_3 || f.properties.KECAMATAN || f.properties.WADMKC || f.properties.name || '').toLowerCase().trim();
-                        let info = currentMapData[kec] || { status: 'safe', ltsj: 0, ltsp: 0, kendal: 0, ratio: 100 };
-                        layer.setStyle({ fillColor: getEwsColor(info.status) });
-
-                        let badgeClass = info.status === 'danger' ? 'danger' : (info.status === 'warning' ? 'warning' : 'success');
-                        let statusLabel = info.status === 'danger' ? 'BAHAYA' : (info.status === 'warning' ? 'WASPADA' : 'AMAN');
-                        layer.setPopupContent('<strong>Kecamatan: ' + (f.properties.NAME_3 || kec) + '</strong><br>' +
-                                              '<span class="badge badge-' + badgeClass + ' mb-2">Status: ' + statusLabel + '</span><br>' +
-                                              'Luas Terserang (LTSJ): <strong>' + info.ltsj.toLocaleString('id-ID') + ' Ha</strong><br>' +
-                                              'Kerusakan Puso: <strong>' + info.ltsp.toLocaleString('id-ID') + ' Ha</strong><br>' +
-                                              'Luas Terkendali: <strong>' + info.kendal.toLocaleString('id-ID') + ' Ha</strong> (' + info.ratio + '%)');
-                    });
-                }
+                currentSpotPoints = res.spot_points || [];
+                updateMapStyles();
 
                 // 3. Update Chart Monthly Comparison
                 renderChartMonthlyOpt(res.chart_monthly);
@@ -606,19 +722,20 @@ $(document).ready(function() {
             },
             error: function(err) {
                 console.error(err);
-                $('#opt-table-body').html('<tr><td colspan="8" class="text-center py-4 text-danger">Gagal memuat data kejadian OPT.</td></tr>');
+                $('#opt-table-body').html('<tr><td colspan="10" class="text-center py-4 text-danger">Gagal memuat data kejadian OPT.</td></tr>');
             }
         });
     }
 
-    // Render Chart Bulanan Serangan vs Pengendalian
+    // Render Chart Bulanan (Keadaan Serangan Aktif vs Kasus Baru vs Pengendalian)
     function renderChartMonthlyOpt(monthlyData) {
         let ctx = document.getElementById('chartMonthlyOpt').getContext('2d');
         let labels = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 
         if (chartMonthlyOpt) {
-            chartMonthlyOpt.data.datasets[0].data = monthlyData.serangan;
-            chartMonthlyOpt.data.datasets[1].data = monthlyData.pengendalian;
+            chartMonthlyOpt.data.datasets[0].data = monthlyData.keadaan || monthlyData.serangan;
+            chartMonthlyOpt.data.datasets[1].data = monthlyData.serangan;
+            chartMonthlyOpt.data.datasets[2].data = monthlyData.pengendalian;
             chartMonthlyOpt.update();
             return;
         }
@@ -629,15 +746,26 @@ $(document).ready(function() {
                 labels: labels,
                 datasets: [
                     {
-                        label: 'Luas Terserang / LTSJ (Ha)',
-                        data: monthlyData.serangan,
+                        label: 'Serangan Aktif / LKSJ (Ha)',
+                        data: monthlyData.keadaan || monthlyData.serangan,
                         backgroundColor: 'rgba(239, 68, 68, 0.75)',
                         borderColor: '#ef4444',
                         borderWidth: 1.5,
                         borderRadius: 6
                     },
                     {
-                        label: 'Luas Terkendali (Ha)',
+                        type: 'line',
+                        label: 'Kasus Baru / LTSJ (Ha)',
+                        data: monthlyData.serangan,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2,
+                        tension: 0.3,
+                        pointRadius: 4,
+                        fill: false
+                    },
+                    {
+                        label: 'Tindakan Pengendalian (Ha)',
                         data: monthlyData.pengendalian,
                         backgroundColor: 'rgba(16, 185, 129, 0.75)',
                         borderColor: '#10b981',
@@ -666,7 +794,7 @@ $(document).ready(function() {
         let ctx = document.getElementById('chartMethods').getContext('2d');
         let labels = Object.keys(methodsData);
         let values = Object.values(methodsData);
-        let colors = ['#3b82f6', '#10b981', '#ef4444', '#f59e0b'];
+        let colors = ['#ef4444', '#10b981', '#6b7280', '#f59e0b'];
 
         if (chartMethods) {
             chartMethods.data.labels = labels;
@@ -705,11 +833,14 @@ $(document).ready(function() {
         let html = '';
 
         if (rows.length === 0) {
-            html = '<tr><td colspan="8" class="text-center py-4 text-muted">Tidak ada data kejadian serangan untuk filter ini.</td></tr>';
+            html = '<tr><td colspan="10" class="text-center py-4 text-muted">Tidak ada data kejadian serangan untuk filter ini.</td></tr>';
         } else {
             let startNo = (tableData.current_page - 1) * tableData.per_page;
             rows.forEach(function(r, idx) {
-                let pusoVal = parseFloat(r.ltsp || 0);
+                let lksjVal = parseFloat(r.lksj || 0);
+                let ltsjVal = parseFloat(r.ltsj || 0);
+                let pusoVal = parseFloat(r.lksp || r.ltsp || 0);
+                let waspadaVal = parseFloat(r.waspada || 0);
                 let pusoHtml = pusoVal > 0 
                     ? '<span class="text-danger font-weight-bold">' + pusoVal.toFixed(2) + ' Ha</span>' 
                     : '<span class="text-muted">0 Ha</span>';
@@ -722,8 +853,10 @@ $(document).ready(function() {
                     '<td class="py-2 px-3 font-weight-bold text-dark">' + r.kecamatan + desaLabel + '</td>' +
                     '<td class="py-2 px-3">' + r.komoditas + (r.varietas && r.varietas !== '0.0' ? ' <small class="text-muted">(' + r.varietas + ')</small>' : '') + '</td>' +
                     '<td class="py-2 px-3"><span class="badge badge-pill badge-danger px-2 py-1">' + r.opt + '</span></td>' +
-                    '<td class="py-2 px-3 text-right font-weight-bold text-danger">' + parseFloat(r.ltsj || 0).toLocaleString('id-ID', { minimumFractionDigits: 2 }) + ' Ha</td>' +
+                    '<td class="py-2 px-3 text-right font-weight-bold text-danger">' + lksjVal.toLocaleString('id-ID', { minimumFractionDigits: 2 }) + ' Ha</td>' +
+                    '<td class="py-2 px-3 text-right font-weight-bold text-info">' + ltsjVal.toLocaleString('id-ID', { minimumFractionDigits: 2 }) + ' Ha</td>' +
                     '<td class="py-2 px-3 text-right">' + pusoHtml + '</td>' +
+                    '<td class="py-2 px-3 text-right text-warning font-weight-bold">' + waspadaVal.toLocaleString('id-ID', { minimumFractionDigits: 2 }) + ' Ha</td>' +
                     '<td class="py-2 px-3 text-right font-weight-bold text-success">' + parseFloat(r.jumlah_pengendali || 0).toLocaleString('id-ID', { minimumFractionDigits: 2 }) + ' Ha</td>' +
                 '</tr>';
             });
@@ -781,15 +914,16 @@ $(document).ready(function() {
                     let d = res.data;
                     // Update AI Card UI
                     let panel = $('#ai-recommendation-panel');
-                    panel.removeClass('danger warning safe').addClass(d.risk_level);
+                    panel.removeClass('danger alert warning safe').addClass(d.risk_level);
 
                     let badge = $('#ai-risk-badge');
                     badge.removeClass('badge-danger badge-warning badge-success');
-                    if (d.risk_level === 'danger') badge.addClass('badge-danger').text('Status: BAHAYA OUTBREAK');
+                    if (d.risk_level === 'danger') badge.addClass('badge-danger').text('Status: AWAS / BAHAYA OUTBREAK');
+                    else if (d.risk_level === 'alert') badge.addClass('badge-warning').text('Status: SIAGA');
                     else if (d.risk_level === 'warning') badge.addClass('badge-warning').text('Status: WASPADA');
                     else badge.addClass('badge-success').text('Status: AMAN');
 
-                    let modelLabel = d.source === 'gemini' ? 'Google Gemini 3.8-Flash (API Online)' : 'Local Heuristic Agroklimat Engine';
+                    let modelLabel = d.source === 'gemini' ? 'Google Gemini 3.8-Flash (API Online)' : 'Local Heuristic Epidemiologi Engine';
                     $('#ai-model-label').text(modelLabel);
                     $('#ai-timestamp-label').html('Baru saja disinkronkan: <strong>' + d.created_at + '</strong> <span class="badge badge-primary border ml-1">MANUAL</span>');
                     $('#ai-executive-summary').text(d.executive_summary);
@@ -820,12 +954,13 @@ $(document).ready(function() {
     });
 
     // Event Listeners Filter
-    $('#filter-year, #filter-month, #filter-opt, #filter-commodity, #filter-district').on('change', function() {
+    $('#filter-year, #filter-month, #filter-period, #filter-opt, #filter-commodity, #filter-district').on('change', function() {
         loadOptData(1);
     });
 
     $('#btn-reset-filter').on('click', function() {
         $('#filter-month').val('').trigger('change.select2');
+        $('#filter-period').val('').trigger('change.select2');
         $('#filter-opt').val('').trigger('change.select2');
         $('#filter-commodity').val('').trigger('change.select2');
         $('#filter-district').val(null).trigger('change.select2');
@@ -838,26 +973,36 @@ $(document).ready(function() {
         loadOptData(targetPage);
     });
 
-    // Toggle Mode Peta (Risiko OPT vs Agroklimat Cuaca)
+    // Toggle Mode Peta (Zonasi EWS vs Titik Sebaran GPS vs Agroklimat Cuaca)
     $('.btn-map-mode').on('click', function() {
         $('.btn-map-mode').removeClass('btn-primary active').addClass('btn-outline-primary');
         $(this).removeClass('btn-outline-primary').addClass('btn-primary active');
         currentMapMode = $(this).data('mode');
 
         if (currentMapMode === 'weather') {
-            $('#map-header-icon').removeClass('text-danger').addClass('text-info').text('cloud');
+            $('#map-header-icon').removeClass('text-danger text-primary').addClass('text-info').text('cloud');
             $('#map-header-title').text('Peta Proyeksi Agroklimat 14 Hari (Open-Meteo) & Kerawanan Hama');
             $('.leaflet-opt-legend').html('<strong>Proyeksi Cuaca 14 Hari</strong><br>' +
                 '<i style="background:#0284c7"></i> <strong>Sangat Rawan (RH>85% & Hujan)</strong><br>' +
                 '<i style="background:#38bdf8"></i> <strong>Hujan Sedang (>30mm)</strong><br>' +
                 '<i style="background:#bae6fd"></i> <strong>Hujan Ringan (>5mm)</strong><br>' +
                 '<i style="background:#f1f5f9"></i> <strong>Kering / Normal</strong>');
+        } else if (currentMapMode === 'points') {
+            $('#map-header-icon').removeClass('text-danger text-info').addClass('text-primary').text('location_on');
+            $('#map-header-title').text('Peta Titik Sebaran Pengamatan Lapangan GPS Terverifikasi');
+            $('.leaflet-opt-legend').html('<strong>Titik Spot Serangan OPT</strong><br>' +
+                '<i style="background:#dc2626; border-radius:50%"></i> <strong>Wereng Batang Coklat (WBC)</strong><br>' +
+                '<i style="background:#2563eb; border-radius:50%"></i> <strong>Penggerek Batang (PBP)</strong><br>' +
+                '<i style="background:#9333ea; border-radius:50%"></i> <strong>Tikus Sawah</strong><br>' +
+                '<i style="background:#d97706; border-radius:50%"></i> <strong>Hawar Daun Bakteri (HDB)</strong><br>' +
+                '<i style="background:#059669; border-radius:50%"></i> <strong>Penyakit Blas / Jamur</strong>');
         } else {
-            $('#map-header-icon').removeClass('text-info').addClass('text-danger').text('warning');
+            $('#map-header-icon').removeClass('text-info text-primary').addClass('text-danger').text('warning');
             $('#map-header-title').text('Peta Early Warning System (EWS) Zonasi Kerawanan OPT');
-            $('.leaflet-opt-legend').html('<strong>Zonasi Risiko EWS OPT</strong><br>' +
-                '<i style="background:#ef4444"></i> <strong>Bahaya (Outbreak/Puso)</strong><br>' +
-                '<i style="background:#f59e0b"></i> <strong>Waspada (Populasi Naik)</strong><br>' +
+            $('.leaflet-opt-legend').html('<strong>Status Zonasi EWS OPT</strong><br>' +
+                '<i style="background:#ef4444"></i> <strong>Awas / Bahaya (Puso/Eksplosi)</strong><br>' +
+                '<i style="background:#ea580c"></i> <strong>Siaga (Gerdal Mendesak)</strong><br>' +
+                '<i style="background:#f59e0b"></i> <strong>Waspada (Monitoring Intensif)</strong><br>' +
                 '<i style="background:#10b981"></i> <strong>Aman (Terkendali)</strong>');
         }
 
