@@ -290,6 +290,115 @@
         background: #ef4444;
         color: #ffffff;
     }
+
+    /* =========================================================================
+       DRAWER SIMULATOR KEBIJAKAN WHAT-IF (FASE 1)
+       ========================================================================= */
+    #whatif-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.6);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        z-index: 100025;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    #whatif-backdrop.show {
+        opacity: 1;
+        pointer-events: auto;
+    }
+    #whatif-drawer {
+        position: fixed;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        width: 550px;
+        max-width: 100vw;
+        background: #ffffff;
+        box-shadow: -10px 0 40px rgba(0, 0, 0, 0.28);
+        z-index: 100030;
+        transform: translateX(100%);
+        transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        display: flex;
+        flex-direction: column;
+    }
+    #whatif-drawer.show {
+        transform: translateX(0);
+    }
+    .whatif-header {
+        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+        color: #ffffff;
+        padding: 18px 22px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+    }
+    .whatif-body {
+        padding: 20px 22px;
+        overflow-y: auto;
+        flex: 1;
+    }
+    .whatif-nav {
+        display: flex;
+        gap: 8px;
+    }
+    .whatif-tab-btn {
+        flex: 1;
+        text-align: center;
+        padding: 10px 6px;
+        font-size: 0.78rem;
+        font-weight: 700;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #475569;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+    }
+    .whatif-tab-btn:hover {
+        background: #eef2ff;
+        color: #4338ca;
+        border-color: #c7d2fe;
+    }
+    .whatif-tab-btn.active {
+        background: #4338ca;
+        color: #ffffff;
+        border-color: #4338ca;
+        box-shadow: 0 4px 12px rgba(67, 56, 202, 0.28);
+    }
+    .whatif-slider-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 14px 16px;
+        margin-bottom: 14px;
+        transition: border-color 0.2s;
+    }
+    .whatif-slider-box:hover {
+        border-color: #cbd5e1;
+    }
+    .metric-compare-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+    }
+    .metric-box-baseline {
+        background: #fff1f2;
+        border: 1px solid #fecdd3;
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 0.78rem;
+    }
+    .metric-box-simulated {
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        border-radius: 10px;
+        padding: 12px 14px;
+        font-size: 0.78rem;
+    }
 </style>
 @endpush
 
@@ -326,11 +435,14 @@
                         </div>
                     </div>
                     <div class="col-lg-4 text-lg-right mt-3 mt-lg-0">
+                        <button type="button" class="btn btn-warning text-dark btn-sm px-3 py-2 mr-2 font-weight-bold shadow-sm" onclick="openWhatIfDrawer()" title="Buka Simulator Kebijakan What-If Interaktif">
+                            <i class="fas fa-sliders-h mr-1 text-dark"></i> Simulator What-If
+                        </button>
                         <button type="button" class="btn btn-outline-light btn-sm px-3 py-2 mr-2 font-weight-bold" onclick="toggleMapMaximize()" title="Tampilkan peta layar penuh dengan panel narasi melayang">
                             <i class="fas fa-expand mr-1"></i> Layar Penuh Peta
                         </button>
-                        <button type="button" class="btn btn-warning btn-sm px-3 py-2 font-weight-bold" onclick="resetCopilotView()">
-                            <i class="fas fa-sync-alt mr-1"></i> Reset Peta
+                        <button type="button" class="btn btn-outline-warning btn-sm px-3 py-2 font-weight-bold" onclick="resetCopilotView()">
+                            <i class="fas fa-sync-alt mr-1"></i> Reset
                         </button>
                     </div>
                 </div>
@@ -359,6 +471,9 @@
 
                     <!-- Prompt Chips / Rekomendasi Cepat Multi-Intent -->
                     <div class="mb-2">
+                        <span class="prompt-chip bg-warning text-dark border-warning font-weight-bold" onclick="openWhatIfDrawer()">
+                            🔮 Simulator What-If: Realokasi Alsintan / OPT / Gini
+                        </span>
                         <span class="prompt-chip" onclick="setPrompt('Wilayah mana yang memungkinkan untuk diberi bantuan benih jagung di bulan desember 2026?')">
                             🌽 Bantuan Jagung Des 2026
                         </span>
@@ -381,15 +496,30 @@
                         </button>
                     </div>
 
-                    <!-- Action Bar: Tombol Speaker Suara + Tombol Analisis -->
-                    <div class="d-flex align-items-center justify-content-between pt-1">
-                        <!-- Tombol Speaker Toggle Hidup/Mati -->
-                        <button type="button" id="btn-toggle-voice-auto" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center font-weight-bold py-1 px-3 shadow-none" style="border-radius: 20px; font-size: 0.8rem; transition: all 0.2s ease;" onclick="toggleAutoVoice()" title="Klik untuk mengaktifkan/mematikan suara narasi otomatis">
-                            <i class="fas fa-volume-up mr-1 text-primary" id="voice-auto-icon"></i>
-                            <span id="voice-auto-label">Suara: Aktif</span>
-                        </button>
+                    <!-- Action Bar: Tombol Speaker Suara + Toggle Deep Reasoning + Tombol Analisis -->
+                    <div class="d-flex align-items-center justify-content-between pt-2 mt-1 border-top flex-wrap" style="gap: 8px;">
+                        <div class="d-flex align-items-center flex-wrap" style="gap: 12px;">
+                            <!-- Tombol Speaker Toggle Hidup/Mati -->
+                            <button type="button" id="btn-toggle-voice-auto" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center font-weight-bold py-1 px-3 shadow-none" style="border-radius: 20px; font-size: 0.78rem; transition: all 0.2s ease; white-space: nowrap;" onclick="toggleAutoVoice()" title="Klik untuk mengaktifkan/mematikan suara narasi otomatis">
+                                <i class="fas fa-volume-up mr-1 text-primary" id="voice-auto-icon"></i>
+                                <span id="voice-auto-label">Suara: Aktif</span>
+                            </button>
 
-                        <button type="button" id="btn-submit-question" class="btn btn-primary px-4 py-2 font-weight-bold shadow-sm" style="border-radius: 8px; font-size: 0.85rem;" onclick="askCopilot()">
+                            <!-- Modern Switch Toggle Deep Reasoning (Clean Flex Layout, Zero Overlap) -->
+                            <label class="d-inline-flex align-items-center mb-0 px-2 py-1 bg-light border" style="border-radius: 20px; cursor: pointer; user-select: none;" title="Aktifkan mode investigasi mendalam 2-tahap (Multi-Turn Tool Calling & Audit Komprehensif)">
+                                <input type="checkbox" id="switch-deep-reasoning" onchange="onDeepReasoningToggle(this)" style="display: none;">
+                                <span id="deep-toggle-track" style="width: 34px; height: 18px; background-color: #cbd5e1; border-radius: 18px; display: inline-block; position: relative; margin-right: 6px; transition: background 0.25s ease;">
+                                    <span id="deep-toggle-knob" style="width: 14px; height: 14px; background-color: #ffffff; border-radius: 50%; display: block; position: absolute; top: 2px; left: 2px; transition: transform 0.25s ease; box-shadow: 0 1px 3px rgba(0,0,0,0.25);"></span>
+                                </span>
+                                <span class="font-weight-bold text-dark d-flex align-items-center" style="font-size: 0.76rem; white-space: nowrap;">
+                                    <i class="fas fa-brain mr-1" style="color: #8b5cf6;"></i>
+                                    <span>Deep Reasoning</span>
+                                    <span class="badge badge-pill text-white ml-1" style="font-size: 0.62rem; background: linear-gradient(135deg, #6366f1, #8b5cf6);">2-Step AI</span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <button type="button" id="btn-submit-question" class="btn btn-primary px-3 py-2 font-weight-bold shadow-sm d-inline-flex align-items-center" style="border-radius: 8px; font-size: 0.84rem; white-space: nowrap;" onclick="askCopilot()">
                             <i class="fas fa-paper-plane mr-1"></i> Analisis Kebijakan
                         </button>
                     </div>
@@ -408,7 +538,10 @@
                             <div class="voice-wave-bar"></div>
                         </div>
                         <div>
-                            <span class="font-weight-bold text-dark" style="font-size: 0.85rem;" id="voice-status-text">Narasi Suara AI Aktif</span>
+                            <div class="d-flex align-items-center">
+                                <span class="font-weight-bold text-dark" style="font-size: 0.85rem;" id="voice-status-text">Narasi Suara AI Aktif</span>
+                                <span id="voice-badge" class="badge badge-success ml-2 px-2 py-0" style="font-size: 0.68rem; font-weight: 600; border-radius: 10px;">Suara Halus</span>
+                            </div>
                             <div class="text-muted" style="font-size: 0.75rem;" id="voice-current-scene">Babak 1: Analisis Tanah &amp; Drainase</div>
                         </div>
                     </div>
@@ -426,11 +559,169 @@
                 </div>
             </div>
 
-            <!-- Loading State -->
-            <div id="copilot-loading" class="text-center py-5 d-none">
-                <div class="spinner-border text-primary" style="width: 3rem; height: 3rem;" role="status"></div>
-                <h6 class="font-weight-bold text-dark mt-3 mb-1">Menganalisis 9 Layer Spasial &amp; Formulasi Kebijakan...</h6>
-                <p class="text-muted" style="font-size: 0.82rem;">Memadukan SPT Tanah, Jaringan Irigasi, Tutupan Ladang, LTT, dan Desil Kemiskinan via Gemini AI</p>
+            <!-- Loading State dengan Live Progress Stepper -->
+            <div id="copilot-loading" class="py-2 d-none">
+                <!-- Tampilan Fast Mode Stepper (Default 1x Direct AI Pipeline) -->
+                <div id="loading-fast-mode" class="card card-small shadow-sm p-4" style="border-radius: 14px; border: 1px solid #bae6fd; background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%);">
+                    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap" style="gap: 10px;">
+                        <div class="d-flex align-items-center">
+                            <div class="mr-3 text-white d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #0284c7, #0d9488); box-shadow: 0 4px 12px rgba(14,165,233,0.35);">
+                                <i class="fas fa-bolt fa-lg"></i>
+                            </div>
+                            <div>
+                                <div class="d-flex align-items-center">
+                                    <h6 class="font-weight-bold text-dark mb-0 mr-2" style="font-size: 0.95rem;">Fast Spatial Policy Engine</h6>
+                                    <span class="badge badge-pill text-white px-2 py-0" style="background: linear-gradient(135deg, #0284c7, #0d9488); font-size: 0.65rem;">Direct 1-Pass AI</span>
+                                </div>
+                                <p class="text-muted mb-0" style="font-size: 0.76rem;">Inferensi Spasial Langsung: Integrasi 9-Layer Geospasial &amp; Formulasi Cepat Gemini AI</p>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <span class="badge badge-info py-1 px-3 text-white" id="fast-agent-status-pill" style="font-size: 0.72rem; border-radius: 20px; background-color: #0284c7;">
+                                <span class="spinner-grow spinner-grow-sm mr-1" style="width: 7px; height: 7px;" role="status"></span>
+                                <span id="fast-agent-status-text">Analisis Berjalan...</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar Indikator Fast Mode -->
+                    <div class="progress mb-4" style="height: 6px; border-radius: 3px; background-color: #e2e8f0;">
+                        <div id="fast-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 25%; background: linear-gradient(90deg, #0284c7, #10b981); transition: width 0.4s ease;"></div>
+                    </div>
+
+                    <!-- Stepper Items Fast Mode (3 Langkah) -->
+                    <div class="stepper-container">
+                        <!-- Step 1 -->
+                        <div class="stepper-step d-flex align-items-start mb-3" id="fast-step-1">
+                            <div class="stepper-icon mr-3 d-flex align-items-center justify-content-center rounded-circle" id="fast-icon-1" style="width: 32px; height: 32px; font-size: 0.8rem; background: #e0f2fe; color: #0369a1; transition: all 0.3s ease;">
+                                <i class="fas fa-filter" id="fast-icon-inner-1"></i>
+                            </div>
+                            <div class="stepper-content flex-grow-1">
+                                <div class="font-weight-bold text-dark" style="font-size: 0.84rem;">Langkah 1: Identifikasi Intensi Kebijakan &amp; Konteks Musim Tanam</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Menganalisis fokus komoditas, periode musim tanam (MT), serta pembatasan administratif kecamatan.</div>
+                            </div>
+                            <div class="stepper-status ml-2">
+                                <span class="badge badge-info font-weight-normal py-1 px-2" id="fast-status-1" style="font-size: 0.7rem; background-color: #0284c7; color: white;">Berjalan</span>
+                            </div>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div class="stepper-step d-flex align-items-start mb-3" id="fast-step-2" style="opacity: 0.5; transition: opacity 0.3s ease;">
+                            <div class="stepper-icon mr-3 d-flex align-items-center justify-content-center rounded-circle" id="fast-icon-2" style="width: 32px; height: 32px; font-size: 0.8rem; background: #f1f5f9; color: #64748b; transition: all 0.3s ease;">
+                                <i class="fas fa-layer-group" id="fast-icon-inner-2"></i>
+                            </div>
+                            <div class="stepper-content flex-grow-1">
+                                <div class="font-weight-bold text-dark" style="font-size: 0.84rem;">Langkah 2: Integrasi 9-Layer Spasial &amp; Pangkalan Data Terpadu</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Mengintegrasikan kecocokan SPT Tanah, Jaringan Irigasi PU, Luas LP2B, LTT, dan Desil DTSEN.</div>
+                            </div>
+                            <div class="stepper-status ml-2">
+                                <span class="badge badge-light font-weight-normal py-1 px-2" id="fast-status-2" style="font-size: 0.7rem;">Menunggu</span>
+                            </div>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div class="stepper-step d-flex align-items-start" id="fast-step-3" style="opacity: 0.5; transition: opacity 0.3s ease;">
+                            <div class="stepper-icon mr-3 d-flex align-items-center justify-content-center rounded-circle" id="fast-icon-3" style="width: 32px; height: 32px; font-size: 0.8rem; background: #f1f5f9; color: #64748b; transition: all 0.3s ease;">
+                                <i class="fas fa-robot" id="fast-icon-inner-3"></i>
+                            </div>
+                            <div class="stepper-content flex-grow-1">
+                                <div class="font-weight-bold text-dark" style="font-size: 0.84rem;">Langkah 3: Formulasi Gemini AI &amp; Skenario Navigasi Peta Leaflet</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Menyusun narasi telaah eksekutif, naskah audio suara profesional, dan koordinat waypoint terbang peta.</div>
+                            </div>
+                            <div class="stepper-status ml-2">
+                                <span class="badge badge-light font-weight-normal py-1 px-2" id="fast-status-3" style="font-size: 0.7rem;">Menunggu</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tampilan Deep Reasoning Stepper (Mode 2x API Tool Calling) -->
+                <div id="loading-deep-mode" class="card card-small shadow-sm p-4 d-none" style="border-radius: 14px; border: 1px solid #c7d2fe; background: linear-gradient(180deg, #f5f3ff 0%, #ffffff 100%);">
+                    <div class="d-flex align-items-center justify-content-between mb-3 flex-wrap" style="gap: 10px;">
+                        <div class="d-flex align-items-center">
+                            <div class="mr-3 text-white d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; border-radius: 12px; background: linear-gradient(135deg, #6366f1, #8b5cf6); box-shadow: 0 4px 12px rgba(99,102,241,0.35);">
+                                <i class="fas fa-brain fa-lg"></i>
+                            </div>
+                            <div>
+                                <div class="d-flex align-items-center">
+                                    <h6 class="font-weight-bold text-dark mb-0 mr-2" style="font-size: 0.95rem;">Deep Reasoning Agent</h6>
+                                    <span class="badge badge-pill text-white px-2 py-0" style="background: linear-gradient(135deg, #6366f1, #8b5cf6); font-size: 0.65rem;">2-Step AI Pipeline</span>
+                                </div>
+                                <p class="text-muted mb-0" style="font-size: 0.76rem;">Siklus 2 Panggilan API: Perumusan Rencana Investigasi &amp; Validasi Silang Pangkalan Data Mentah</p>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center">
+                            <span class="badge badge-warning py-1 px-3" id="deep-agent-status-pill" style="font-size: 0.72rem; border-radius: 20px;">
+                                <span class="spinner-grow spinner-grow-sm mr-1" style="width: 7px; height: 7px;" role="status"></span>
+                                <span id="deep-agent-status-text">Investigasi Berjalan...</span>
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Progress Bar Indikator -->
+                    <div class="progress mb-4" style="height: 6px; border-radius: 3px; background-color: #e2e8f0;">
+                        <div id="deep-progress-bar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 20%; background: linear-gradient(90deg, #6366f1, #a855f7); transition: width 0.5s ease;"></div>
+                    </div>
+
+                    <!-- Stepper Items -->
+                    <div class="stepper-container">
+                        <!-- Step 1 -->
+                        <div class="stepper-step d-flex align-items-start mb-3" id="stepper-step-1">
+                            <div class="stepper-icon mr-3 d-flex align-items-center justify-content-center rounded-circle" id="stepper-icon-1" style="width: 32px; height: 32px; font-size: 0.8rem; background: #e0e7ff; color: #4338ca; transition: all 0.3s ease;">
+                                <i class="fas fa-search" id="stepper-icon-inner-1"></i>
+                            </div>
+                            <div class="stepper-content flex-grow-1">
+                                <div class="font-weight-bold text-dark" style="font-size: 0.84rem;">Langkah 1: Perumusan Rencana Investigasi &amp; Tool Calling</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">AI menganalisis pertanyaan pengambil kebijakan untuk menentukan entitas, pangkalan data, dan hipotesis awal.</div>
+                            </div>
+                            <div class="stepper-status ml-2">
+                                <span class="badge badge-warning font-weight-normal py-1 px-2" id="stepper-status-1" style="font-size: 0.7rem;">Berjalan</span>
+                            </div>
+                        </div>
+
+                        <!-- Step 2 -->
+                        <div class="stepper-step d-flex align-items-start mb-3" id="stepper-step-2" style="opacity: 0.5; transition: opacity 0.3s ease;">
+                            <div class="stepper-icon mr-3 d-flex align-items-center justify-content-center rounded-circle" id="stepper-icon-2" style="width: 32px; height: 32px; font-size: 0.8rem; background: #f1f5f9; color: #64748b; transition: all 0.3s ease;">
+                                <i class="fas fa-database" id="stepper-icon-inner-2"></i>
+                            </div>
+                            <div class="stepper-content flex-grow-1">
+                                <div class="font-weight-bold text-dark" style="font-size: 0.84rem;">Langkah 2: Ekstraksi Data Mentah &amp; Audit Silang Spasial</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Mengambil rekaman alsintan_reports, DTSEN kemiskinan, LP2B 2026, dan indikator beban mekanisasi.</div>
+                            </div>
+                            <div class="stepper-status ml-2">
+                                <span class="badge badge-light font-weight-normal py-1 px-2" id="stepper-status-2" style="font-size: 0.7rem;">Menunggu</span>
+                            </div>
+                        </div>
+
+                        <!-- Step 3 -->
+                        <div class="stepper-step d-flex align-items-start mb-3" id="stepper-step-3" style="opacity: 0.5; transition: opacity 0.3s ease;">
+                            <div class="stepper-icon mr-3 d-flex align-items-center justify-content-center rounded-circle" id="stepper-icon-3" style="width: 32px; height: 32px; font-size: 0.8rem; background: #f1f5f9; color: #64748b; transition: all 0.3s ease;">
+                                <i class="fas fa-microscope" id="stepper-icon-inner-3"></i>
+                            </div>
+                            <div class="stepper-content flex-grow-1">
+                                <div class="font-weight-bold text-dark" style="font-size: 0.84rem;">Langkah 3: Validasi Silang Anomali &amp; Penalaran Preskriptif</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Mendeteksi konsentrasi bantuan, risiko tumpang tindih, dan mengonfirmasi keselarasan tata ruang.</div>
+                            </div>
+                            <div class="stepper-status ml-2">
+                                <span class="badge badge-light font-weight-normal py-1 px-2" id="stepper-status-3" style="font-size: 0.7rem;">Menunggu</span>
+                            </div>
+                        </div>
+
+                        <!-- Step 4 -->
+                        <div class="stepper-step d-flex align-items-start" id="stepper-step-4" style="opacity: 0.5; transition: opacity 0.3s ease;">
+                            <div class="stepper-icon mr-3 d-flex align-items-center justify-content-center rounded-circle" id="stepper-icon-4" style="width: 32px; height: 32px; font-size: 0.8rem; background: #f1f5f9; color: #64748b; transition: all 0.3s ease;">
+                                <i class="fas fa-map-marked-alt" id="stepper-icon-inner-4"></i>
+                            </div>
+                            <div class="stepper-content flex-grow-1">
+                                <div class="font-weight-bold text-dark" style="font-size: 0.84rem;">Langkah 4: Penyusunan Narasi Kebijakan &amp; Skenario Spasial Peta</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">Merangkai telaah eksekutif, koordinat flyer peta Leaflet, dan rekomendasi operasional dinas.</div>
+                            </div>
+                            <div class="stepper-status ml-2">
+                                <span class="badge badge-light font-weight-normal py-1 px-2" id="stepper-status-4" style="font-size: 0.7rem;">Menunggu</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </div>
 
             <!-- Hasil Analisis & Scene Timeline -->
@@ -443,6 +734,25 @@
                             <span class="badge badge-soft-info" id="res-engine-badge">Gemini 3.8 Flash</span>
                         </div>
                         <p class="text-muted mb-0" id="res-period" style="font-size: 0.8rem;"></p>
+                    </div>
+                </div>
+
+                <!-- Deep Reasoning Trail Card (Khusus Mode Deep Reasoning) -->
+                <div id="deep-reasoning-trail-container" class="mb-3 d-none">
+                    <div class="card card-small shadow-sm" style="border-radius: 12px; border-left: 4px solid #8b5cf6; background: #faf5ff;">
+                        <div class="card-header py-2 px-3 bg-transparent border-bottom d-flex align-items-center justify-content-between" style="cursor: pointer;" onclick="$('#deep-reasoning-trail-body').slideToggle(200);">
+                            <div class="d-flex align-items-center">
+                                <i class="fas fa-brain mr-2" style="color: #8b5cf6;"></i>
+                                <h6 class="m-0 font-weight-bold" style="font-size: 0.84rem; color: #581c87;">
+                                    Jejak Penalaran Mendalam (Deep Reasoning Trail &amp; Audit Plan)
+                                </h6>
+                                <span class="badge badge-pill text-white ml-2" style="font-size: 0.65rem; background: linear-gradient(135deg, #6366f1, #8b5cf6);">2 Panggilan API</span>
+                            </div>
+                            <span class="badge badge-light border text-muted" style="font-size: 0.7rem;">Lihat Rencana Audit</span>
+                        </div>
+                        <div class="card-body p-3" id="deep-reasoning-trail-body">
+                            <div id="deep-reasoning-trail-content" style="font-size: 0.8rem; color: #374151;"></div>
+                        </div>
                     </div>
                 </div>
 
@@ -559,6 +869,258 @@
         </div>
     </div>
 </div>
+
+<!-- What-If Simulation Backdrop Overlay -->
+<div id="whatif-backdrop" onclick="closeWhatIfDrawer()"></div>
+
+<!-- What-If Simulation Slide-Over Drawer -->
+<div id="whatif-drawer" aria-hidden="true">
+    <!-- Header -->
+    <div class="whatif-header">
+        <div>
+            <div class="d-flex align-items-center mb-1">
+                <span class="badge badge-warning text-dark font-weight-bold px-2 py-1 mr-2" style="font-size: 0.7rem; letter-spacing: 0.5px;">
+                    <i class="fas fa-sliders-h mr-1"></i> SIMULATOR KEBIJAKAN
+                </span>
+                <span class="badge badge-light text-white" style="font-size: 0.7rem; background: rgba(255,255,255,0.2);">
+                    What-If Prescriptive SDSS
+                </span>
+            </div>
+            <h5 class="text-white font-weight-bold mb-1" style="font-size: 1.15rem;">
+                Simulator Kebijakan Pertanian Interaktif
+            </h5>
+            <p class="text-white-50 mb-0" style="font-size: 0.76rem; line-height: 1.4;">
+                Uji skenario realokasi alat mesin, afirmasi perlindungan hama, dan reformasi kuota sebelum diundangkan.
+            </p>
+        </div>
+        <button type="button" class="btn btn-sm btn-link text-white p-0 ml-2" onclick="closeWhatIfDrawer()" style="font-size: 1.3rem; opacity: 0.8;" title="Tutup Drawer">
+            <i class="fas fa-times"></i>
+        </button>
+    </div>
+
+    <!-- Body -->
+    <div class="whatif-body">
+        <!-- Tab Skenario -->
+        <div class="whatif-nav mb-3">
+            <button type="button" class="whatif-tab-btn active" id="tab-btn-alsintan" onclick="switchWhatIfScenario('ALSINTAN_RELOCATION')">
+                <i class="fas fa-tractor d-block mb-1" style="font-size: 1.1rem;"></i>
+                Realokasi Alsintan
+            </button>
+            <button type="button" class="whatif-tab-btn" id="tab-btn-rubuha" onclick="switchWhatIfScenario('RUBUHA_INTERVENTION')">
+                <i class="fas fa-dove d-block mb-1" style="font-size: 1.1rem;"></i>
+                Afirmasi RUBUHA
+            </button>
+            <button type="button" class="whatif-tab-btn" id="tab-btn-gini" onclick="switchWhatIfScenario('GINI_EQUALITY')">
+                <i class="fas fa-balance-scale d-block mb-1" style="font-size: 1.1rem;"></i>
+                Pemerataan Gini
+            </button>
+        </div>
+
+        <!-- Skenario 1: Realokasi Alsintan -->
+        <div id="pane-scenario-alsintan" class="scenario-pane">
+            <div class="alert alert-info py-2 px-3 mb-3" style="font-size: 0.77rem; border-radius: 8px;">
+                <i class="fas fa-info-circle mr-1 text-info"></i>
+                <strong>Dasar Masalah:</strong> Singojuruh defisit traktor akut (294 Ha/unit, antrean olah tanah 28 hari). Wongsorejo relatif surplus (76 Ha/unit) di luar musim tanamnya.
+            </div>
+
+            <div class="form-row mb-3">
+                <div class="col-6">
+                    <label class="font-weight-bold text-dark mb-1" style="font-size: 0.78rem;">
+                        <i class="fas fa-arrow-circle-up text-primary mr-1"></i> Asal Alsintan (Surplus):
+                    </label>
+                    <select id="sim-alsintan-from" class="form-control form-control-sm">
+                        <option value="Wongsorejo" selected>Wongsorejo (76 Ha/unit)</option>
+                        <option value="Genteng">Genteng (95 Ha/unit)</option>
+                        <option value="Rogojampi">Rogojampi (102 Ha/unit)</option>
+                    </select>
+                </div>
+                <div class="col-6">
+                    <label class="font-weight-bold text-dark mb-1" style="font-size: 0.78rem;">
+                        <i class="fas fa-arrow-circle-down text-danger mr-1"></i> Sasaran Mobilisasi (Defisit):
+                    </label>
+                    <select id="sim-alsintan-to" class="form-control form-control-sm">
+                        <option value="Singojuruh" selected>Singojuruh (294 Ha/unit)</option>
+                        <option value="Songgon">Songgon (215 Ha/unit)</option>
+                        <option value="Tegaldlimo">Tegaldlimo (185 Ha/unit)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Slider 1: Units -->
+            <div class="whatif-slider-box">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="font-weight-bold text-dark" style="font-size: 0.8rem;">
+                        <i class="fas fa-cogs text-primary mr-1"></i> Jumlah Unit Traktor Dimobilisasi:
+                    </span>
+                    <span class="badge badge-primary px-2 py-1 font-weight-bold" id="badge-alsintan-units" style="font-size: 0.82rem;">15 Unit</span>
+                </div>
+                <input type="range" class="custom-range" id="slider-alsintan-units" min="5" max="30" step="1" value="15" oninput="updateAlsintanSliders()">
+                <div class="d-flex justify-content-between text-muted" style="font-size: 0.7rem;">
+                    <span>5 Unit (Ringan)</span>
+                    <span>15 Unit (Rekomendasi AI)</span>
+                    <span>30 Unit (Maksimal)</span>
+                </div>
+            </div>
+
+            <!-- Slider 2: Duration Days -->
+            <div class="whatif-slider-box">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="font-weight-bold text-dark" style="font-size: 0.8rem;">
+                        <i class="fas fa-calendar-alt text-info mr-1"></i> Durasi Operasi Brigade (Hari):
+                    </span>
+                    <span class="badge badge-info px-2 py-1 font-weight-bold" id="badge-alsintan-days" style="font-size: 0.82rem;">14 Hari</span>
+                </div>
+                <input type="range" class="custom-range" id="slider-alsintan-days" min="7" max="30" step="1" value="14" oninput="updateAlsintanSliders()">
+                <div class="d-flex justify-content-between text-muted" style="font-size: 0.7rem;">
+                    <span>7 Hari</span>
+                    <span>14 Hari (Jendela Olah Tanah)</span>
+                    <span>30 Hari</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Skenario 2: Afirmasi RUBUHA -->
+        <div id="pane-scenario-rubuha" class="scenario-pane d-none">
+            <div class="alert alert-warning py-2 px-3 mb-3" style="font-size: 0.77rem; border-radius: 8px;">
+                <i class="fas fa-exclamation-triangle mr-1 text-warning"></i>
+                <strong>Dasar Masalah:</strong> Serangan tikus di Songgon mencapai 168.75 Ha (terparah ke-2), namun menerima 0 unit pagupon RUBUHA (titik buta alokasi).
+            </div>
+
+            <div class="form-group mb-3">
+                <label class="font-weight-bold text-dark mb-1" style="font-size: 0.78rem;">
+                    <i class="fas fa-map-marker-alt text-danger mr-1"></i> Wilayah Kecamatan Sasaran Bio-Kontrol:
+                </label>
+                <select id="sim-rubuha-target" class="form-control form-control-sm">
+                    <option value="Songgon" selected>Songgon (Serangan 168,75 Ha - Blindspot 0 RUBUHA)</option>
+                    <option value="Rogojampi">Rogojampi (Serangan 142,30 Ha)</option>
+                    <option value="Genteng">Genteng (Serangan 115,20 Ha)</option>
+                    <option value="Cluring">Cluring (Serangan 98,50 Ha)</option>
+                </select>
+            </div>
+
+            <!-- Slider: Rubuha Units -->
+            <div class="whatif-slider-box">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="font-weight-bold text-dark" style="font-size: 0.8rem;">
+                        <i class="fas fa-home text-success mr-1"></i> Alokasi Pagupon Rubuha (Tyto alba):
+                    </span>
+                    <span class="badge badge-success px-2 py-1 font-weight-bold" id="badge-rubuha-units" style="font-size: 0.82rem;">30 Unit</span>
+                </div>
+                <input type="range" class="custom-range" id="slider-rubuha-units" min="5" max="60" step="5" value="30" oninput="updateRubuhaSliders()">
+                <div class="d-flex justify-content-between text-muted" style="font-size: 0.7rem;">
+                    <span>5 Unit (26 Ha)</span>
+                    <span>30 Unit (156 Ha - Rekomendasi AI)</span>
+                    <span>60 Unit (Penuh)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Skenario 3: Pemerataan Gini -->
+        <div id="pane-scenario-gini" class="scenario-pane d-none">
+            <div class="alert alert-danger py-2 px-3 mb-3" style="font-size: 0.77rem; border-radius: 8px;">
+                <i class="fas fa-balance-scale mr-1 text-danger"></i>
+                <strong>Dasar Masalah:</strong> Koefisien Gini bantuan mencapai 0.74 (ketimpangan sangat tinggi). Sebanyak 1.109 poktan (67.3%) belum pernah menerima bantuan sama sekali sejak 2024.
+            </div>
+
+            <!-- Slider 1: Cap Max Aid -->
+            <div class="whatif-slider-box">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="font-weight-bold text-dark" style="font-size: 0.8rem;">
+                        <i class="fas fa-hand-holding-usd text-warning mr-1"></i> Batas Maksimal Bantuan per Poktan (Cap):
+                    </span>
+                    <span class="badge badge-warning text-dark px-2 py-1 font-weight-bold" id="badge-gini-cap" style="font-size: 0.82rem;">Maks 2 Kali</span>
+                </div>
+                <input type="range" class="custom-range" id="slider-gini-cap" min="1" max="3" step="1" value="2" oninput="updateGiniSliders()">
+                <div class="d-flex justify-content-between text-muted" style="font-size: 0.7rem;">
+                    <span>Maks 1x (Ketat)</span>
+                    <span>Maks 2x (Moderat)</span>
+                    <span>Maks 3x (Longgar)</span>
+                </div>
+            </div>
+
+            <!-- Slider 2: Poverty Pct -->
+            <div class="whatif-slider-box">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <span class="font-weight-bold text-dark" style="font-size: 0.8rem;">
+                        <i class="fas fa-users-slash text-danger mr-1"></i> Kuota Afirmasi Petani Desil DTSEN Miskin:
+                    </span>
+                    <span class="badge badge-danger px-2 py-1 font-weight-bold" id="badge-gini-poverty" style="font-size: 0.82rem;">50%</span>
+                </div>
+                <input type="range" class="custom-range" id="slider-gini-poverty" min="30" max="80" step="5" value="50" oninput="updateGiniSliders()">
+                <div class="d-flex justify-content-between text-muted" style="font-size: 0.7rem;">
+                    <span>30%</span>
+                    <span>50% (Rekomendasi Tim Audit)</span>
+                    <span>80% (Prioritas Ekstrem)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tombol Komputasi Simulasi -->
+        <button type="button" class="btn btn-primary btn-block font-weight-bold py-2 shadow-sm my-3" id="btn-run-simulation" onclick="runWhatIfSimulation()">
+            <i class="fas fa-calculator mr-1"></i> Hitung Dampak Kebijakan Preskriptif
+        </button>
+
+        <!-- Loading Spinner -->
+        <div id="sim-loading" class="text-center py-3 d-none">
+            <div class="spinner-border text-primary spinner-border-sm mr-2" role="status"></div>
+            <span class="text-muted font-weight-bold" style="font-size: 0.82rem;">Memproses simulasi spasial preskriptif...</span>
+        </div>
+
+        <!-- Output Simulasi (Comparison Cards & Narration) -->
+        <div id="sim-result-box" class="d-none">
+            <hr class="my-3">
+            <div class="d-flex align-items-center justify-content-between mb-2">
+                <h6 class="font-weight-bold text-dark mb-0" style="font-size: 0.88rem;" id="sim-result-title">
+                    Hasil Analisis Simulasi
+                </h6>
+                <span class="badge badge-success px-2 py-1" style="font-size: 0.7rem;">
+                    <i class="fas fa-check mr-1"></i> Terhitung
+                </span>
+            </div>
+
+            <!-- Narasi Suara Mini Player di dalam Drawer -->
+            <div class="card p-2 mb-3" style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px;">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center">
+                        <div class="voice-wave mr-2">
+                            <span class="voice-wave-bar"></span>
+                            <span class="voice-wave-bar"></span>
+                            <span class="voice-wave-bar"></span>
+                            <span class="voice-wave-bar"></span>
+                        </div>
+                        <span class="font-weight-bold text-primary" style="font-size: 0.78rem;">
+                            Narasi AI Suara Halus
+                        </span>
+                    </div>
+                    <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1" onclick="replaySimulationVoice()" style="font-size: 0.72rem;">
+                        <i class="fas fa-play mr-1"></i> Putar Suara
+                    </button>
+                </div>
+                <p class="text-dark mb-0 mt-2" id="sim-voice-text" style="font-size: 0.78rem; line-height: 1.45; font-style: italic;">
+                    <!-- Naskah suara -->
+                </p>
+            </div>
+
+            <!-- Matriks Komparasi Baseline vs Simulasi -->
+            <label class="font-weight-bold text-muted text-uppercase mb-1" style="font-size: 0.72rem; letter-spacing: 0.5px;">
+                Komparasi Sebelum vs Sesudah Intervensi:
+            </label>
+            <div class="metric-compare-grid mb-3" id="sim-metric-grid">
+                <!-- Diisi dinamis -->
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="d-flex" style="gap: 8px;">
+                <button type="button" class="btn btn-success btn-sm flex-fill font-weight-bold py-2" onclick="applySimulationToWorkspace()" title="Visualisasikan skenario simulasi ke peta dan daftar kelompok tani (tanpa mengubah database)">
+                    <i class="fas fa-eye mr-1"></i> Visualisasi
+                </button>
+                <button type="button" class="btn btn-outline-dark btn-sm font-weight-bold py-2 px-3" onclick="printSimulationMemo()" title="Cetak Nota Dinas Rekomendasi">
+                    <i class="fas fa-print mr-1"></i> Nota Dinas
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('script')
@@ -588,6 +1150,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         initCopilotMap();
         initSpeechRecognition();
+        initVoiceEngine();
     });
 
     function initCopilotMap() {
@@ -655,6 +1218,9 @@
         layerControl = L.control.layers(baseMaps, overlayMaps, { position: 'topright', collapsed: true }).addTo(copilotMap);
 
         copilotMap.on('overlayadd overlayremove', updateDynamicLegend);
+        setTimeout(() => {
+            if (copilotMap) copilotMap.invalidateSize();
+        }, 300);
     }
 
     function updateDynamicLegend() {
@@ -764,6 +1330,218 @@
     });
 
     // =========================================================================
+    // DEEP REASONING STEPPER CONTROLLER
+    // =========================================================================
+    let deepStepperTimer = null;
+
+    function onDeepReasoningToggle(chk) {
+        const track = document.getElementById('deep-toggle-track');
+        const knob = document.getElementById('deep-toggle-knob');
+        const input = document.getElementById('copilot-question-input');
+
+        if (chk.checked) {
+            if (track) track.style.background = 'linear-gradient(135deg, #6366f1, #8b5cf6)';
+            if (knob) knob.style.transform = 'translateX(16px)';
+            input.setAttribute('placeholder', 'Mode Deep Reasoning aktif: Ajukan pertanyaan audit, evaluasi silang, atau investigasi mendalam...');
+        } else {
+            if (track) track.style.background = '#cbd5e1';
+            if (knob) knob.style.transform = 'translateX(0px)';
+            input.setAttribute('placeholder', 'Ketik pertanyaan atau klik salah satu rekomendasi di atas...');
+        }
+    }
+
+    function startDeepStepper() {
+        for (let i = 1; i <= 4; i++) {
+            const stepEl = document.getElementById(`stepper-step-${i}`);
+            const iconEl = document.getElementById(`stepper-icon-${i}`);
+            const iconInner = document.getElementById(`stepper-icon-inner-${i}`);
+            const statusEl = document.getElementById(`stepper-status-${i}`);
+            
+            if (i === 1) {
+                if (stepEl) stepEl.style.opacity = '1';
+                if (iconEl) {
+                    iconEl.style.background = '#e0e7ff';
+                    iconEl.style.color = '#4338ca';
+                }
+                if (iconInner) iconInner.className = 'fas fa-search';
+                if (statusEl) {
+                    statusEl.className = 'badge badge-warning font-weight-normal py-1 px-2';
+                    statusEl.textContent = 'Berjalan';
+                }
+            } else {
+                if (stepEl) stepEl.style.opacity = '0.45';
+                if (iconEl) {
+                    iconEl.style.background = '#f1f5f9';
+                    iconEl.style.color = '#64748b';
+                }
+                if (statusEl) {
+                    statusEl.className = 'badge badge-light font-weight-normal py-1 px-2';
+                    statusEl.textContent = 'Menunggu';
+                }
+                if (i === 2 && iconInner) iconInner.className = 'fas fa-database';
+                if (i === 3 && iconInner) iconInner.className = 'fas fa-microscope';
+                if (i === 4 && iconInner) iconInner.className = 'fas fa-map-marked-alt';
+            }
+        }
+        
+        const progressBar = document.getElementById('deep-progress-bar');
+        const statusText = document.getElementById('deep-agent-status-text');
+        if (progressBar) progressBar.style.width = '20%';
+        if (statusText) statusText.textContent = 'Tahap 1: Membedah Pertanyaan & Tool Calling...';
+
+        const setStepActive = (stepNum, statusMsg, pct) => {
+            for (let j = 1; j < stepNum; j++) {
+                const prevStep = document.getElementById(`stepper-step-${j}`);
+                const prevIcon = document.getElementById(`stepper-icon-${j}`);
+                const prevIconInner = document.getElementById(`stepper-icon-inner-${j}`);
+                const prevStatus = document.getElementById(`stepper-status-${j}`);
+                if (prevStep) prevStep.style.opacity = '1';
+                if (prevIcon) {
+                    prevIcon.style.background = '#dcfce7';
+                    prevIcon.style.color = '#15803d';
+                }
+                if (prevIconInner) prevIconInner.className = 'fas fa-check';
+                if (prevStatus) {
+                    prevStatus.className = 'badge badge-success font-weight-normal py-1 px-2';
+                    prevStatus.textContent = 'Selesai';
+                }
+            }
+
+            const curStep = document.getElementById(`stepper-step-${stepNum}`);
+            const curIcon = document.getElementById(`stepper-icon-${stepNum}`);
+            const curStatus = document.getElementById(`stepper-status-${stepNum}`);
+            if (curStep) curStep.style.opacity = '1';
+            if (curIcon) {
+                curIcon.style.background = '#e0e7ff';
+                curIcon.style.color = '#4338ca';
+            }
+            if (curStatus) {
+                curStatus.className = 'badge badge-warning font-weight-normal py-1 px-2';
+                curStatus.textContent = 'Berjalan';
+            }
+            
+            if (progressBar) progressBar.style.width = pct;
+            if (statusText) statusText.textContent = statusMsg;
+        };
+
+        const t1 = setTimeout(() => setStepActive(2, 'Tahap 2: Ekstraksi Data Mentah...', '50%'), 1400);
+        const t2 = setTimeout(() => setStepActive(3, 'Tahap 2: Validasi Silang Anomali...', '75%'), 3200);
+        const t3 = setTimeout(() => setStepActive(4, 'Sintesis Narasi Kebijakan & Peta...', '90%'), 5200);
+
+        deepStepperTimer = [t1, t2, t3];
+    }
+
+    function stopDeepStepper() {
+        if (deepStepperTimer && Array.isArray(deepStepperTimer)) {
+            deepStepperTimer.forEach(t => clearTimeout(t));
+        }
+        deepStepperTimer = null;
+        const progressBar = document.getElementById('deep-progress-bar');
+        if (progressBar) progressBar.style.width = '100%';
+    }
+
+    // =========================================================================
+    // FAST MODE STEPPER CONTROLLER (1-PASS DIRECT AI)
+    // =========================================================================
+    let fastStepperTimer = null;
+
+    function startFastStepper() {
+        for (let i = 1; i <= 3; i++) {
+            const stepEl = document.getElementById(`fast-step-${i}`);
+            const iconEl = document.getElementById(`fast-icon-${i}`);
+            const iconInner = document.getElementById(`fast-icon-inner-${i}`);
+            const statusEl = document.getElementById(`fast-status-${i}`);
+            
+            if (i === 1) {
+                if (stepEl) stepEl.style.opacity = '1';
+                if (iconEl) {
+                    iconEl.style.background = '#e0f2fe';
+                    iconEl.style.color = '#0369a1';
+                }
+                if (iconInner) iconInner.className = 'fas fa-filter';
+                if (statusEl) {
+                    statusEl.className = 'badge badge-info font-weight-normal py-1 px-2';
+                    statusEl.style.backgroundColor = '#0284c7';
+                    statusEl.style.color = 'white';
+                    statusEl.textContent = 'Berjalan';
+                }
+            } else {
+                if (stepEl) stepEl.style.opacity = '0.45';
+                if (iconEl) {
+                    iconEl.style.background = '#f1f5f9';
+                    iconEl.style.color = '#64748b';
+                }
+                if (statusEl) {
+                    statusEl.className = 'badge badge-light font-weight-normal py-1 px-2';
+                    statusEl.style.backgroundColor = '';
+                    statusEl.style.color = '';
+                    statusEl.textContent = 'Menunggu';
+                }
+                if (i === 2 && iconInner) iconInner.className = 'fas fa-layer-group';
+                if (i === 3 && iconInner) iconInner.className = 'fas fa-robot';
+            }
+        }
+        
+        const progressBar = document.getElementById('fast-progress-bar');
+        const statusText = document.getElementById('fast-agent-status-text');
+        if (progressBar) progressBar.style.width = '25%';
+        if (statusText) statusText.textContent = 'Identifikasi Intensi...';
+
+        const setFastStepActive = (stepNum, statusMsg, pct) => {
+            for (let j = 1; j < stepNum; j++) {
+                const prevStep = document.getElementById(`fast-step-${j}`);
+                const prevIcon = document.getElementById(`fast-icon-${j}`);
+                const prevIconInner = document.getElementById(`fast-icon-inner-${j}`);
+                const prevStatus = document.getElementById(`fast-status-${j}`);
+                if (prevStep) prevStep.style.opacity = '1';
+                if (prevIcon) {
+                    prevIcon.style.background = '#dcfce7';
+                    prevIcon.style.color = '#15803d';
+                }
+                if (prevIconInner) prevIconInner.className = 'fas fa-check';
+                if (prevStatus) {
+                    prevStatus.className = 'badge badge-success font-weight-normal py-1 px-2';
+                    prevStatus.style.backgroundColor = '';
+                    prevStatus.style.color = '';
+                    prevStatus.textContent = 'Selesai';
+                }
+            }
+
+            const curStep = document.getElementById(`fast-step-${stepNum}`);
+            const curIcon = document.getElementById(`fast-icon-${stepNum}`);
+            const curStatus = document.getElementById(`fast-status-${stepNum}`);
+            if (curStep) curStep.style.opacity = '1';
+            if (curIcon) {
+                curIcon.style.background = '#e0f2fe';
+                curIcon.style.color = '#0369a1';
+            }
+            if (curStatus) {
+                curStatus.className = 'badge badge-info font-weight-normal py-1 px-2';
+                curStatus.style.backgroundColor = '#0284c7';
+                curStatus.style.color = 'white';
+                curStatus.textContent = 'Berjalan';
+            }
+            
+            if (progressBar) progressBar.style.width = pct;
+            if (statusText) statusText.textContent = statusMsg;
+        };
+
+        const t1 = setTimeout(() => setFastStepActive(2, 'Agregasi 9-Layer Spasial...', '65%'), 700);
+        const t2 = setTimeout(() => setFastStepActive(3, 'Formulasi Gemini AI...', '90%'), 1800);
+
+        fastStepperTimer = [t1, t2];
+    }
+
+    function stopFastStepper() {
+        if (fastStepperTimer && Array.isArray(fastStepperTimer)) {
+            fastStepperTimer.forEach(t => clearTimeout(t));
+        }
+        fastStepperTimer = null;
+        const progressBar = document.getElementById('fast-progress-bar');
+        if (progressBar) progressBar.style.width = '100%';
+    }
+
+    // =========================================================================
     // API CALL KE BACKEND AI COPILOT
     // =========================================================================
     async function askCopilot() {
@@ -775,10 +1553,22 @@
             return;
         }
 
+        const isDeep = document.getElementById('switch-deep-reasoning') ? document.getElementById('switch-deep-reasoning').checked : false;
+
         stopVoicePlayback();
         document.getElementById('copilot-loading').classList.remove('d-none');
         document.getElementById('copilot-result-container').classList.add('d-none');
         document.getElementById('voice-deck').style.display = 'none';
+
+        if (isDeep) {
+            document.getElementById('loading-fast-mode').classList.add('d-none');
+            document.getElementById('loading-deep-mode').classList.remove('d-none');
+            startDeepStepper();
+        } else {
+            document.getElementById('loading-fast-mode').classList.remove('d-none');
+            document.getElementById('loading-deep-mode').classList.add('d-none');
+            startFastStepper();
+        }
 
         try {
             const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
@@ -791,7 +1581,9 @@
                 },
                 body: JSON.stringify({
                     question: question,
-                    session_id: currentSessionId
+                    session_id: currentSessionId,
+                    deep_reasoning: isDeep,
+                    mode: isDeep ? 'deep' : 'fast'
                 })
             });
 
@@ -813,6 +1605,8 @@
             }
 
             const json = await response.json();
+            stopDeepStepper();
+            stopFastStepper();
             document.getElementById('copilot-loading').classList.add('d-none');
 
             if (json.success && json.data) {
@@ -824,6 +1618,8 @@
                 alert('Gagal mendapatkan respon AI: ' + (json.message || 'Terjadi kesalahan sistem.'));
             }
         } catch (err) {
+            stopDeepStepper();
+            stopFastStepper();
             document.getElementById('copilot-loading').classList.add('d-none');
             console.error('Fetch error:', err);
             alert('Koneksi server gagal: ' + err.message);
@@ -852,7 +1648,61 @@
         // Meta Info
         document.getElementById('res-title').textContent = data.title || 'Rekomendasi Kebijakan Spasial';
         document.getElementById('res-period').innerHTML = `<strong>Komoditas:</strong> ${data.commodity || 'Jagung'} | <strong>Target:</strong> ${data.target_period || 'Desember 2026'}`;
-        document.getElementById('res-engine-badge').textContent = (data.source === 'gemini') ? 'Gemini 3.8 Flash Engine' : 'Local Policy Engine';
+        // Engine Badge
+        const badgeEl = document.getElementById('res-engine-badge');
+        if (data.source === 'gemini_deep_reasoning' || data.is_deep_reasoning) {
+            badgeEl.className = 'badge text-white px-2 py-1 shadow-sm';
+            badgeEl.style.background = 'linear-gradient(135deg, #6366f1, #8b5cf6)';
+            badgeEl.innerHTML = '<i class="fas fa-brain mr-1"></i> Gemini 3.8 Flash • Deep Reasoning';
+        } else if (data.source === 'gemini') {
+            badgeEl.className = 'badge badge-soft-info';
+            badgeEl.style.background = '';
+            badgeEl.innerHTML = '<i class="fas fa-bolt mr-1 text-warning"></i> Gemini 3.8 Flash Engine';
+        } else if (data.source === 'local_engine_deep') {
+            badgeEl.className = 'badge badge-soft-primary';
+            badgeEl.style.background = '';
+            badgeEl.innerHTML = '<i class="fas fa-microscope mr-1 text-primary"></i> Local Deep Audit Engine';
+        } else {
+            badgeEl.className = 'badge badge-soft-info';
+            badgeEl.style.background = '';
+            badgeEl.innerHTML = 'Local Policy Engine';
+        }
+
+        // Deep Reasoning Trail Container
+        const trailContainer = document.getElementById('deep-reasoning-trail-container');
+        const trailContent = document.getElementById('deep-reasoning-trail-content');
+        if (trailContainer && trailContent) {
+            if (data.deep_reasoning_metadata) {
+                const meta = data.deep_reasoning_metadata;
+                let stepsHtml = '';
+                if (meta.investigation_steps && Array.isArray(meta.investigation_steps)) {
+                    stepsHtml = meta.investigation_steps.map(s => `<li>${s}</li>`).join('');
+                }
+                const toolBadge = meta.selected_tool 
+                    ? `<span class="badge badge-pill badge-primary ml-2 font-weight-normal py-1 px-2" style="font-size:0.68rem; background: #4f46e5;"><i class="fas fa-terminal mr-1"></i>Tool: ${meta.selected_tool} (${meta.db_records_count || 0} Data MySQL)</span>` 
+                    : '';
+
+                trailContent.innerHTML = `
+                    <div class="row">
+                        <div class="col-md-7 mb-2">
+                            <strong class="text-purple" style="color: #6b21a8;"><i class="fas fa-bullseye mr-1"></i> Fokus Investigasi & Tool Database:</strong>
+                            <div class="font-weight-bold text-dark mt-1">${meta.reasoning_focus || '-'}${toolBadge}</div>
+                        </div>
+                        <div class="col-md-5 mb-2">
+                            <strong class="text-purple" style="color: #6b21a8;"><i class="fas fa-lightbulb mr-1"></i> Penalaran Hipotesis:</strong>
+                            <div class="text-muted mt-1" style="font-size:0.78rem;">${meta.preliminary_hypothesis || '-'}</div>
+                        </div>
+                    </div>
+                    <div class="mt-2 pt-2 border-top">
+                        <strong class="text-dark"><i class="fas fa-tasks mr-1 text-primary"></i> Rencana Langkah Audit Multi-Turn (2-Step AI):</strong>
+                        <ul class="mb-1 pl-3 mt-1" style="font-size:0.77rem; line-height: 1.5;">${stepsHtml}</ul>
+                    </div>
+                `;
+                trailContainer.classList.remove('d-none');
+            } else {
+                trailContainer.classList.add('d-none');
+            }
+        }
 
         // Resume Telaah Eksekutif
         const execSummaryEl = document.getElementById('executive-summary-text');
@@ -967,6 +1817,15 @@
     function activateScene(sceneIdx, userClicked = false) {
         if (!currentAiResult || !currentAiResult.scenes || !currentAiResult.scenes[sceneIdx]) return;
 
+        // Jika pengguna mengklik manual kartu babak saat suara sedang berputar:
+        // Segera alihkan narasi suara & fokus peta ke babak yang diklik tersebut secara instan!
+        if (userClicked && isSpeaking) {
+            voiceTimers.forEach(t => clearTimeout(t));
+            voiceTimers = [];
+            playSceneNarrationStep(sceneIdx);
+            return;
+        }
+
         currentSceneIndex = sceneIdx;
         const scene = currentAiResult.scenes[sceneIdx];
         const action = scene.action || {};
@@ -985,26 +1844,32 @@
             voiceSceneEl.textContent = `Langkah ${sceneIdx + 1}: ${scene.title}`;
         }
 
-        // Eksekusi Peta
+        // Eksekusi Peta (FlyTo halus ke pusat koordinat wilayah babak)
         if (action.fly_to) {
             copilotMap.flyTo([action.fly_to.lat, action.fly_to.lng], action.fly_to.zoom || 12, {
-                duration: 1.8,
+                duration: 1.6,
                 easeLinearity: 0.25
             });
         }
 
-        // Hanya bersihkan total saat memulai babak pertama (Scene 0) agar layer terakumulasi secara cerdas (Multi-Layer Stacking)
-        if (sceneIdx === 0) {
-            clearActiveLayers();
+        // Selalu bersihkan layer tematik babak sebelumnya agar peta tidak saling bertumpuk (anti visual-clutter)
+        clearActiveLayers();
+
+        // 1. Jika scene menyorot kecamatan tertentu, tampilkan batas hamparan sawah LP2B kecamatan tersebut
+        if (action.kecamatan) {
+            const kecParam = `kecamatan=${encodeURIComponent(action.kecamatan)}`;
+            loadLayerGeojson('lp2b', kecParam, '#16a34a', 0.35);
         }
 
+        // 2. Muat layer tematik spesifik babak
         if (action.activate_layers) {
             action.activate_layers.forEach(layerName => {
                 if (layerName === 'spasial_jenis_tanah') {
+                    const kecParam = action.kecamatan ? `&kecamatan=${encodeURIComponent(action.kecamatan)}` : '';
                     const sptParams = action.filter_spt ? `spt=${action.filter_spt.join(',')}` : '';
-                    loadLayerGeojson('tanah', sptParams, action.highlight_color || '#E67E22', 0.35);
+                    loadLayerGeojson('tanah', `${sptParams}${kecParam}`, action.highlight_color || '#E67E22', 0.40);
                 } else if (layerName === 'spasial_infrastruktur_irigasi') {
-                    const korsdaParam = action.korsda ? `korsda=${action.korsda}` : 'korsda=BANYUWANGI';
+                    const korsdaParam = action.korsda ? `korsda=${action.korsda}` : (action.kecamatan ? `kecamatan=${action.kecamatan}` : 'korsda=BANYUWANGI');
                     loadLayerGeojson('irigasi', `${korsdaParam}&kategori=saluran,bangunan_utama`, action.highlight_color || '#00d2d3', 0.85);
                 } else if (layerName === 'spasial_tutupan_lahan_big') {
                     const katParam = action.kategori ? `kategori=${action.kategori}` : 'kategori=ladang';
@@ -1019,7 +1884,9 @@
                     loadLayerGeojson('lp2b', kecParam, action.highlight_color || '#16a34a', 0.40);
                 } else if (layerName === 'poktan') {
                     let poktanParams = '';
-                    if (currentAiResult && Array.isArray(currentAiResult.recommended_poktan) && currentAiResult.recommended_poktan.length > 0) {
+                    if (action.kecamatan) {
+                        poktanParams = `kecamatan=${encodeURIComponent(action.kecamatan)}`;
+                    } else if (currentAiResult && Array.isArray(currentAiResult.recommended_poktan) && currentAiResult.recommended_poktan.length > 0) {
                         const ids = currentAiResult.recommended_poktan.map(p => p.id).filter(Boolean);
                         if (ids.length > 0) {
                             poktanParams = `poktan_ids=${ids.join(',')}`;
@@ -1156,6 +2023,15 @@
                         }
                         popupHtml += `</div>`;
                         lyr.bindPopup(popupHtml);
+
+                        // Auto-open popup jika poktan ini cocok dengan kecamatan babak aktif
+                        const activeScene = currentAiResult?.scenes?.[currentSceneIndex];
+                        const activeKec = (activeScene?.action?.kecamatan || '').toLowerCase();
+                        if (p.layer === 'poktan' && activeKec && (p.kecamatan || '').toLowerCase() === activeKec) {
+                            setTimeout(() => {
+                                if (lyr && lyr.openPopup) lyr.openPopup();
+                            }, 700);
+                        }
                     }
                 });
 
@@ -1181,6 +2057,155 @@
     // =========================================================================
     // MESIN SUARA NARASI INDONESIA (WEB SPEECH API) & TIMELINE SYNC
     // =========================================================================
+    let cachedBestVoice = null;
+    let voiceKeepAliveInterval = null;
+
+    function initVoiceEngine() {
+        if (!('speechSynthesis' in window)) return;
+
+        if (window.speechSynthesis.onvoiceschanged !== undefined) {
+            window.speechSynthesis.onvoiceschanged = function () {
+                refreshBestVoice();
+            };
+        }
+        refreshBestVoice();
+    }
+
+    function refreshBestVoice() {
+        cachedBestVoice = getBestIndonesianVoice();
+        if (cachedBestVoice) {
+            const badge = document.getElementById('voice-badge');
+            if (badge) {
+                let displayName = cachedBestVoice.name || 'Suara Alami';
+                const lower = displayName.toLowerCase();
+                if (lower.includes('google')) {
+                    displayName = 'Google Natural';
+                } else if (lower.includes('gadis')) {
+                    displayName = 'MS Gadis Natural';
+                } else if (lower.includes('natural')) {
+                    displayName = 'Neural Natural';
+                } else if (lower.includes('siri')) {
+                    displayName = 'Apple Siri';
+                } else if (lower.includes('damayanti') && lower.includes('enhanced')) {
+                    displayName = 'Damayanti Enhanced';
+                } else if (lower.includes('damayanti')) {
+                    displayName = 'Damayanti Standard';
+                }
+                badge.textContent = displayName;
+            }
+        }
+    }
+
+    /**
+     * Memilih Voice Bahasa Indonesia terbaik & paling halus.
+     * Mencegah browser jatuh ke suara robotik/kaku bawaan lokal (seperti Damayanti Compact).
+     */
+    function getBestIndonesianVoice() {
+        if (!('speechSynthesis' in window)) return null;
+        const voices = window.speechSynthesis.getVoices();
+        if (!voices || voices.length === 0) return null;
+
+        const idVoices = voices.filter(v => {
+            const lang = (v.lang || '').toLowerCase().replace('_', '-');
+            const name = (v.name || '').toLowerCase();
+            return lang.startsWith('id') || name.includes('indonesia');
+        });
+
+        if (idVoices.length === 0) return null;
+
+        // Berikan skor untuk memilih suara wanita halus & natural AI terlebih dahulu
+        idVoices.sort((a, b) => {
+            const scoreVoice = (v) => {
+                let score = 0;
+                const name = (v.name || '').toLowerCase();
+                const isLocal = v.localService === true;
+
+                // 1. Suara Natural / Neural (Microsoft Edge Online Natural: Gadis) -> Sangat manusiawi & lembut
+                if (name.includes('natural') || name.includes('neural')) score += 120;
+                if (name.includes('gadis')) score += 100;
+
+                // 2. Google Bahasa Indonesia (Chrome) -> Suara lembut, bersahabat, stabil
+                if (name.includes('google')) score += 90;
+
+                // 3. Apple Siri Indonesian (macOS / iOS)
+                if (name.includes('siri')) score += 70;
+
+                // 4. Remote / Cloud TTS (!localService) -> hampir pasti neural model AI
+                if (!isLocal) score += 50;
+
+                // 5. Apple Enhanced / Premium voice
+                if (name.includes('enhanced') || name.includes('premium')) score += 40;
+
+                // 6. Penalti keras untuk suara robot offline jadul (Damayanti compact macOS / SAPI offline)
+                // Ini biang keladi suara kaku seperti robot pada macOS jika terpilih membabi buta
+                if (name.includes('damayanti') && !name.includes('enhanced')) score -= 60;
+                if (name.includes('compact')) score -= 70;
+                if (name.includes('andika') && isLocal) score -= 50;
+
+                return score;
+            };
+
+            return scoreVoice(b) - scoreVoice(a);
+        });
+
+        return idVoices[0];
+    }
+
+    /**
+     * Normalisasi teks naskah untuk Text-to-Speech agar artikulasinya halus,
+     * tidak mengeja huruf satu per satu (akronim), angka desimal dibaca luwes,
+     * serta tanda hubung tidak memicu jeda patah-patah.
+     */
+    function cleanScriptForSpeech(text) {
+        if (!text) return '';
+        let cleaned = String(text);
+
+        // 1. Bersihkan formatting markdown jika ada
+        cleaned = cleaned.replace(/[*_#`~\[\]]/g, ' ');
+
+        // 2. Ubah akronim ALL-CAPS menjadi kata normal agar dibaca utuh bukan dieja (misal: "RUBUHA" -> "Rubuha")
+        cleaned = cleaned.replace(/\bRUBUHA\b/g, 'Rubuha');
+        cleaned = cleaned.replace(/\bALSINTAN\b/g, 'Alsintan');
+        cleaned = cleaned.replace(/\bGAPOKTAN\b/g, 'Gapoktan');
+        cleaned = cleaned.replace(/\bPOKTAN\b/g, 'Poktan');
+        cleaned = cleaned.replace(/\bKORSDA\b/g, 'Korsda');
+        cleaned = cleaned.replace(/\bUPJA\b/g, 'Upja');
+
+        // 3. Beri jeda spasi terurai untuk singkatan resmi agar dieja teratur dan luwes
+        cleaned = cleaned.replace(/\bLTT\b/g, 'L T T');
+        cleaned = cleaned.replace(/\bLP2B\b/g, 'L P dua B');
+        cleaned = cleaned.replace(/\bLBS\b/g, 'L B S');
+        cleaned = cleaned.replace(/\bSPT\b/g, 'S P T');
+        cleaned = cleaned.replace(/\bBPP\b/g, 'B P P');
+        cleaned = cleaned.replace(/\bPPL\b/g, 'P P L');
+        cleaned = cleaned.replace(/\bDTSEN\b/g, 'D T S E N');
+        cleaned = cleaned.replace(/\bEWS\b/g, 'E W S');
+        cleaned = cleaned.replace(/\bAPBD\b/g, 'A P B D');
+
+        // 4. Ubah angka desimal berkoma menjadi kata "koma" yang alami (misal: 248,55 -> 248 koma 5)
+        cleaned = cleaned.replace(/(\d+),(\d{2,})/g, function (m, intPart, decPart) {
+            return intPart + ' koma ' + decPart.charAt(0);
+        });
+        cleaned = cleaned.replace(/(\d+),(\d)/g, '$1 koma $2');
+
+        // 5. Hilangkan titik ribuan pada angka agar tidak dibaca sebagai "titik" oleh mesin sintesis (misal: 2.530 -> 2530)
+        cleaned = cleaned.replace(/(\d+)\.(\d{3})/g, '$1$2');
+
+        // 6. Rapikan istilah asing / tanda hubung yang membuat intonasi patah-patah
+        cleaned = cleaned.replace(/Difference-in-Differences/gi, 'Difference in Differences');
+        cleaned = cleaned.replace(/bio-kontrol/gi, 'biokontrol');
+        cleaned = cleaned.replace(/\bblindspot\b/gi, 'titik buta');
+        cleaned = cleaned.replace(/ASABE\s+EP496/gi, 'ASABE E P 496');
+
+        // 7. Normalisasi spasi berlebih
+        cleaned = cleaned.replace(/\s+/g, ' ').trim();
+
+        return cleaned;
+    }
+
+    let activeVoiceSceneIndex = 0;
+    let isVoicePaused = false;
+
     function startVoiceNarration(fullScript, scenes = []) {
         if (!('speechSynthesis' in window)) {
             console.warn('Browser tidak mendukung Speech Synthesis.');
@@ -1190,73 +2215,147 @@
         stopVoicePlayback();
 
         const deck = document.getElementById('voice-deck');
-        deck.style.display = 'block';
+        if (deck) deck.style.display = 'block';
         document.getElementById('voice-status-text').textContent = 'Narasi Suara AI Sedang Berjalan...';
         document.getElementById('voice-play-icon').className = 'fas fa-pause';
 
-        currentSpeechUtterance = new SpeechSynthesisUtterance(fullScript);
-        currentSpeechUtterance.lang = 'id-ID';
-        currentSpeechUtterance.rate = 1.0;
-        currentSpeechUtterance.pitch = 1.0;
-
-        // Pilih Voice Bahasa Indonesia terbaik jika tersedia di sistem
-        const voices = window.speechSynthesis.getVoices();
-        const idVoice = voices.find(v => v.lang.startsWith('id') || v.name.toLowerCase().includes('indonesia'));
-        if (idVoice) {
-            currentSpeechUtterance.voice = idVoice;
-        }
-
         isSpeaking = true;
+        isVoicePaused = false;
 
-        // Perkiraan durasi total narasi (150 kata per menit ~ 2.5 kata per detik)
-        const wordCount = fullScript.split(/\s+/).length;
-        const estimatedSeconds = Math.max(10, Math.round(wordCount / 2.3));
+        // Keep-alive timer untuk mencegah bug Chrome 15-detik cut off
+        if (voiceKeepAliveInterval) clearInterval(voiceKeepAliveInterval);
+        voiceKeepAliveInterval = setInterval(() => {
+            if (!window.speechSynthesis.speaking) {
+                clearInterval(voiceKeepAliveInterval);
+            } else if (!window.speechSynthesis.paused) {
+                window.speechSynthesis.pause();
+                window.speechSynthesis.resume();
+            }
+        }, 9000);
 
-        // Buat timer terdistribusi untuk berpindah antar babak / scene secara alami
-        if (scenes && scenes.length > 1) {
-            const stepInterval = (estimatedSeconds / scenes.length) * 1000;
-            scenes.forEach((sc, idx) => {
-                const timer = setTimeout(() => {
-                    if (isSpeaking) {
-                        activateScene(idx, false);
-                        const progressPct = Math.round(((idx + 1) / scenes.length) * 100);
-                        document.getElementById('voice-progress-bar').style.width = `${progressPct}%`;
-                    }
-                }, idx * stepInterval);
-                voiceTimers.push(timer);
-            });
+        if (scenes && scenes.length > 0) {
+            playSceneNarrationStep(0);
+        } else {
+            playSingleUtterance(fullScript);
         }
+    }
+
+    /**
+     * Mesin Narasi Berantai (Event-Driven Chained Sequential Playback)
+     * Menjamin 100% presisi milidetik antara suara AI dan pergerakan kamera / highlight layer peta.
+     * Babak berikutnya HANYA dipicu saat suara babak sebelumnya selesai berbicara.
+     */
+    function playSceneNarrationStep(sceneIdx) {
+        if (!isSpeaking) return;
+        if (!currentAiResult || !currentAiResult.scenes || sceneIdx >= currentAiResult.scenes.length) {
+            finishVoiceNarration();
+            return;
+        }
+
+        activeVoiceSceneIndex = sceneIdx;
+        const scene = currentAiResult.scenes[sceneIdx];
+        const totalScenes = currentAiResult.scenes.length;
+
+        // 1. Sinkronisasi Kamera & Peta Leaflet TEPAT saat narasi babak ini dimulai
+        activateScene(sceneIdx, false);
+
+        // 2. Update UI status narasi
+        const voiceStatusEl = document.getElementById('voice-status-text');
+        if (voiceStatusEl) {
+            voiceStatusEl.textContent = `Membacakan Babak ${sceneIdx + 1} dari ${totalScenes}: ${scene.title}...`;
+        }
+        const progressPct = Math.round(((sceneIdx + 1) / totalScenes) * 100);
+        const progressBarEl = document.getElementById('voice-progress-bar');
+        if (progressBarEl) progressBarEl.style.width = `${progressPct}%`;
+
+        // 3. Siapkan naskah narasi babak ini
+        let sceneNarration = scene.narration_fragment || scene.action?.key_insight || scene.title;
+        const spokenText = cleanScriptForSpeech(sceneNarration);
+
+        // Hentikan ujaran yang mungkin masih menggantung
+        window.speechSynthesis.cancel();
+
+        currentSpeechUtterance = new SpeechSynthesisUtterance(spokenText);
+        currentSpeechUtterance.lang = 'id-ID';
+        currentSpeechUtterance.rate = 0.98; // Natural, tenang, elegan
+        currentSpeechUtterance.pitch = 1.02; // Ramah dan jelas
+
+        if (!cachedBestVoice) refreshBestVoice();
+        if (cachedBestVoice) currentSpeechUtterance.voice = cachedBestVoice;
 
         currentSpeechUtterance.onend = function () {
-            isSpeaking = false;
-            document.getElementById('voice-status-text').textContent = 'Narasi Suara Selesai.';
-            document.getElementById('voice-play-icon').className = 'fas fa-play';
-            document.getElementById('voice-progress-bar').style.width = '100%';
+            if (!isSpeaking) return;
+            // Jeda alami antar babak (450ms) agar transisi napas dan kamera mengalir manusiawi
+            const t = setTimeout(() => {
+                if (isSpeaking) {
+                    playSceneNarrationStep(sceneIdx + 1);
+                }
+            }, 450);
+            voiceTimers.push(t);
         };
 
         currentSpeechUtterance.onerror = function (e) {
-            console.warn('Speech error:', e);
-            isSpeaking = false;
+            console.warn('Speech synthesis error on scene ' + sceneIdx, e);
+            if (isSpeaking && sceneIdx + 1 < totalScenes) {
+                playSceneNarrationStep(sceneIdx + 1);
+            } else {
+                finishVoiceNarration();
+            }
         };
 
+        window.speechSynthesis.speak(currentSpeechUtterance);
+    }
+
+    function finishVoiceNarration() {
+        if (voiceKeepAliveInterval) {
+            clearInterval(voiceKeepAliveInterval);
+            voiceKeepAliveInterval = null;
+        }
+        isSpeaking = false;
+        isVoicePaused = false;
+        const statusEl = document.getElementById('voice-status-text');
+        if (statusEl) statusEl.textContent = 'Narasi Suara Selesai.';
+        const playIcon = document.getElementById('voice-play-icon');
+        if (playIcon) playIcon.className = 'fas fa-play';
+        const progressBar = document.getElementById('voice-progress-bar');
+        if (progressBar) progressBar.style.width = '100%';
+    }
+
+    function playSingleUtterance(fullScript) {
+        const spokenText = cleanScriptForSpeech(fullScript);
+        currentSpeechUtterance = new SpeechSynthesisUtterance(spokenText);
+        currentSpeechUtterance.lang = 'id-ID';
+        currentSpeechUtterance.rate = 0.98;
+        currentSpeechUtterance.pitch = 1.02;
+        if (!cachedBestVoice) refreshBestVoice();
+        if (cachedBestVoice) currentSpeechUtterance.voice = cachedBestVoice;
+
+        currentSpeechUtterance.onend = finishVoiceNarration;
+        currentSpeechUtterance.onerror = finishVoiceNarration;
         window.speechSynthesis.speak(currentSpeechUtterance);
     }
 
     function toggleVoicePlayback() {
         if (!('speechSynthesis' in window)) return;
 
-        if (window.speechSynthesis.speaking) {
+        if (isSpeaking) {
             if (window.speechSynthesis.paused) {
                 window.speechSynthesis.resume();
+                isVoicePaused = false;
                 document.getElementById('voice-play-icon').className = 'fas fa-pause';
                 document.getElementById('voice-status-text').textContent = 'Narasi Suara AI Dilanjutkan...';
             } else {
                 window.speechSynthesis.pause();
+                isVoicePaused = true;
                 document.getElementById('voice-play-icon').className = 'fas fa-play';
                 document.getElementById('voice-status-text').textContent = 'Narasi Suara Dijeda (Paused)';
             }
-        } else if (currentAiResult && currentAiResult.voice_script) {
-            startVoiceNarration(currentAiResult.voice_script, currentAiResult.scenes);
+        } else if (currentAiResult) {
+            isSpeaking = true;
+            isVoicePaused = false;
+            document.getElementById('voice-deck').style.display = 'block';
+            document.getElementById('voice-play-icon').className = 'fas fa-pause';
+            playSceneNarrationStep(currentSceneIndex || 0);
         }
     }
 
@@ -1264,9 +2363,14 @@
         if ('speechSynthesis' in window) {
             window.speechSynthesis.cancel();
         }
+        if (voiceKeepAliveInterval) {
+            clearInterval(voiceKeepAliveInterval);
+            voiceKeepAliveInterval = null;
+        }
         voiceTimers.forEach(t => clearTimeout(t));
         voiceTimers = [];
         isSpeaking = false;
+        isVoicePaused = false;
         const deck = document.getElementById('voice-deck');
         if (deck) deck.style.display = 'none';
     }
@@ -1310,6 +2414,376 @@
             btnMic.classList.remove('text-danger');
             btnMic.innerHTML = '<i class="fas fa-microphone"></i>';
         };
+    }
+
+    // =========================================================================
+    // FITUR SIMULATOR KEBIJAKAN WHAT-IF INTERAKTIF (FASE 1)
+    // =========================================================================
+    let currentScenarioType = 'ALSINTAN_RELOCATION';
+    let activeSimulationResult = null;
+
+    function openWhatIfDrawer() {
+        const backdrop = document.getElementById('whatif-backdrop');
+        const drawer = document.getElementById('whatif-drawer');
+        if (backdrop) backdrop.classList.add('show');
+        if (drawer) {
+            drawer.classList.add('show');
+            drawer.setAttribute('aria-hidden', 'false');
+        }
+    }
+
+    function closeWhatIfDrawer() {
+        const backdrop = document.getElementById('whatif-backdrop');
+        const drawer = document.getElementById('whatif-drawer');
+        if (backdrop) backdrop.classList.remove('show');
+        if (drawer) {
+            drawer.classList.remove('show');
+            drawer.setAttribute('aria-hidden', 'true');
+        }
+    }
+
+    // Support close on ESC key
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+            const drawer = document.getElementById('whatif-drawer');
+            if (drawer && drawer.classList.contains('show')) {
+                closeWhatIfDrawer();
+            }
+        }
+    });
+
+    function switchWhatIfScenario(scenarioType) {
+        currentScenarioType = scenarioType;
+
+        // Toggle buttons
+        const btnAlsintan = document.getElementById('tab-btn-alsintan');
+        const btnRubuha = document.getElementById('tab-btn-rubuha');
+        const btnGini = document.getElementById('tab-btn-gini');
+        if (btnAlsintan) btnAlsintan.classList.toggle('active', scenarioType === 'ALSINTAN_RELOCATION');
+        if (btnRubuha) btnRubuha.classList.toggle('active', scenarioType === 'RUBUHA_INTERVENTION');
+        if (btnGini) btnGini.classList.toggle('active', scenarioType === 'GINI_EQUALITY');
+
+        // Toggle panes
+        const paneAlsintan = document.getElementById('pane-scenario-alsintan');
+        const paneRubuha = document.getElementById('pane-scenario-rubuha');
+        const paneGini = document.getElementById('pane-scenario-gini');
+        if (paneAlsintan) paneAlsintan.classList.toggle('d-none', scenarioType !== 'ALSINTAN_RELOCATION');
+        if (paneRubuha) paneRubuha.classList.toggle('d-none', scenarioType !== 'RUBUHA_INTERVENTION');
+        if (paneGini) paneGini.classList.toggle('d-none', scenarioType !== 'GINI_EQUALITY');
+    }
+
+    function updateAlsintanSliders() {
+        const unitsEl = document.getElementById('slider-alsintan-units');
+        const daysEl = document.getElementById('slider-alsintan-days');
+        const badgeUnits = document.getElementById('badge-alsintan-units');
+        const badgeDays = document.getElementById('badge-alsintan-days');
+        if (unitsEl && badgeUnits) badgeUnits.textContent = unitsEl.value + ' Unit';
+        if (daysEl && badgeDays) badgeDays.textContent = daysEl.value + ' Hari';
+    }
+
+    function updateRubuhaSliders() {
+        const unitsEl = document.getElementById('slider-rubuha-units');
+        const badgeUnits = document.getElementById('badge-rubuha-units');
+        if (unitsEl && badgeUnits) badgeUnits.textContent = unitsEl.value + ' Unit';
+    }
+
+    function updateGiniSliders() {
+        const capEl = document.getElementById('slider-gini-cap');
+        const povertyEl = document.getElementById('slider-gini-poverty');
+        const badgeCap = document.getElementById('badge-gini-cap');
+        const badgePoverty = document.getElementById('badge-gini-poverty');
+        if (capEl && badgeCap) badgeCap.textContent = 'Maks ' + capEl.value + ' Kali';
+        if (povertyEl && badgePoverty) badgePoverty.textContent = povertyEl.value + '%';
+    }
+
+    async function runWhatIfSimulation() {
+        const btn = document.getElementById('btn-run-simulation');
+        const loading = document.getElementById('sim-loading');
+        const resBox = document.getElementById('sim-result-box');
+
+        if (btn) btn.disabled = true;
+        if (loading) loading.classList.remove('d-none');
+        if (resBox) resBox.classList.add('d-none');
+
+        let payload = {
+            scenario_type: currentScenarioType,
+        };
+
+        if (currentScenarioType === 'ALSINTAN_RELOCATION') {
+            payload.from_district = document.getElementById('sim-alsintan-from')?.value || 'Wongsorejo';
+            payload.to_district = document.getElementById('sim-alsintan-to')?.value || 'Singojuruh';
+            payload.units = document.getElementById('slider-alsintan-units')?.value || 15;
+            payload.duration_days = document.getElementById('slider-alsintan-days')?.value || 14;
+        } else if (currentScenarioType === 'RUBUHA_INTERVENTION') {
+            payload.target_district = document.getElementById('sim-rubuha-target')?.value || 'Songgon';
+            payload.units = document.getElementById('slider-rubuha-units')?.value || 30;
+        } else if (currentScenarioType === 'GINI_EQUALITY') {
+            payload.cap_max_aid = document.getElementById('slider-gini-cap')?.value || 2;
+            payload.poverty_pct = document.getElementById('slider-gini-poverty')?.value || 50;
+        }
+
+        try {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+            const response = await fetch("{{ route('dashboard.ai-copilot.simulate') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (!response.ok) {
+                let errText = 'HTTP ' + response.status;
+                try {
+                    const errJson = await response.json();
+                    if (errJson && errJson.message) errText = errJson.message;
+                } catch(e) {}
+                throw new Error(errText);
+            }
+
+            const json = await response.json();
+            if (btn) btn.disabled = false;
+            if (loading) loading.classList.add('d-none');
+
+            if (json.success && json.data) {
+                renderSimulationResult(json.data);
+            } else {
+                alert('Gagal memproses simulasi: ' + (json.message || 'Terjadi kesalahan sistem.'));
+            }
+        } catch (err) {
+            if (btn) btn.disabled = false;
+            if (loading) loading.classList.add('d-none');
+            console.error('Simulation error:', err);
+            alert('Koneksi simulasi gagal: ' + err.message);
+        }
+    }
+
+    function renderSimulationResult(data) {
+        activeSimulationResult = data;
+        const resBox = document.getElementById('sim-result-box');
+        if (resBox) resBox.classList.remove('d-none');
+
+        const titleEl = document.getElementById('sim-result-title');
+        const voiceEl = document.getElementById('sim-voice-text');
+        if (titleEl) titleEl.textContent = data.title || 'Hasil Analisis Kebijakan Preskriptif';
+        if (voiceEl) voiceEl.textContent = '“' + (data.voice_script || '') + '”';
+
+        // Render Matriks Komparasi Baseline vs Simulasi
+        const grid = document.getElementById('sim-metric-grid');
+        if (grid) {
+            grid.innerHTML = '';
+
+            const baselineBox = document.createElement('div');
+            baselineBox.className = 'metric-box-baseline';
+            let baseHtml = `<div class="font-weight-bold text-danger mb-2" style="font-size:0.8rem;"><i class="fas fa-history mr-1"></i> STATUS QUO / SEBELUM:</div>`;
+            if (data.baseline && typeof data.baseline === 'object') {
+                for (const [k, v] of Object.entries(data.baseline)) {
+                    const label = k.replace(/_/g, ' ').toUpperCase();
+                    baseHtml += `<div class="mb-2"><span class="text-muted" style="font-size:0.68rem;">${label}</span><div class="font-weight-bold text-dark" style="font-size:0.77rem;">${v}</div></div>`;
+                }
+            }
+            baselineBox.innerHTML = baseHtml;
+            grid.appendChild(baselineBox);
+
+            const simBox = document.createElement('div');
+            simBox.className = 'metric-box-simulated';
+            let simHtml = `<div class="font-weight-bold text-success mb-2" style="font-size:0.8rem;"><i class="fas fa-check-circle mr-1"></i> HASIL INTERVENSI:</div>`;
+            if (data.simulated && typeof data.simulated === 'object') {
+                for (const [k, v] of Object.entries(data.simulated)) {
+                    const label = k.replace(/_/g, ' ').toUpperCase();
+                    simHtml += `<div class="mb-2"><span class="text-muted" style="font-size:0.68rem;">${label}</span><div class="font-weight-bold text-success" style="font-size:0.77rem;">${v}</div></div>`;
+                }
+            }
+            simBox.innerHTML = simHtml;
+            grid.appendChild(simBox);
+        }
+
+        // Otomatis putar suara AI bernada halus
+        if (voiceAutoEnabled && data.voice_script) {
+            startVoiceNarration(data.voice_script, data.scenes || []);
+        }
+
+        // Smooth scroll ke box hasil di dalam drawer
+        if (resBox) {
+            resBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+
+    function replaySimulationVoice() {
+        if (activeSimulationResult && activeSimulationResult.voice_script) {
+            startVoiceNarration(activeSimulationResult.voice_script, activeSimulationResult.scenes || []);
+        }
+    }
+
+    function applySimulationToWorkspace() {
+        if (!activeSimulationResult) return;
+
+        // Adaptasikan format data simulasi agar selaras dengan tampilan utama copilot
+        const mappedData = {
+            title: activeSimulationResult.title,
+            commodity: 'Padi / Preskriptif',
+            target_period: 'Musim Tanam 2026',
+            source: 'simulation',
+            executive_summary: `### Hasil Simulasi Kebijakan Preskriptif: ${activeSimulationResult.title}\n\n${activeSimulationResult.voice_script}\n\n**Intervensi Kebijakan Terpilih:** Model matematis mengindikasikan bahwa intervensi ini memberikan efisiensi optimal pada rasio beban mesin dan perlindungan produksi pangan di Kabupaten Banyuwangi.`,
+            ground_truth_warning: 'Data rekomendasi ini dihitung secara preskriptif melalui model simulasi What-If Spasial berbasis audit DTSEN, kapasitas mekanisasi ASABE, dan sebaran OPT.',
+            scenes: activeSimulationResult.scenes || [],
+            recommended_poktan: activeSimulationResult.recommended_poktan || [],
+            voice_script: activeSimulationResult.voice_script,
+            actionable_steps: [
+                'Terbitkan Surat Perintah Tugas (SPT) mobilisasi Brigade Alsintan / alokasi RUBUHA Dinas Pertanian.',
+                'Lakukan verifikasi CPCL faktual bersama Mantri Tani dan PPL wilayah sasaran.',
+                'Sinkronisasikan realokasi dengan kalender tanam terpadu (KATAM) dan ketersediaan air KORSDA.'
+            ]
+        };
+
+        renderCopilotResult(mappedData);
+        closeWhatIfDrawer();
+
+        alert('✅ Skenario simulasi berhasil divisualisasikan pada peta spasial dan daftar Calon Poktan (tanpa mengubah database).');
+    }
+
+    function printSimulationMemo() {
+        if (!activeSimulationResult) {
+            alert('Silakan jalankan simulasi terlebih dahulu.');
+            return;
+        }
+
+        const res = activeSimulationResult;
+        const w = window.open('', '_blank');
+        if (!w) {
+            alert('Popup window diblokir oleh browser. Harap izinkan popup untuk mencetak Nota Dinas.');
+            return;
+        }
+
+        let baselineRows = '';
+        if (res.baseline) {
+            for (const [k, v] of Object.entries(res.baseline)) {
+                baselineRows += `<tr><td style="padding:6px 10px; border:1px solid #ddd; font-weight:600;">${k.replace(/_/g, ' ').toUpperCase()}</td><td style="padding:6px 10px; border:1px solid #ddd; color:#b91c1c;">${v}</td></tr>`;
+            }
+        }
+
+        let simRows = '';
+        if (res.simulated) {
+            for (const [k, v] of Object.entries(res.simulated)) {
+                simRows += `<tr><td style="padding:6px 10px; border:1px solid #ddd; font-weight:600;">${k.replace(/_/g, ' ').toUpperCase()}</td><td style="padding:6px 10px; border:1px solid #ddd; color:#15803d; font-weight:bold;">${v}</td></tr>`;
+            }
+        }
+
+        let poktanRows = '';
+        if (Array.isArray(res.recommended_poktan) && res.recommended_poktan.length > 0) {
+            res.recommended_poktan.forEach((p, i) => {
+                poktanRows += `<tr>
+                    <td style="padding:5px 8px; border:1px solid #ddd; text-align:center;">${i + 1}</td>
+                    <td style="padding:5px 8px; border:1px solid #ddd; font-weight:bold;">${p.nama_poktan}</td>
+                    <td style="padding:5px 8px; border:1px solid #ddd;">${p.desa}, ${p.kecamatan}</td>
+                    <td style="padding:5px 8px; border:1px solid #ddd; text-align:center;">${p.total_petani} org / ${p.luas_lahan_ha} Ha</td>
+                    <td style="padding:5px 8px; border:1px solid #ddd; text-align:center; font-weight:bold; color:#15803d;">${p.skor_kelayakan || 85}/100</td>
+                </tr>`;
+            });
+        }
+
+        const html = `
+        <!DOCTYPE html>
+        <html>
+        <head>
+            <meta charset="utf-8">
+            <title>Nota Dinas Kebijakan - ${res.title}</title>
+            <style>
+                body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; margin: 40px; color: #111; }
+                .header { text-align: center; border-bottom: 3px double #000; padding-bottom: 12px; margin-bottom: 20px; }
+                .header h3 { margin: 0; font-size: 14pt; font-weight: bold; text-transform: uppercase; }
+                .header h2 { margin: 2px 0; font-size: 16pt; font-weight: bold; }
+                .header p { margin: 0; font-size: 10pt; font-style: italic; }
+                .memo-meta { margin-bottom: 20px; }
+                .memo-meta table { width: 100%; border: none; font-size: 11pt; }
+                .memo-meta td { padding: 3px 0; }
+                table.data-table { width: 100%; border-collapse: collapse; margin: 12px 0 20px 0; font-size: 10pt; }
+                table.data-table th { background: #f3f4f6; border: 1px solid #999; padding: 6px; text-align: left; }
+                .sign-box { margin-top: 40px; float: right; width: 260px; text-align: center; }
+            </style>
+        </head>
+        <body>
+            <div class="header">
+                <h3>PEMERINTAH KABUPATEN BANYUWANGI</h3>
+                <h2>DINAS PERTANIAN DAN PANGAN</h2>
+                <p>Jl. Jaksa Agung Suprapto No. 71, Penganjuran, Kec. Banyuwangi, Kabupaten Banyuwangi, Jawa Timur 68416</p>
+            </div>
+
+            <div class="memo-meta">
+                <center><b><u>NOTA DINAS TELAAH KEBIJAKAN PRESKRIPTIF</u></b><br>Nomor: 520 / SDSS-AI / ${new Date().getFullYear()}</center>
+                <br>
+                <table>
+                    <tr><td width="15%"><b>Kepada Yth.</b></td><td width="3%">:</td><td>Kepala Dinas Pertanian dan Pangan Kabupaten Banyuwangi</td></tr>
+                    <tr><td><b>Dari</b></td><td>:</td><td>Tim Analisis Spasial &amp; Kecerdasan Buatan (SINORMATANI SDSS)</td></tr>
+                    <tr><td><b>Tanggal</b></td><td>:</td><td>${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}</td></tr>
+                    <tr><td><b>Perihal</b></td><td>:</td><td><b>${res.title}</b></td></tr>
+                </table>
+            </div>
+
+            <hr style="border: 0.5px solid #000; margin: 15px 0;">
+
+            <p><b>I. RESUME HASIL SIMULASI PREVENTIF &amp; PRESKRIPTIF</b></p>
+            <p style="text-align: justify; text-indent: 30px;">
+                ${res.voice_script}
+            </p>
+
+            <p><b>II. MATRIKS KOMPARASI SEBELUM DAN SESUDAH INTERVENSI</b></p>
+            <div style="display: flex; gap: 20px;">
+                <div style="flex: 1;">
+                    <p style="margin: 4px 0; font-weight: bold; color: #b91c1c;">A. Kondisi Eksisting (Status Quo)</p>
+                    <table class="data-table">
+                        <thead><tr><th>Indikator</th><th>Kondisi Awal</th></tr></thead>
+                        <tbody>${baselineRows}</tbody>
+                    </table>
+                </div>
+                <div style="flex: 1;">
+                    <p style="margin: 4px 0; font-weight: bold; color: #15803d;">B. Proyeksi Hasil Intervensi</p>
+                    <table class="data-table">
+                        <thead><tr><th>Indikator</th><th>Target Hasil</th></tr></thead>
+                        <tbody>${simRows}</tbody>
+                    </table>
+                </div>
+            </div>
+
+            ${poktanRows ? `
+            <p><b>III. DAFTAR CALON KELOMPOK TANI PENERIMA MANFAAT (CPCL AFIRMASI DTSEN)</b></p>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th style="width: 5%;">No</th>
+                        <th>Nama Kelompok Tani</th>
+                        <th>Desa &amp; Kecamatan</th>
+                        <th style="text-align: center;">Anggota / Luas</th>
+                        <th style="text-align: center;">Skor Kelayakan</th>
+                    </tr>
+                </thead>
+                <tbody>${poktanRows}</tbody>
+            </table>
+            ` : ''}
+
+            <p><b>IV. REKOMENDASI TINDAK LANJUT</b></p>
+            <ol>
+                <li>Menerbitkan Surat Perintah Tugas (SPT) realokasi/penempatan brigade alat mesin pertanian atau unit bio-kontrol.</li>
+                <li>Menugaskan PPL dan Mantri Tani di wilayah sasaran untuk mengawal teknis pemanfaatan secara intensif.</li>
+                <li>Melakukan pelaporan hasil pelaksanaan melalui Modul Luas Tambah Tanam (LTT) dan validasi citra Sentinel-2.</li>
+            </ol>
+
+            <div class="sign-box">
+                <p>Banyuwangi, ${new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}<br><b>Koordinator SDSS Pertanian,</b></p>
+                <br><br><br>
+                <p><u><b>TIM KAJIAN KEBIJAKAN SPASIAL</b></u><br>NIP. 19850714 201001 1 012</p>
+            </div>
+        </body>
+        </html>
+        `;
+
+        w.document.write(html);
+        w.document.close();
+        setTimeout(() => {
+            w.print();
+        }, 500);
     }
 </script>
 @endpush

@@ -147,6 +147,8 @@ class DataHelpController extends Controller
                     'farmer_group'            => optional(optional($item->farmer)->farmerGroup)->name ?? (optional($item->farmer)->farmer_group ?? ''),
                     'district'                => optional(optional(optional($item->farmer)->subdistrict)->district)->name ?? '',
                     'subdistrict'             => optional(optional($item->farmer)->subdistrict)->name ?? '',
+                    'subdistrict_id'          => optional(optional($item->farmer)->subdistrict)->id ?? null,
+                    'district_id'             => optional(optional(optional($item->farmer)->subdistrict)->district)->id ?? null,
                     'program_name'            => optional($item->program)->name ?? '',
                     'program_color'           => optional($item->program)->color ?? '#3caea3',
                     'unit'                    => $item->unit,
@@ -333,8 +335,10 @@ class DataHelpController extends Controller
 
         if ($request->hasFile('picture')) {
             $file = $request->file('picture');
-            $cleanFileName = preg_replace('/\s+/', '_', $file->getClientOriginalName());
-            $filename = time() . '_' . $cleanFileName;
+            $cleanExt = strtolower($file->getClientOriginalExtension());
+            $allowed = ['jpg', 'jpeg', 'png', 'gif'];
+            $ext = in_array($cleanExt, $allowed, true) ? $cleanExt : 'jpg';
+            $filename = time() . '_' . Str::random(16) . '.' . $ext;
             $file->move(public_path('uploads'), $filename);
             $data['picture'] = $filename;
         }
@@ -350,12 +354,24 @@ class DataHelpController extends Controller
 
     public function show(string $id)
     {
-        $data = DataHelper::find($id);
-        if ($data) {
-            return Response::json($data);
-        } else {
+        $data = DataHelper::with('farmer.subdistrict')->find($id);
+        if (!$data) {
             return Response::json(['message' => 'Data not found'], 404);
         }
+
+        $user = request()->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($user && $user->role != 1 && !empty($user->id_district)) {
+            $districtId = ($data->farmer && $data->farmer->subdistrict) ? (int) $data->farmer->subdistrict->id_district : null;
+            if ($districtId !== (int) $user->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
+        }
+
+        return Response::json($data);
     }
 
     public function edit(string $id) 
@@ -397,8 +413,8 @@ class DataHelpController extends Controller
 
         $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
         if ($user && $user->role != 1 && !empty($user->id_district)) {
-            $districtId = ($helper->farmer && $helper->farmer->subdistrict) ? $helper->farmer->subdistrict->id_district : null;
-            if ($districtId && $districtId != $user->id_district) {
+            $districtId = ($helper->farmer && $helper->farmer->subdistrict) ? (int) $helper->farmer->subdistrict->id_district : null;
+            if ($districtId !== (int) $user->id_district) {
                 return response()->json([
                     'status'  => false,
                     'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
@@ -418,8 +434,10 @@ class DataHelpController extends Controller
             }
 
             $file = $request->file('picture');
-            $cleanFileName = preg_replace('/\s+/', '_', $file->getClientOriginalName());
-            $filename = time() . '_' . $cleanFileName;
+            $cleanExt = strtolower($file->getClientOriginalExtension());
+            $allowed = ['jpg', 'jpeg', 'png', 'gif'];
+            $ext = in_array($cleanExt, $allowed, true) ? $cleanExt : 'jpg';
+            $filename = time() . '_' . Str::random(16) . '.' . $ext;
             $file->move(public_path('uploads'), $filename);
             $updateData['picture'] = $filename;
         }
@@ -442,8 +460,8 @@ class DataHelpController extends Controller
 
         $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
         if ($user && $user->role != 1 && !empty($user->id_district)) {
-            $districtId = ($helper->farmer && $helper->farmer->subdistrict) ? $helper->farmer->subdistrict->id_district : null;
-            if ($districtId && $districtId != $user->id_district) {
+            $districtId = ($helper->farmer && $helper->farmer->subdistrict) ? (int) $helper->farmer->subdistrict->id_district : null;
+            if ($districtId !== (int) $user->id_district) {
                 return response()->json([
                     'status'  => false,
                     'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
@@ -467,9 +485,8 @@ class DataHelpController extends Controller
 
     public function import(Request $request)
     {
-        ini_set('memory_limit', '-1');
-        ini_set('max_execution_time', 0);
-        set_time_limit(0);
+        ini_set('memory_limit', '512M');
+        set_time_limit(300);
 
         $validator = Validator::make($request->all(), [
             'file' => 'required|file|mimes:xlsx|max:20128',
@@ -484,16 +501,17 @@ class DataHelpController extends Controller
 
         try {
             $file = $request->file('file');
-            $fileName = time() . '_data_support_' . Str::random(5) . '.' . $file->getClientOriginalExtension();
-            $filePath = public_path('assets/imports/' . $fileName);
-
-            $file->move(public_path('assets/imports'), $fileName);
+            $fileName = time() . '_data_support_' . Str::random(8) . '.' . $file->getClientOriginalExtension();
+            $destDir = storage_path('app/imports');
+            if (!\Illuminate\Support\Facades\File::isDirectory($destDir)) {
+                \Illuminate\Support\Facades\File::makeDirectory($destDir, 0750, true);
+            }
+            $file->move($destDir, $fileName);
+            $filePath = $destDir . DIRECTORY_SEPARATOR . $fileName;
 
             $failedFileName = 'failed_data_' . date('Y-m-d_His') . '.xlsx';
             $import = new DataHelpImport($failedFileName);
-            Excel::queueImport($import, public_path('assets/imports/' . $fileName));
-
-// Berkas dibiarkan untuk diproses oleh queue worker
+            Excel::queueImport($import, $filePath);
 
             $failedFileUrl = url('storage/exports/' . $failedFileName);
 

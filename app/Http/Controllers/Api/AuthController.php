@@ -38,6 +38,11 @@ class AuthController extends Controller
             ], 422);
         }
 
+        // Bersihkan token lama untuk IP/klien yang sama guna mencegah penumpukan token basi
+        try {
+            $user->tokens()->where('name', $request->ip())->delete();
+        } catch (\Throwable $e) {}
+
         $token = $user->createToken($request->ip())->plainTextToken;
 
         return response()->json([
@@ -56,9 +61,12 @@ class AuthController extends Controller
     {
         try {
             $accessToken = $request->bearerToken();
-            $token = PersonalAccessToken::findToken($accessToken);
-
-            $token->delete();
+            if ($accessToken) {
+                $token = PersonalAccessToken::findToken($accessToken);
+                if ($token) {
+                    $token->delete();
+                }
+            }
 
             return response()->json([
                 'status' => true,

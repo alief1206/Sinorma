@@ -150,6 +150,24 @@
     </div>
 
     <!-- ========================================= -->
+    <!-- TAB SUB-NAVIGASI MODUL KELOMPOK TANI TERPADU (GAYA MODUL LTT: BESAR & MENCOLOK) -->
+    <!-- ========================================= -->
+    <ul class="nav nav-tabs mb-3" id="poktan-module-tabs" style="border-bottom: 2px solid #e2e8f0;">
+        <li class="nav-item">
+            <a class="nav-link active font-weight-bold" id="poktan-tab-table-link" href="javascript:void(0)" onclick="setPoktanActiveView('table')" style="color: #0d9488; border: none; border-bottom: 3px solid #0d9488; background: transparent; padding: 10px 22px; font-size: 0.95rem;">
+                <i class="fas fa-table mr-1 text-success"></i> 1. Tabel Rekapitulasi Kelompok Tani
+                <span class="badge badge-success ml-2" id="badge-tab-poktan-count" style="font-size: 0.72rem;">1.610 Poktan</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link font-weight-bold text-muted" id="poktan-tab-map-link" href="javascript:void(0)" onclick="setPoktanActiveView('map')" style="border: none; border-bottom: 3px solid transparent; padding: 10px 22px; font-size: 0.95rem;">
+                <i class="fas fa-map-marked-alt mr-1 text-primary"></i> 2. Peta Spasial Sebaran Poktan &amp; LP2B 2026
+                <span class="badge badge-primary ml-2" style="font-size: 0.72rem;">GIS Spasial</span>
+            </a>
+        </li>
+    </ul>
+
+    <!-- ========================================= -->
     <!-- TABEL DATA & PETA KELOMPOK TANI -->
     <!-- ========================================= -->
     <div class="row">
@@ -157,14 +175,15 @@
             <div class="card card-small mb-4">
                 <div class="card-header border-bottom">
                     <div class="d-flex justify-content-between align-items-center w-100">
-                        <!-- TOMBOL VIEW SWITCHER -->
-                        <div class="view-switcher" role="group">
-                            <button class="btn active" data-view="table">
-                                <i class="fas fa-table"></i> Tabel
-                            </button>
-                            <button class="btn" data-view="map">
-                                <i class="fas fa-map-marked-alt"></i> Peta
-                            </button>
+                        <div class="d-flex align-items-center flex-wrap">
+                            <span class="badge badge-soft-info mr-2 py-1 px-2 font-weight-bold" id="view-mode-indicator" style="font-size: 0.78rem;">
+                                <i class="fas fa-table mr-1"></i> Mode Tampilan: Tabel Data
+                            </span>
+                            <div class="d-none d-lg-inline-flex align-items-center ml-2" style="font-size: 11.5px;">
+                                <span class="badge badge-success mr-1 py-1 px-2 font-weight-bold" title="Titik koordinat berada di dalam batas desa"><i class="fa fa-check-circle mr-1"></i>Di Dalam Batas</span>
+                                <span class="badge text-white mr-1 py-1 px-2 font-weight-bold" style="background-color: #f59e0b;" title="Titik koordinat dipertanyakan karena keluar dari batas desa"><i class="fa fa-exclamation-triangle mr-1"></i>Dipertanyakan</span>
+                                <span class="badge badge-danger py-1 px-2 font-weight-bold" title="Belum disurvei / kembali ke default desa"><i class="fa fa-times-circle mr-1"></i>Belum Diset / Default</span>
+                            </div>
                         </div>
 
                         <!-- TOMBOL TAMBAH DI KANAN -->
@@ -389,6 +408,7 @@ $(document).ready(function() {
     const API_DELETE    = '/api/farmer-groups';
     const API_STATS     = '/api/farmer-groups-statistics';
     const API_LBS_LAYER = '/api/farmer-groups-lp2b-layer';
+    const API_CHECK_COORD = '/api/farmer-groups-check-coordinate';
 
     // 🗺️ STATE MAP
     let poktanMap = null;
@@ -397,13 +417,15 @@ $(document).ready(function() {
 
     // 🎨 PALET WARNA HIGH-CONTRAST SUBSEKTOR
     const SUBSEKTOR_PALETTE = {
-        'TANAMAN PANGAN': '#e60000',  // Merah Terang
-        'HORTIKULTURA':   '#00cc44',  // Hijau Neon
-        'PERKEBUNAN':     '#0066ff',  // Biru Tua
-        'PETERNAKAN':     '#ff9900',  // Jingga/Oranye
-        'PERIKANAN':      '#9900cc',  // Ungu Pekat
-        'PANGAN':         '#e60000',  // Merah
-        'PERHUTANAN':     '#009999',  // Cyan/Sian
+        'TANAMAN PANGAN':         '#e60000', // Merah Terang
+        'PANGAN':                 '#e60000', // Merah
+        'HORTIKULTURA':           '#00cc44', // Hijau Neon
+        'PERKEBUNAN':             '#0066ff', // Biru Tua
+        'PETERNAKAN':             '#ff9900', // Jingga/Oranye
+        'PERIKANAN':              '#9900cc', // Ungu Pekat
+        'PERHUTANAN':             '#009999', // Cyan/Sian
+        'PEKARANGAN':             '#0ea5e9', // Biru Langit
+        'BRIGADE ALSINTAN DINAS': '#8b5cf6', // Ungu Violet
     };
 
     const HIGH_CONTRAST_FALLBACKS = [
@@ -411,10 +433,20 @@ $(document).ready(function() {
         '#ff006e', '#00b4d8', '#8338ec', '#fb5607', '#38b000'
     ];
 
+    // Fungsi normalisasi Title Case agar 'HORTIKULTURA' & 'Hortikultura' menjadi satu grup
+    function normalizeSubsektor(subsektor) {
+        if (!subsektor || subsektor === '-' || subsektor.trim() === '' || subsektor.toLowerCase() === 'tanpa subsektor') {
+            return 'Tanpa Subsektor';
+        }
+        const clean = subsektor.trim();
+        return clean.toLowerCase().split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    }
+
     function getSubsektorColor(subsektor) {
-        if (!subsektor || subsektor === '-' || subsektor === 'Tanpa Subsektor') return '#6c757d';
+        const norm = normalizeSubsektor(subsektor);
+        if (norm === 'Tanpa Subsektor') return '#6c757d';
         
-        const cleanSub = String(subsektor).trim().toUpperCase();
+        const cleanSub = norm.toUpperCase();
         
         if (SUBSEKTOR_PALETTE[cleanSub]) {
             return SUBSEKTOR_PALETTE[cleanSub];
@@ -429,7 +461,9 @@ $(document).ready(function() {
 
     function initPoktanMap() {
         if (poktanMap) return;
-        poktanMap = L.map('map-poktan-container').setView([-8.2139, 114.3684], 11);
+        poktanMap = L.map('map-poktan-container', {
+            preferCanvas: true // ⚡ Render poligon ribuan titik via HTML5 Canvas agar super enteng!
+        }).setView([-8.2139, 114.3684], 11);
         
         // 1. Base Layer OpenStreetMap Standar (Tanpa API Key)
         const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -457,8 +491,10 @@ $(document).ready(function() {
             titleCancel: 'Keluar Layar Penuh'
         }));
 
-        // 2C. Inisialisasi Layer GeoJSON Polygon LBS (Pop-up Diperbarui)
+        // 2C. Inisialisasi Layer GeoJSON Polygon LBS (Pop-up Diperbarui & Canvas Renderer)
         lbsGeojsonLayer = L.geoJSON(null, {
+            renderer: L.canvas(),
+            smoothFactor: 1.5,
             style: function (feature) {
                 const s = feature.properties?.status_raw || 'match';
                 const color = s === 'surplus' ? '#10B981' : (s === 'defisit' ? '#DC2626' : '#3B82F6');
@@ -514,9 +550,9 @@ $(document).ready(function() {
                 const markers = cluster.getAllChildMarkers();
                 const subCount = {};
                 
-                // Hitung riil sebaran masing-masing subsektor
+                // Hitung riil sebaran masing-masing subsektor (ternormalisasi grup)
                 markers.forEach(m => {
-                    const s = m.options.subsektor || 'Tanpa Subsektor';
+                    const s = normalizeSubsektor(m.options.subsektor);
                     subCount[s] = (subCount[s] || 0) + 1;
                 });
 
@@ -571,7 +607,9 @@ $(document).ready(function() {
         legend.addTo(poktanMap);
     }
 
-    // 2D. Loader Layer LBS (GeoJSON) - Terintegrasi Guard Sisi Client
+    // 2D. Loader Layer LBS (GeoJSON) - Terintegrasi Client Cache & Guard Cepat
+    const lbsLayerClientCache = {};
+
     function reloadLbsLayer(params) {
         if (!lbsGeojsonLayer) return;
 
@@ -581,6 +619,13 @@ $(document).ready(function() {
         // Jangan panggil API jika filter wilayah kosong untuk menjaga performa
         if (!hasDistrict && !hasSubdistrict) {
             lbsGeojsonLayer.clearLayers();
+            return;
+        }
+
+        const cacheKey = `${params.id_districts || ''}_${params.id_subdistricts || ''}`;
+        if (lbsLayerClientCache[cacheKey]) {
+            lbsGeojsonLayer.clearLayers();
+            lbsGeojsonLayer.addData(lbsLayerClientCache[cacheKey]);
             return;
         }
 
@@ -595,6 +640,7 @@ $(document).ready(function() {
             success: function (res) {
                 lbsGeojsonLayer.clearLayers();
                 const fc = res.data || { type: 'FeatureCollection', features: [] };
+                lbsLayerClientCache[cacheKey] = fc;
                 lbsGeojsonLayer.addData(fc);
             },
             error: function (xhr) {
@@ -621,17 +667,25 @@ $(document).ready(function() {
             if (isNaN(lat) || isNaN(lng)) return;
 
             validCoords.push([lat, lng]);
-            const sub = row.subsektor && row.subsektor !== '-' ? row.subsektor : 'Tanpa Subsektor';
+            const sub = normalizeSubsektor(row.subsektor);
             const color = getSubsektorColor(sub);
             subsektorSeen[sub] = color;
 
+            const isOutside = (row.coordinate_status === 'outside');
+            const isDefaultVillage = (row.coordinate_status === 'default_village');
+
+            // 🎯 PENTING: fillColor SELALU warna subsektor asli, tidak pernah dioverride oleh status!
+            // Status batas desa diwakili oleh garis tepi (stroke border):
+            // - Hijau (#10b981): di dalam batas desa (valid)
+            // - Orange (#f59e0b): keluar batas desa (dipertanyakan)
+            // - Merah (#ef4444): default balai desa (belum disurvei mandiri)
             const marker = L.circleMarker([lat, lng], {
-                radius: 9,
-                fillColor: color,
-                color: '#000000',
-                weight: 1.5,
-                opacity: 1,
-                fillOpacity: 0.9,
+                radius: 8.5,
+                fillColor: color, // SELALU WARNA ASLI SUBSEKTOR!
+                fillOpacity: 0.85,
+                color: isOutside ? '#f59e0b' : (isDefaultVillage ? '#ef4444' : '#10b981'),
+                weight: isOutside ? 3 : (isDefaultVillage ? 2.5 : 2),
+                dashArray: isDefaultVillage ? '3, 3' : null,
                 subsektor: sub
             });
 
@@ -650,11 +704,15 @@ $(document).ready(function() {
 
         const legendContent = document.getElementById('legend-poktan-content');
         if (legendContent) {
-            let html = '<h6><i class="fas fa-layer-group"></i> Subsektor Kebun/Sektor</h6>';
+            let html = '<h6><i class="fas fa-layer-group"></i> Subsektor (Warna Titik)</h6>';
             const sorted = Object.entries(subsektorSeen).sort((a,b) => a[0].localeCompare(b[0]));
-            sorted.forEach(([sub, color]) => {
-                html += `<div class="legend-row"><span class="legend-dot" style="background:${color}"></span> ${escapeHtml(sub)}</div>`;
+            sorted.forEach(([subName, color]) => {
+                html += `<div class="legend-row"><span class="legend-dot" style="background:${color}"></span> ${escapeHtml(subName)}</div>`;
             });
+            html += '<h6 class="mt-3 pt-2 border-top"><i class="fas fa-map-pin"></i> Status Batas Desa (Garis Tepi)</h6>';
+            html += '<div class="legend-row"><span style="display:inline-block;width:12px;height:12px;border:2px solid #10b981;border-radius:50%;margin-right:6px;background:#fff;vertical-align:middle;"></span> Di dalam batas desa (Garis Hijau)</div>';
+            html += '<div class="legend-row"><span style="display:inline-block;width:12px;height:12px;border:3px solid #f59e0b;border-radius:50%;margin-right:6px;background:#fff;vertical-align:middle;"></span> Dipertanyakan / Keluar (Garis Orange)</div>';
+            html += '<div class="legend-row"><span style="display:inline-block;width:12px;height:12px;border:2.5px dashed #ef4444;border-radius:50%;margin-right:6px;background:#fff;vertical-align:middle;"></span> Default Balai Desa (Garis Putus Merah)</div>';
             legendContent.innerHTML = html;
         }
     }
@@ -665,6 +723,17 @@ $(document).ready(function() {
         
         // Ambil total petani (dengan fallback aman jika properti dari API bernilai null / undefined)
         const totalPetani = row.farmers_count ?? (row.total_petani ?? 0);
+
+        let statusBadge = '';
+        if (row.coordinate_status === 'inside') {
+            statusBadge = '<span class="badge badge-success px-2 py-1" style="font-size: 10.5px;"><i class="fas fa-check-circle mr-1"></i>Sesuai Batas Desa</span>';
+        } else if (row.coordinate_status === 'outside') {
+            statusBadge = '<span class="badge text-white px-2 py-1" style="font-size: 10.5px; background-color: #f59e0b;"><i class="fas fa-exclamation-triangle mr-1"></i>Keluar Batas (Dipertanyakan)</span>';
+        } else if (row.coordinate_status === 'default_village') {
+            statusBadge = '<span class="badge badge-danger px-2 py-1" style="font-size: 10.5px;"><i class="fas fa-map-marker-alt mr-1"></i>Default Balai Desa</span>';
+        } else {
+            statusBadge = '<span class="badge badge-secondary px-2 py-1" style="font-size: 10.5px;">Belum Diset</span>';
+        }
 
         return `
             <div class="poktan-popup-content p-1" style="min-width: 260px;">
@@ -689,8 +758,9 @@ $(document).ready(function() {
 
                 <!-- DETAIL INFORMASI POKTAN -->
                 <table class="table table-sm table-borderless mb-2">
-                    <tr><td class="text-muted p-0" style="width: 70px;"><strong>Gapoktan</strong></td><td class="p-0">: ${escapeHtml(row.gapoktan || '-')}</td></tr>
-                    <tr><td class="text-muted p-0"><strong>Subsektor</strong></td><td class="p-0">: ${escapeHtml(row.subsektor || '-')}</td></tr>
+                    <tr><td class="text-muted p-0" style="width: 75px;"><strong>Status</strong></td><td class="p-0">: ${statusBadge}</td></tr>
+                    <tr><td class="text-muted p-0"><strong>Gapoktan</strong></td><td class="p-0">: ${escapeHtml(row.gapoktan || '-')}</td></tr>
+                    <tr><td class="text-muted p-0"><strong>Subsektor</strong></td><td class="p-0">: ${escapeHtml(normalizeSubsektor(row.subsektor))}</td></tr>
                     <tr><td class="text-muted p-0"><strong>Kec</strong></td><td class="p-0">: ${escapeHtml(row.district || '-')}</td></tr>
                     <tr><td class="text-muted p-0"><strong>Desa</strong></td><td class="p-0">: ${escapeHtml(row.subdistrict || '-')}</td></tr>
                     <tr><td class="text-muted p-0"><strong>Alamat</strong></td><td class="p-0">: ${escapeHtml(row.address || '-')}</td></tr>
@@ -865,9 +935,19 @@ $(document).ready(function() {
             return;
         }
         rows.forEach(function (row, i) {
-            const coordBadge = (row.coordinate && row.coordinate !== 'Belum ada koordinat' && row.coordinate !== null)
-                ? `<span class="badge badge-success" style="font-size: 12px; padding: 6px 10px;">${row.coordinate}</span>`
-                : `<span class="badge badge-danger" style="font-size: 12px; padding: 6px 10px;">Belum diset</span>`;
+            let coordBadge = '';
+            const coordVal = (row.coordinate && row.coordinate !== 'Belum ada koordinat' && row.coordinate !== null) ? row.coordinate : null;
+            const status = row.coordinate_status || (coordVal ? 'outside' : 'unassigned');
+
+            if (status === 'inside') {
+                coordBadge = `<span class="badge badge-success" style="font-size: 11px; padding: 6px 10px; font-weight: 600;" title="Koordinat valid & berada di dalam batas wilayah Desa ${escapeHtml(row.subdistrict || '')}"><i class="fa fa-check-circle mr-1"></i>${coordVal}</span>`;
+            } else if (status === 'outside') {
+                coordBadge = `<span class="badge text-white" style="font-size: 11px; padding: 6px 10px; background-color: #f59e0b; font-weight: 600;" title="Perhatian: Titik koordinat berada di luar batas Desa ${escapeHtml(row.subdistrict || '')} (Dipertanyakan)"><i class="fa fa-exclamation-triangle mr-1"></i>${coordVal}</span>`;
+            } else if (status === 'default_village') {
+                coordBadge = `<span class="badge badge-danger" style="font-size: 11px; padding: 6px 10px; font-weight: 600;" title="Koordinat default Balai Desa (belum disurvei mandiri poktan)"><i class="fa fa-map-marker mr-1"></i>Default Desa: ${coordVal}</span>`;
+            } else {
+                coordBadge = `<span class="badge badge-danger" style="font-size: 11px; padding: 6px 10px; font-weight: 600;" title="Kelompok tani belum mengisi titik koordinat"><i class="fa fa-times-circle mr-1"></i>Belum diset</span>`;
+            }
 
             const encoded = encodeData(row);
             const btn_ubah = `<a class="btn btn-sm btn-primary mb-1 btn-ubah-poktan" data-poktan="${encoded}" data-toggle="modal" data-target="#add-farmer-group-modal" title="Edit"><i class="fa fa-pencil"></i></a>`;
@@ -916,14 +996,21 @@ $(document).ready(function() {
     // ==================================================
     // 4. VIEW SWITCHER HANDLER (Tabel / Peta)
     // ==================================================
-    $('[data-view]').on('click', function () {
-        const target = $(this).data('view');
-        $('[data-view]').removeClass('active');
-        $(this).addClass('active');
+    window.setPoktanActiveView = function (target) {
         if (target === 'table') {
+            $('#poktan-tab-table-link').addClass('active').css({'color': '#0d9488', 'border-bottom': '3px solid #0d9488'});
+            $('#poktan-tab-map-link').removeClass('active').css({'color': '#64748b', 'border-bottom': '3px solid transparent'});
+            $('#view-mode-indicator').html('<i class="fas fa-table mr-1"></i> Mode Tampilan: Tabel Data');
+            $('[data-view="table"]').addClass('active');
+            $('[data-view="map"]').removeClass('active');
             $('#view-table').show();
             $('#view-map').hide();
         } else {
+            $('#poktan-tab-map-link').addClass('active').css({'color': '#0d9488', 'border-bottom': '3px solid #0d9488'});
+            $('#poktan-tab-table-link').removeClass('active').css({'color': '#64748b', 'border-bottom': '3px solid transparent'});
+            $('#view-mode-indicator').html('<i class="fas fa-map-marked-alt mr-1"></i> Mode Tampilan: Peta Spasial LP2B');
+            $('[data-view="map"]').addClass('active');
+            $('[data-view="table"]').removeClass('active');
             $('#view-table').hide();
             $('#view-map').show();
             setTimeout(() => {
@@ -933,9 +1020,14 @@ $(document).ready(function() {
                     id_districts: ($('#filter-poktan-district').val() || []).join(','),
                     id_subdistricts: ($('#filter-poktan-subdistrict').val() || []).join(',')
                 });
-                poktanMap.invalidateSize();
+                if (poktanMap) poktanMap.invalidateSize();
             }, 100);
         }
+    };
+
+    $('[data-view]').on('click', function () {
+        const target = $(this).data('view');
+        setPoktanActiveView(target);
     });
 
     $(document).on('click', '.btn-edit-from-map', function () {
@@ -959,6 +1051,83 @@ $(document).ready(function() {
     // ==================================================
     // 6. INISIALISASI FORM MANAGER (Tambah/Edit)
     // ==================================================
+    let checkCoordTimeout = null;
+
+    function verifyCoordinateBoundary() {
+        const $coordInput = $('#input-poktan-coordinate');
+        const $feedback = $('#coord-feedback-msg');
+        const $addon = $('#coord-status-indicator-addon');
+        const $icon = $('#coord-status-icon');
+        const coordVal = $coordInput.val() ? $coordInput.val().trim() : '';
+        const subId = $('#id_subdistrict').val();
+
+        // Reset styling awal
+        $coordInput.css({ 'border-color': '', 'border-width': '', 'background-color': '' });
+        $feedback.hide().empty();
+        $addon.hide();
+
+        if (!coordVal) {
+            return;
+        }
+
+        if (!subId) {
+            $feedback.html('<span class="text-muted"><i class="fas fa-info-circle mr-1"></i>Pilih Desa terlebih dahulu untuk memverifikasi batas koordinat.</span>').show();
+            return;
+        }
+
+        if (!coordVal.includes(',')) {
+            $coordInput.css({ 'border-color': '#dc3545', 'border-width': '2px', 'background-color': '#fff5f5' });
+            $feedback.html('<span class="text-danger"><i class="fas fa-times-circle mr-1"></i>Format harus: Latitude, Longitude (contoh: -8.463210, 114.175430)</span>').show();
+            return;
+        }
+
+        $feedback.html('<span class="text-muted"><i class="fas fa-spinner fa-spin mr-1"></i>Memeriksa kesesuaian batas desa...</span>').show();
+
+        $.ajax({
+            url: API_CHECK_COORD,
+            type: 'POST',
+            headers: { Authorization: getAuthorization() },
+            data: {
+                id_subdistrict: subId,
+                coordinate: coordVal
+            },
+            success: function(res) {
+                if (res.status === 'inside') {
+                    // 🟢 DIDALAM BATAS DESA: HIJAU
+                    $coordInput.css({ 'border-color': '#10b981', 'border-width': '2px', 'background-color': '#f0fdf4' });
+                    $addon.show();
+                    $icon.html('<i class="fas fa-check-circle text-success" style="font-size: 16px;"></i>');
+                    $feedback.html(`<span class="text-success"><i class="fas fa-check-circle mr-1"></i>${escapeHtml(res.message)}</span>`).show();
+                } else if (res.status === 'outside') {
+                    // 🟠 KELUAR BATAS DESA: ORANGE
+                    $coordInput.css({ 'border-color': '#f59e0b', 'border-width': '2px', 'background-color': '#fffbeb' });
+                    $addon.show();
+                    $icon.html('<i class="fas fa-exclamation-triangle" style="color: #f59e0b; font-size: 15px;"></i>');
+                    $feedback.html(`<span style="color: #d97706 !important;"><i class="fas fa-exclamation-triangle mr-1"></i>${escapeHtml(res.message)}</span>`).show();
+                } else {
+                    $coordInput.css({ 'border-color': '', 'border-width': '', 'background-color': '' });
+                    $feedback.html(`<span class="text-muted">${escapeHtml(res.message)}</span>`).show();
+                }
+            },
+            error: function(xhr) {
+                const err = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Format koordinat tidak valid.';
+                $coordInput.css({ 'border-color': '#dc3545', 'border-width': '2px', 'background-color': '#fff5f5' });
+                $feedback.html(`<span class="text-danger"><i class="fas fa-times-circle mr-1"></i>${escapeHtml(err)}</span>`).show();
+            }
+        });
+    }
+
+    // Event listener: saat mengetik koordinat (debounced 350ms)
+    $(document).on('input propertychange', '#input-poktan-coordinate', function () {
+        clearTimeout(checkCoordTimeout);
+        checkCoordTimeout = setTimeout(verifyCoordinateBoundary, 350);
+    });
+
+    // Event listener: saat dropdown desa diubah
+    $(document).on('change', '#id_subdistrict', function () {
+        verifyCoordinateBoundary();
+    });
+
     window.poktanManager = {
         mode: 'add',
         current: null,
@@ -970,6 +1139,9 @@ $(document).ready(function() {
             $('#form-add-farmer-group')[0].reset();
             $('#form-add-farmer-group [name="select-district"]').val('').trigger('change');
             $('#form-add-farmer-group [name="id_subdistrict"]').val('').trigger('change').prop('disabled', true);
+            $('#input-poktan-coordinate').css({ 'border-color': '', 'border-width': '', 'background-color': '' });
+            $('#coord-feedback-msg').hide().empty();
+            $('#coord-status-indicator-addon').hide();
             $('#btn-submit-poktan').text('Simpan');
         },
 
@@ -981,9 +1153,17 @@ $(document).ready(function() {
             $('#form-add-farmer-group [name=gapoktan]').val(data.gapoktan);
             $('#form-add-farmer-group [name=subsektor]').val(data.subsektor);
             $('#form-add-farmer-group [name=address]').val(data.address);
-            $('#form-add-farmer-group [name=coordinate]').val(data.coordinate && data.coordinate !== 'Belum ada koordinat' ? data.coordinate : '');
+            
+            // Jika koordinat berasal dari fallback Balai Desa (belum disurvei mandiri poktan), kosongkan agar user isi koordinat presisi
+            const customCoord = (data.has_custom_coordinate && data.raw_coordinate) ? data.raw_coordinate : (
+                (data.has_custom_coordinate && data.coordinate && data.coordinate !== 'Belum ada koordinat') ? data.coordinate : ''
+            );
+            $('#input-poktan-coordinate').val(customCoord);
             $('#form-add-farmer-group [name=id_subdistrict]').val(data.id_subdistrict).prop('disabled', false);
             $('#btn-submit-poktan').text('Update');
+
+            // Cek kesesuaian batas koordinat saat form edit terbuka
+            setTimeout(verifyCoordinateBoundary, 250);
         },
 
         submit: function () {

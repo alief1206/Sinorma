@@ -47,7 +47,7 @@ class OpenMeteoService
         ];
 
         try {
-            $response = Http::timeout(25)->get($this->baseUrl, $params);
+            $response = Http::withoutVerifying()->timeout(25)->get($this->baseUrl, $params);
 
             if (!$response->successful()) {
                 Log::error('Open-Meteo API failed: ' . $response->body());
@@ -288,7 +288,7 @@ Gunakan informasi agroklimat 14 hari ini untuk memberikan rekomendasi pencegahan
 
                 while ($attempt < $maxRetries) {
                     $attempt++;
-                    $response = Http::timeout(60)->get($this->archiveUrl, $params);
+                    $response = Http::withoutVerifying()->timeout(60)->get($this->archiveUrl, $params);
                     if ($response->status() === 429) {
                         $waitTime = $attempt * 4;
                         if ($onProgress) {

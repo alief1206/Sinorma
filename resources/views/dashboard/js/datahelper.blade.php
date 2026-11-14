@@ -60,9 +60,11 @@
                     
                     // Reset koordinat hint & feedback
                     if ($('#inputKoordinat').length) {
-                        $('#inputKoordinat').val('');
+                        $('#inputKoordinat').val('').css({ 'border-color': '', 'border-width': '', 'background-color': '' });
                     }
                     hideCoordinateFeedback();
+                    $('#bantuan-coord-status-addon').hide();
+                    $('#bantuan-coord-feedback').hide().empty();
                     $('#koordinat-hint').html(
                         '<i class="fas fa-info-circle"></i> Opsional. Pakai koma sebagai pemisah. ' +
                         'Ketik spasi saja juga otomatis jadi koma. ' +
@@ -136,10 +138,12 @@
                             const longitude = convertToDecimal(lon, lonRef);
 
                             $('#inputKoordinat').val(`${latitude}, ${longitude}`).removeClass('text-muted').trigger('blur');
+                            setTimeout(verifyBantuanCoordinateBoundary, 350);
                         } else {
                             $('#inputKoordinat').val('').removeClass('text-muted')
                                 .attr('placeholder', 'Foto tidak memiliki data GPS. Silakan isi manual.');
                             hideCoordinateFeedback();
+                            if (typeof verifyBantuanCoordinateBoundary === 'function') verifyBantuanCoordinateBoundary();
                         }
                     });
                 });
@@ -208,6 +212,8 @@
                             $('#modalCRUD [name=status]').val(data.status);
                         }
                     });
+
+                    setTimeout(verifyBantuanCoordinateBoundary, 500);
                 });
 
                 // UPDATE DATA BANTUAN
@@ -763,6 +769,78 @@
             $('#koordinat-feedback').hide().html('');
         }
 
+        let bantuanCoordCheckTimeout = null;
+
+        function verifyBantuanCoordinateBoundary() {
+            clearTimeout(bantuanCoordCheckTimeout);
+            bantuanCoordCheckTimeout = setTimeout(() => {
+                const $coordInput = $('#inputKoordinat');
+                const $feedback = $('#bantuan-coord-feedback');
+                const $addon = $('#bantuan-coord-status-addon');
+                const $icon = $('#bantuan-coord-status-icon');
+                const coordVal = $coordInput.val() ? $coordInput.val().trim() : '';
+                const subId = $('#inputSubdistrict').val();
+
+                // Reset styling jika kosong
+                if (!coordVal) {
+                    $coordInput.css({ 'border-color': '', 'border-width': '', 'background-color': '' });
+                    $feedback.hide().empty();
+                    $addon.hide();
+                    return;
+                }
+
+                if (!subId) {
+                    $coordInput.css({ 'border-color': '', 'border-width': '', 'background-color': '' });
+                    $addon.hide();
+                    $feedback.html('<span class="text-muted"><i class="fas fa-info-circle mr-1"></i>Pilih Desa atau Petani terlebih dahulu untuk memverifikasi batas koordinat.</span>').show();
+                    return;
+                }
+
+                if (!coordVal.includes(',')) {
+                    $coordInput.css({ 'border-color': '#dc3545', 'border-width': '2px', 'background-color': '#fff5f5' });
+                    $addon.show();
+                    $icon.html('<i class="fas fa-times-circle text-danger" style="font-size: 16px;"></i>');
+                    $feedback.html('<span class="text-danger"><i class="fas fa-times-circle mr-1"></i>Format harus: Latitude, Longitude (contoh: -8.428564, 114.230966)</span>').show();
+                    return;
+                }
+
+                $feedback.html('<span class="text-muted"><i class="fas fa-spinner fa-spin mr-1"></i>Memeriksa kesesuaian batas desa...</span>').show();
+
+                $.ajax({
+                    url: '/api/farmer-groups-check-coordinate',
+                    type: 'POST',
+                    headers: { Authorization: getAuthorization() },
+                    data: {
+                        id_subdistrict: subId,
+                        coordinate: coordVal
+                    },
+                    success: function(res) {
+                        if (res.status === 'inside') {
+                            // 🟢 DIDALAM BATAS DESA: HIJAU
+                            $coordInput.css({ 'border-color': '#10b981', 'border-width': '2px', 'background-color': '#f0fdf4' });
+                            $addon.show();
+                            $icon.html('<i class="fas fa-check-circle text-success" style="font-size: 16px;"></i>');
+                            $feedback.html(`<span class="text-success"><i class="fas fa-check-circle mr-1"></i>${escapeHtml(res.message)}</span>`).show();
+                        } else if (res.status === 'outside') {
+                            // 🟠 KELUAR BATAS DESA: ORANGE
+                            $coordInput.css({ 'border-color': '#f59e0b', 'border-width': '2px', 'background-color': '#fffbeb' });
+                            $addon.show();
+                            $icon.html('<i class="fas fa-exclamation-triangle" style="color: #f59e0b; font-size: 15px;"></i>');
+                            $feedback.html(`<span style="color: #d97706 !important;"><i class="fas fa-exclamation-triangle mr-1"></i>${escapeHtml(res.message)}</span>`).show();
+                        } else {
+                            $coordInput.css({ 'border-color': '', 'border-width': '', 'background-color': '' });
+                            $feedback.html(`<span class="text-muted">${escapeHtml(res.message)}</span>`).show();
+                        }
+                    },
+                    error: function(xhr) {
+                        const err = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Format koordinat tidak valid.';
+                        $coordInput.css({ 'border-color': '#dc3545', 'border-width': '2px', 'background-color': '#fff5f5' });
+                        $feedback.html(`<span class="text-danger"><i class="fas fa-times-circle mr-1"></i>${escapeHtml(err)}</span>`).show();
+                    }
+                });
+            }, 300);
+        }
+
         // AUTO-FIX ON BLUR
         $(document).on('blur', '#inputKoordinat', function () {
             const $field = $(this);
@@ -784,6 +862,8 @@
             } else {
                 hideCoordinateFeedback();
             }
+
+            verifyBantuanCoordinateBoundary();
         });
 
         // REALTIME HINT SAAT MENGETIK
@@ -808,6 +888,8 @@
                     $hint.removeClass('text-muted text-warning text-success').addClass('text-danger');
                 }
             }
+
+            verifyBantuanCoordinateBoundary();
         });
 
         // ==========================================
@@ -1004,6 +1086,7 @@
                     subdistrict: subdistrictId || null, 
                     search: '' 
                 });
+                setTimeout(verifyBantuanCoordinateBoundary, 300);
             });
 
             let _searchFarmerTimeout = null;
@@ -1114,6 +1197,7 @@
                     }
                     
                     lockDistrictAndSubdistrict();
+                    setTimeout(verifyBantuanCoordinateBoundary, 400);
                 }
             });
         }

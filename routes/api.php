@@ -32,14 +32,15 @@ use Maatwebsite\Excel\Facades\Excel;
 // 📍 Rute Publik Master Wilayah (Bisa diakses tanpa login untuk Form Publik)
 Route::get('distric', [DistricController::class, 'index']);
 Route::get('subdistric', [SubdistricController::class, 'index']);
+Route::post('farmer-groups-check-coordinate', [FarmerGroupController::class, 'checkCoordinateBoundary']);
+Route::get('farmer-groups-check-coordinate', [FarmerGroupController::class, 'checkCoordinateBoundary']);
 
 Route::middleware(['auth:sanctum'])->name('api.')->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
     Route::post('change-profile', [AuthController::class, 'changeProfile'])->name('change-profile');
 
-    Route::apiResource('distric', DistricController::class)->except(['index']);
-    Route::apiResource('subdistric', SubdistricController::class)->except(['index']);
-    Route::apiResource('programs', ProgramController::class);
+    Route::get('programs', [ProgramController::class, 'index'])->name('programs.index');
+    Route::get('programs/{program}', [ProgramController::class, 'show'])->name('programs.show');
 
     // 🆕 ROUTE CHOROPLETH GAP ANALYSIS
     Route::prefix('gap-analysis')->name('gap-analysis.')->group(function () {
@@ -56,7 +57,6 @@ Route::middleware(['auth:sanctum'])->name('api.')->group(function () {
 
     Route::apiResource('datahelper', DataHelpController::class);
     Route::apiResource('farmers', FarmerController::class);
-    Route::apiResource('employee', EmployeeController::class);
 
     // 📍 RUTE KELOMPOK TANI (POKTAN)
     Route::get('farmer-groups-list', [FarmerGroupController::class, 'getData'])->name('farmer-groups.list');
@@ -87,13 +87,21 @@ Route::middleware(['auth:sanctum'])->name('api.')->group(function () {
     // 📍 RUTE IMPORT DATA
     Route::post('farmers/import', [FarmerController::class, 'import'])->name('farmers.import');
     Route::post('datahelper/import', [DataHelpController::class, 'import'])->name('datahelper.import');
-    Route::post('employee/import', [EmployeeController::class, 'import'])->name('employee.import');
 
+    // 🛡️ RUTE KHUSUS ADMINISTRATOR (ROLE: 1)
     Route::middleware(['role:1'])->group(function () {
-        // Rute CRUD untuk Petugas Lapang dengan role Admin
+        Route::apiResource('distric', DistricController::class)->except(['index']);
+        Route::apiResource('subdistric', SubdistricController::class)->except(['index']);
+        Route::post('programs', [ProgramController::class, 'store'])->name('programs.store');
+        Route::put('programs/{program}', [ProgramController::class, 'update'])->name('programs.update');
+        Route::patch('programs/{program}', [ProgramController::class, 'update']);
+        Route::delete('programs/{program}', [ProgramController::class, 'destroy'])->name('programs.destroy');
+
+        Route::apiResource('employee', EmployeeController::class);
+        Route::post('employee/import', [EmployeeController::class, 'import'])->name('employee.import');
     });
 });
 
 Route::prefix('auth')->group(function () {
-    Route::post('login', [AuthController::class, 'login'])->name('api.login');
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('api.login');
 });

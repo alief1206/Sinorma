@@ -18,7 +18,7 @@ class PestAiService
     public function __construct()
     {
         $this->apiKey = config('services.gemini.api_key') ?: env('GEMINI_API_KEY', '');
-        $this->model = config('services.gemini.model') ?: env('GEMINI_MODEL', 'gemini-2.5-flash');
+        $this->model = config('services.gemini.model') ?: env('GEMINI_MODEL', 'gemini-3.8-flash');
     }
 
     /**
@@ -93,6 +93,7 @@ class PestAiService
             'mitigation_recommendations' => $record->mitigation_recommendations,
             'district_risks' => $record->weather_context['district_risks'] ?? [],
             'source' => $source,
+            'model' => $record->weather_context['model'] ?? $this->model,
             'trigger_type' => $triggerType,
             'created_at' => $record->updated_at->format('d M Y H:i'),
         ];
@@ -309,23 +310,50 @@ KEMBALIKAN HANYA FORMAT JSON VALID TANPA MARKDOWN BACKTICKS DENGAN SKEMA:
   ]
 }";
 
-        $url = "https://generativelanguage.googleapis.com/v1beta/models/{$this->model}:generateContent?key={$this->apiKey}";
+        $modelsToTry = array_values(array_unique(array_filter([
+            'gemini-3.8-flash',
+            $this->model,
+            'gemini-2.5-flash',
+            'gemini-2.0-flash',
+        ])));
 
-        $response = Http::timeout(15)->post($url, [
-            'contents' => [
-                [
-                    'parts' => [
-                        ['text' => $prompt]
+        $response = null;
+
+        foreach ($modelsToTry as $modelToTry) {
+            $url = "https://generativelanguage.googleapis.com/v1beta/models/{$modelToTry}:generateContent?key={$this->apiKey}";
+
+            $payload = [
+                'contents' => [
+                    [
+                        'parts' => [
+                            ['text' => $prompt]
+                        ]
                     ]
+                ],
+                'generationConfig' => [
+                    'temperature' => 0.2,
+                    'responseMimeType' => 'application/json'
                 ]
-            ],
-            'generationConfig' => [
-                'temperature' => 0.2,
-                'responseMimeType' => 'application/json'
-            ]
-        ]);
+            ];
 
-        if ($response->successful()) {
+            if (str_contains($modelToTry, '2.5') || str_contains($modelToTry, '2.0')) {
+                $payload['generationConfig']['thinkingConfig'] = ['thinkingBudget' => 0];
+            }
+
+            try {
+                $res = Http::withoutVerifying()->timeout(30)->post($url, $payload);
+                if ($res->successful()) {
+                    $response = $res;
+                    break;
+                } else {
+                    Log::warning("Gemini AI Pest attempt with model {$modelToTry} returned HTTP {$res->status()}: " . substr($res->body(), 0, 300));
+                }
+            } catch (\Throwable $e) {
+                Log::warning("Gemini AI Pest attempt with model {$modelToTry} exception: " . $e->getMessage());
+            }
+        }
+
+        if ($response && $response->successful()) {
             $json = $response->json();
             $rawText = $json['candidates'][0]['content']['parts'][0]['text'] ?? '';
             $cleaned = trim(preg_replace('/^```json\s*|\s*```$/i', '', trim($rawText)));

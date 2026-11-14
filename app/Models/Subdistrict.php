@@ -10,6 +10,7 @@ class Subdistrict extends Model
 {
     use HasFactory;
     protected $guarded = ['id'];
+    protected $hidden = ['geom'];
 
     /**
      * Get the district that owns the Subdistrict

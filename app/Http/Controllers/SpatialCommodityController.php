@@ -6,8 +6,8 @@ use App\Models\AgroklimatForecast;
 use App\Models\District;
 use App\Models\Farmer;
 use App\Models\FarmerGroup;
-use App\Models\Lbs2026;
 use App\Models\Lp2b2026;
+use App\Models\Lp2bDesa2026;
 use App\Models\SpasialInfrastrukturIrigasi;
 use App\Models\SpasialJenisTanah;
 use App\Models\SpasialTutupanLahanBig;
@@ -15,6 +15,7 @@ use App\Models\Subdistrict;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\View\View;
 
 class SpatialCommodityController extends Controller
@@ -212,24 +213,108 @@ class SpatialCommodityController extends Controller
                     }
                     break;
 
-                // 2. Lahan Pertanian Pangan Berkelanjutan (LP2B 2026) / Sawah Baku - PROTEKSI MEMORI KETAT
+                // 2a. Lahan LP2B Ringkasan Per Desa (Hybrid Drill Down Overview - 217 Desa)
+                case 'lp2b_desa':
+                    $cacheKey = 'lp2b_desa_geojson_' . ($districtId ?: 'all');
+                    $features = Cache::rememberForever($cacheKey, function () use ($districtId) {
+                        $query = DB::table('lp2b_desa_2026');
+                        if (!empty($districtId)) {
+                            $dist = District::find($districtId);
+                            if ($dist) {
+                                $query->where('district_id', $dist->id);
+                            }
+                        }
+
+                        $rows = $query->get([
+                            'id', 'subdistrict_id', 'district_id', 'district_name', 'village_name',
+                            'luas_lp2b', 'bidang_lp2b', 'luas_lcp2b', 'bidang_lcp2b',
+                            'luas_non_lp2b', 'bidang_non_lp2b', 'total_luas', 'total_bidang',
+                            'persentase_lp2b', 'centroid_lat', 'centroid_lng',
+                            DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
+                        ]);
+
+                        $feats = [];
+                        foreach ($rows as $r) {
+                            $geom = is_string($r->geojson) ? json_decode($r->geojson, true) : $r->geojson;
+                            if ($geom) {
+                                $luas = (float)$r->luas_lp2b;
+                                if ($luas >= 500) {
+                                    $warnaHex = '#15803D'; // Hijau Pekat (>500 Ha)
+                                } elseif ($luas >= 200) {
+                                    $warnaHex = '#16A34A'; // Hijau Subur (200-500 Ha)
+                                } elseif ($luas >= 50) {
+                                    $warnaHex = '#22C55E'; // Hijau Sedang (50-200 Ha)
+                                } elseif ($luas > 0) {
+                                    $warnaHex = '#EAB308'; // Kuning (Lahan Terbatas 1-50 Ha)
+                                } else {
+                                    $warnaHex = '#94A3B8'; // Abu-abu (Kawasan Perkotaan/0 Ha)
+                                }
+
+                                $feats[] = [
+                                    'type' => 'Feature',
+                                    'geometry' => $geom,
+                                    'properties' => [
+                                        'layer' => 'lp2b_desa',
+                                        'id' => $r->id,
+                                        'subdistrict_id' => $r->subdistrict_id,
+                                        'district_id' => $r->district_id,
+                                        'district_name' => $r->district_name,
+                                        'village_name' => $r->village_name,
+                                        'luas_lp2b' => round((float)$r->luas_lp2b, 2),
+                                        'bidang_lp2b' => (int)$r->bidang_lp2b,
+                                        'luas_lcp2b' => round((float)$r->luas_lcp2b, 2),
+                                        'bidang_lcp2b' => (int)$r->bidang_lcp2b,
+                                        'luas_non_lp2b' => round((float)$r->luas_non_lp2b, 2),
+                                        'bidang_non_lp2b' => (int)$r->bidang_non_lp2b,
+                                        'total_luas' => round((float)$r->total_luas, 2),
+                                        'total_bidang' => (int)$r->total_bidang,
+                                        'persentase_lp2b' => round((float)$r->persentase_lp2b, 1),
+                                        'centroid_lat' => $r->centroid_lat,
+                                        'centroid_lng' => $r->centroid_lng,
+                                        'warna_hex' => $warnaHex,
+                                    ]
+                                ];
+                            }
+                        }
+                        return $feats;
+                    });
+                    break;
+
+                // 2b. Lahan LP2B 2026 Tingkat Bidang (Detail Viewport BBOX & Kecamatan)
                 case 'lp2b':
                 case 'lbs':
-                    // Wajib ada filter district_id atau subdistrict_id untuk mencegah out-of-memory
-                    if (empty($districtId) && empty($subdistrictId)) {
-                        return response()->json([
-                            'type' => 'FeatureCollection',
-                            'features' => [],
-                            'warning' => 'Pilih kecamatan atau desa terlebih dahulu untuk memuat poligon LP2B 2026 demi proteksi memori sistem.',
-                        ]);
+                    // Jika diminta level desa secara eksplisit, alihkan ke agregat desa
+                    if ($request->input('level') === 'desa') {
+                        $request->merge(['layer' => 'lp2b_desa']);
+                        return $this->getGeojson($request);
                     }
 
-                    $query = Lp2b2026::query();
+                    // Gunakan DB::table langsung untuk memangkas konsumsi RAM dari >120MB menjadi <4MB
+                    $query = DB::table('lp2b_2026');
+                    $hasBbox = false;
+
+                    // Dukungan filter BBOX (Bounding Box Viewport Leaflet: minLng,minLat,maxLng,maxLat)
+                    if ($request->filled('bbox')) {
+                        $bboxParts = array_map('floatval', explode(',', (string) $request->input('bbox')));
+                        if (count($bboxParts) === 4) {
+                            // bbox = [west, south, east, north]
+                            $query->whereRaw(
+                                "MBRIntersects(geom, ST_Envelope(LINESTRING(POINT(?, ?), POINT(?, ?))))",
+                                [$bboxParts[0], $bboxParts[1], $bboxParts[2], $bboxParts[3]]
+                            );
+                            $hasBbox = true;
+                        }
+                    }
+
+                    // Proteksi memori & Hybrid Drill-Down: Jika tidak ada filter kecamatan dan BBOX, alihkan ke ringkasan 217 desa
+                    if (empty($districtId) && empty($subdistrictId) && !$hasBbox) {
+                        $request->merge(['layer' => 'lp2b_desa']);
+                        return $this->getGeojson($request);
+                    }
 
                     if (!empty($subdistrictId)) {
                         $sub = Subdistrict::with('district')->find($subdistrictId);
                         if ($sub) {
-                            // Scoped matching: pastikan kecamatan + desa cocok untuk menghindari desa kembar
                             $query->where('village_name', strtoupper(trim($sub->name)));
                             if ($sub->district) {
                                 $query->where('district_name', strtoupper(trim($sub->district->name)));
@@ -242,8 +327,12 @@ class SpatialCommodityController extends Controller
                         }
                     }
 
-                    // Ambil data poligon dengan limit aman
-                    $rows = $query->limit(400)->get(['id', 'subdistrict_id', 'district_name', 'village_name', 'lbs', 'lp2b', 'luas', 'geojson']);
+                    // Ambil data poligon via native ST_AsGeoJSON(geom) dengan limit dinamis aman
+                    $limit = $hasBbox ? 1500 : 3000;
+                    $rows = $query->limit($limit)->get([
+                        'id', 'subdistrict_id', 'district_name', 'village_name', 'lbs', 'lp2b', 'luas',
+                        DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
+                    ]);
 
                     foreach ($rows as $r) {
                         $geom = is_string($r->geojson) ? json_decode($r->geojson, true) : $r->geojson;
@@ -281,7 +370,16 @@ class SpatialCommodityController extends Controller
                 case 'irigasi':
                     $query = SpasialInfrastrukturIrigasi::query();
 
-                    if (!empty($request->input('korsda'))) {
+                    if ($request->filled('bbox')) {
+                        $bboxParts = array_map('floatval', explode(',', (string) $request->input('bbox')));
+                        if (count($bboxParts) === 4) {
+                            // bbox = [west, south, east, north]
+                            $query->whereRaw(
+                                "MBRIntersects(geom, ST_Envelope(LINESTRING(POINT(?, ?), POINT(?, ?))))",
+                                [$bboxParts[0], $bboxParts[1], $bboxParts[2], $bboxParts[3]]
+                            );
+                        }
+                    } elseif (!empty($request->input('korsda'))) {
                         $query->where('korsda', strtoupper(trim($request->input('korsda'))));
                     } elseif (!empty($districtId)) {
                         // Petakan KORSDA terdekat jika district_id diberikan
@@ -292,7 +390,10 @@ class SpatialCommodityController extends Controller
                         }
                     }
 
-                    $rows = $query->limit(300)->get(['id', 'korsda', 'kategori_aset', 'nama_di', 'nama_objek', 'elevasi_mdpl', 'tipe_geometri', 'geojson']);
+                    $rows = $query->limit(600)->get([
+                        'id', 'korsda', 'kategori_aset', 'nama_di', 'nama_objek', 'elevasi_mdpl', 'tipe_geometri',
+                        DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
+                    ]);
 
                     foreach ($rows as $r) {
                         $geom = is_string($r->geojson) ? json_decode($r->geojson, true) : $r->geojson;
@@ -322,14 +423,56 @@ class SpatialCommodityController extends Controller
                     if (!empty($kategori)) {
                         $query->where('kategori', strtolower(trim($kategori)));
                     }
-                    if (!empty($districtId)) {
+
+                    if ($request->filled('bbox')) {
+                        $bboxParts = array_map('floatval', explode(',', (string) $request->input('bbox')));
+                        if (count($bboxParts) === 4) {
+                            // bbox = [west, south, east, north]
+                            $query->whereRaw(
+                                "MBRIntersects(geom, ST_Envelope(LINESTRING(POINT(?, ?), POINT(?, ?))))",
+                                [$bboxParts[0], $bboxParts[1], $bboxParts[2], $bboxParts[3]]
+                            );
+                        }
+                    } elseif (!empty($districtId)) {
                         $dist = District::find($districtId);
                         if ($dist) {
-                            $query->where('remark', 'LIKE', "%{$dist->name}%")->orWhere('keterangan', 'LIKE', "%{$dist->name}%");
+                            $bbox = Cache::remember('dist_bbox_' . $dist->id, 86400, function() use ($dist) {
+                                $boundaries = DB::table('subdistrict_boundaries')
+                                    ->where('district_name', strtoupper(trim($dist->name)))
+                                    ->get(['geojson']);
+                                $allCoords = [];
+                                foreach ($boundaries as $b) {
+                                    $g = json_decode((string)$b->geojson, true);
+                                    if (!empty($g['coordinates'])) {
+                                        array_walk_recursive($g['coordinates'], function($item) use (&$allCoords) {
+                                            $allCoords[] = (float)$item;
+                                        });
+                                    }
+                                }
+                                if (empty($allCoords)) return null;
+                                $lngs = []; $lats = [];
+                                for ($i = 0; $i < count($allCoords); $i += 2) {
+                                    if (isset($allCoords[$i+1])) {
+                                        $lngs[] = $allCoords[$i];
+                                        $lats[] = $allCoords[$i+1];
+                                    }
+                                }
+                                return [min($lngs), min($lats), max($lngs), max($lats)];
+                            });
+
+                            if ($bbox) {
+                                $query->whereRaw(
+                                    "MBRIntersects(geom, ST_Envelope(LINESTRING(POINT(?, ?), POINT(?, ?))))",
+                                    [$bbox[0], $bbox[1], $bbox[2], $bbox[3]]
+                                );
+                            }
                         }
                     }
 
-                    $rows = $query->limit(200)->get(['id', 'kategori', 'nama', 'remark', 'luas_ha', 'warna_hex', 'geojson']);
+                    $rows = $query->limit(500)->get([
+                        'id', 'kategori', 'nama', 'remark', 'luas_ha', 'warna_hex',
+                        DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
+                    ]);
                     foreach ($rows as $r) {
                         $geom = is_string($r->geojson) ? json_decode($r->geojson, true) : $r->geojson;
                         if ($geom) {
@@ -353,11 +496,24 @@ class SpatialCommodityController extends Controller
                 // 5. Sebaran Poktan (1.610 Kelompok Tani) - RFC 7946 GeoJSON [lng, lat]
                 case 'poktan':
                     $query = FarmerGroup::with(['subdistrict.district'])
-                        ->whereNotNull('coordinate')
-                        ->where('coordinate', '!=', '')
-                        ->where('coordinate', '!=', 'Belum ada koordinat')
+                        ->where(function($q) {
+                            $q->whereNotNull('geom')
+                              ->orWhere(function($sub) {
+                                  $sub->whereNotNull('coordinate')
+                                      ->where('coordinate', '!=', '')
+                                      ->where('coordinate', '!=', 'Belum ada koordinat');
+                              });
+                        })
                         ->withCount('farmers as total_petani')
                         ->withSum('farmers as total_luas_lahan', 'land_area');
+
+                    // Filter via BBOX viewport Leaflet jika tersedia
+                    if ($request->filled('bbox')) {
+                        $bboxParts = array_map('floatval', explode(',', (string) $request->input('bbox')));
+                        if (count($bboxParts) === 4) {
+                            $query->withinBounds($bboxParts[3], $bboxParts[1], $bboxParts[2], $bboxParts[0]);
+                        }
+                    }
 
                     if (!empty($subdistrictId)) {
                         $query->where('id_subdistrict', $subdistrictId);
@@ -365,7 +521,7 @@ class SpatialCommodityController extends Controller
                         $query->whereHas('subdistrict', fn($q) => $q->where('id_district', $districtId));
                     }
 
-                    $rows = $query->limit(350)->get();
+                    $rows = $query->limit(500)->get();
 
                     foreach ($rows as $p) {
                         $parts = explode(',', $p->coordinate);

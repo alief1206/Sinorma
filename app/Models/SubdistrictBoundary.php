@@ -13,6 +13,7 @@ class SubdistrictBoundary extends Model
      */
     protected $table = 'subdistrict_boundaries';
     protected $guarded = [];
+    protected $hidden = ['geom'];
     public $timestamps = true;
 
     /**
@@ -36,5 +37,27 @@ class SubdistrictBoundary extends Model
         $decoded = json_decode($this->geojson, true);
 
         return is_array($decoded) ? $decoded : null;
+    }
+
+    /**
+     * Scope query batas desa dalam bounding box layar (Viewport Leaflet).
+     */
+    public function scopeWithinBounds($query, $north, $south, $east, $west)
+    {
+        return $query->whereRaw(
+            "MBRIntersects(geom, ST_Envelope(LINESTRING(POINT(?, ?), POINT(?, ?))))",
+            [(float)$west, (float)$south, (float)$east, (float)$north]
+        );
+    }
+
+    /**
+     * Scope query desa yang melingkupi titik koordinat tertentu.
+     */
+    public function scopeContainsPoint($query, $lat, $lng)
+    {
+        return $query->whereRaw(
+            "ST_Contains(geom, ST_SRID(POINT(?, ?), 4326))",
+            [(float)$lng, (float)$lat]
+        );
     }
 }

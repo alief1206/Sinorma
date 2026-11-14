@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Controllers\FuncController;
 use App\Models\Dtsen;
 use App\Models\FarmerGroup;
-use App\Models\Lbs2026;
 use App\Models\Lp2b2026;
+use App\Models\Lp2bDesa2026;
 use App\Models\SpasialInfrastrukturIrigasi;
 use App\Models\SpasialJenisTanah;
 use App\Models\SpasialLingkunganPertanian;
@@ -83,6 +83,8 @@ class AiSpatialCopilotController extends Controller
             'poverty_priority_mode' => 'nullable|string|in:none,1-5,1-3',
             'scoring_mode' => 'nullable|string|in:BANSOS_POVERTY,RISK_MITIGATION,TEKNIS_PRODUKSI',
             'include_poverty_weight' => 'nullable|boolean',
+            'deep_reasoning' => 'nullable|boolean',
+            'mode' => 'nullable|string|in:fast,deep',
         ]);
 
         try {
@@ -100,6 +102,12 @@ class AiSpatialCopilotController extends Controller
             }
             if ($request->has('include_poverty_weight')) {
                 $options['include_poverty_weight'] = $request->boolean('include_poverty_weight');
+            }
+            if ($request->has('deep_reasoning')) {
+                $options['deep_reasoning'] = $request->boolean('deep_reasoning');
+            }
+            if ($request->filled('mode')) {
+                $options['mode'] = $request->input('mode');
             }
 
             $result = $this->copilotService->analyzeQuestion($question, $sessionId, $userId, $options);
@@ -136,11 +144,29 @@ class AiSpatialCopilotController extends Controller
             switch ($layer) {
                 case 'tanah':
                     $query = SpasialJenisTanah::query();
+                    $targetSpts = [];
+
+                    if ($request->filled('kecamatan')) {
+                        $kec = trim($request->input('kecamatan'));
+                        $targetSpts = PolicyCopilotService::resolveDistrictSpt($kec);
+                        if (empty($targetSpts)) {
+                            $query->where('wilayah_sebaran', 'LIKE', "%{$kec}%");
+                        }
+                    }
+
                     if ($request->filled('spt')) {
                         $sptArr = array_filter(array_map('intval', explode(',', $request->input('spt'))));
-                        if (!empty($sptArr)) {
-                            $query->whereIn('spt', $sptArr);
+                        if (!empty($targetSpts)) {
+                            // Jika ada kecamatan, utamakan irisan SPT resmi kecamatan tersebut
+                            $intersect = array_values(array_intersect($targetSpts, $sptArr));
+                            $targetSpts = !empty($intersect) ? $intersect : $targetSpts;
+                        } else {
+                            $targetSpts = $sptArr;
                         }
+                    }
+
+                    if (!empty($targetSpts)) {
+                        $query->whereIn('spt', $targetSpts);
                     }
 
                     $rows = $query->get();
@@ -180,7 +206,10 @@ class AiSpatialCopilotController extends Controller
                         $query->whereIn('kategori_aset', $katArr);
                     }
 
-                    $rows = $query->limit($limit)->get();
+                    $rows = $query->limit($limit)->get([
+                        '*',
+                        DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
+                    ]);
                     foreach ($rows as $row) {
                         $geom = is_string($row->geojson) ? json_decode($row->geojson, true) : $row->geojson;
                         if ($geom) {
@@ -208,7 +237,10 @@ class AiSpatialCopilotController extends Controller
                         $query->where('kategori', $request->input('kategori'));
                     }
 
-                    $rows = $query->limit($limit)->get();
+                    $rows = $query->limit($limit)->get([
+                        '*',
+                        DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
+                    ]);
                     foreach ($rows as $row) {
                         $geom = is_string($row->geojson) ? json_decode($row->geojson, true) : $row->geojson;
                         if ($geom) {
@@ -236,7 +268,10 @@ class AiSpatialCopilotController extends Controller
                         $query->whereIn('kategori_layer', $kat);
                     }
 
-                    $rows = $query->limit($limit)->get();
+                    $rows = $query->limit($limit)->get([
+                        '*',
+                        DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
+                    ]);
                     foreach ($rows as $row) {
                         $geom = is_string($row->geojson) ? json_decode($row->geojson, true) : $row->geojson;
                         if ($geom) {
@@ -282,7 +317,10 @@ class AiSpatialCopilotController extends Controller
                         }
                     }
 
-                    $rows = $query->limit($limit)->get();
+                    $rows = $query->limit($limit)->get([
+                        '*',
+                        DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
+                    ]);
                     foreach ($rows as $row) {
                         $geom = is_string($row->geojson) ? json_decode($row->geojson, true) : $row->geojson;
                         if ($geom) {
@@ -383,6 +421,32 @@ class AiSpatialCopilotController extends Controller
                 'type' => 'FeatureCollection',
                 'features' => [],
                 'error' => $e->getMessage(),
+            ], 500);
+        }
+    }
+
+    /**
+     * Endpoint Simulasi Kebijakan Preskriptif What-If (Fase 1)
+     */
+    public function simulate(Request $request): JsonResponse
+    {
+        try {
+            $params = $request->all();
+            $result = $this->copilotService->simulateWhatIfScenario($params);
+
+            return response()->json([
+                'success' => true,
+                'data' => $result,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Error in AiSpatialCopilotController@simulate: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString(),
+                'params' => $request->all(),
+            ]);
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal memproses simulasi kebijakan: ' . $e->getMessage(),
             ], 500);
         }
     }

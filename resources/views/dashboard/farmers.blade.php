@@ -12,16 +12,18 @@
             </div>
         </div>
 
-        <!-- 🆕 TAB NAVIGATION -->
-        <ul class="nav nav-tabs mb-3" role="tablist">
+        <!-- 🆕 TAB NAVIGATION (GAYA MODUL LTT: BESAR, TEBAL & MENCOLOK) -->
+        <ul class="nav nav-tabs mb-3" role="tablist" style="border-bottom: 2px solid #e2e8f0;">
             <li class="nav-item">
-                <a class="nav-link active" data-toggle="tab" href="#tab-table" role="tab">
-                    <i class="fas fa-table"></i> Tabel Data Petani
+                <a class="nav-link active font-weight-bold" data-toggle="tab" href="#tab-table" role="tab" style="color: #0d9488; border: none; border-bottom: 3px solid #0d9488; background: transparent; padding: 10px 22px; font-size: 0.95rem;">
+                    <i class="fas fa-table mr-1 text-success"></i> 1. Tabel Data Petani
+                    <span class="badge badge-success ml-2" style="font-size: 0.72rem;">Database Induk</span>
                 </a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" data-toggle="tab" href="#tab-spatial" role="tab">
-                    <i class="fas fa-map-marked-alt"></i> Peta Spasial Desil & Pola Tanam
+                <a class="nav-link font-weight-bold text-muted" data-toggle="tab" href="#tab-spatial" role="tab" style="border: none; border-bottom: 3px solid transparent; padding: 10px 22px; font-size: 0.95rem;">
+                    <i class="fas fa-map-marked-alt mr-1 text-primary"></i> 2. Peta Spasial Desil &amp; Pola Tanam
+                    <span class="badge badge-primary ml-2" style="font-size: 0.72rem;">DTSEN &amp; Komoditas</span>
                 </a>
             </li>
         </ul>
@@ -430,5 +432,13 @@
 @endsection
 
 @push('script')
+    <script>
+        $(document).ready(function() {
+            $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+                $('a[data-toggle="tab"]').css({ 'color': '#64748b', 'border-bottom': '3px solid transparent' });
+                $(e.target).css({ 'color': '#0d9488', 'border-bottom': '3px solid #0d9488' });
+            });
+        });
+    </script>
     @include('dashboard.js.farmers_spatial_tab')
 @endpush

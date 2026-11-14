@@ -70,6 +70,27 @@
         </div>
     </div>
 
+    <!-- 3 Tab Sub-Navigasi Modul LTT Terpadu -->
+    <ul class="nav nav-tabs mb-3" style="border-bottom: 2px solid #e2e8f0;">
+        <li class="nav-item">
+            <a class="nav-link active font-weight-bold" href="javascript:void(0)" style="color: #0d9488; border: none; border-bottom: 3px solid #0d9488; background: transparent; padding: 9px 18px; font-size: 0.88rem;">
+                <i class="fas fa-table mr-1 text-success"></i> 1. Rekapitulasi LTT Administratif
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link font-weight-bold text-muted" href="{{ route('dashboard.ltt.satellite') }}" style="border: none; border-bottom: 3px solid transparent; padding: 9px 18px; font-size: 0.88rem;">
+                <i class="fas fa-satellite mr-1 text-primary"></i> 2. Validasi Satelit &amp; Neraca Pangan
+                <span class="badge badge-primary ml-1" style="font-size: 0.65rem;">NDVI</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link font-weight-bold text-muted" href="{{ route('dashboard.ltt.katam') }}" style="border: none; border-bottom: 3px solid transparent; padding: 9px 18px; font-size: 0.88rem;">
+                <i class="fas fa-calendar-alt mr-1 text-warning"></i> 3. Kalender Tanam Dinamis (KATAM)
+                <span class="badge badge-warning text-dark ml-1" style="font-size: 0.65rem;">KORSDA</span>
+            </a>
+        </li>
+    </ul>
+
     <!-- Filter Card (Clean Modern Filter) -->
     <div class="card card-filter-modern mb-4">
         <div class="card-body py-3 px-4">

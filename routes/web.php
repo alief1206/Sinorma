@@ -1,6 +1,7 @@
 <?php
 
 use App\Exports\DataHelpExport;
+use App\Http\Controllers\AboutController;
 use App\Http\Controllers\Api\DataHelpController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\AiSpatialCopilotController;
@@ -10,7 +11,9 @@ use App\Http\Controllers\FarmerController;
 use App\Http\Controllers\FarmerGroupController;
 use App\Http\Controllers\FuncController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\KalenderTanamController;
 use App\Http\Controllers\LttReportController;
+use App\Http\Controllers\LttValidationController;
 use App\Http\Controllers\OptReportController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SpatialCommodityController;
@@ -61,9 +64,14 @@ Route::middleware('check.token')->group(function () {
         Route::post('data-support/update-location/{id}', [DataHelpController::class, 'updateLocation'])
             ->name('dashboard.data-support.update-location');
         // Route Laporan Alsintan
-        // Modul Produksi & Komoditas Pertanian: LTT
+        // Modul Produksi & Komoditas Pertanian: LTT Terpadu (3 Tab)
         Route::get('ltt-reports', [LttReportController::class, 'index'])->name('dashboard.ltt.index');
         Route::get('ltt-reports/data', [LttReportController::class, 'getData'])->name('dashboard.ltt.data');
+        Route::get('ltt-reports/satellite', [LttValidationController::class, 'index'])->name('dashboard.ltt.satellite');
+        Route::get('ltt-reports/katam', [KalenderTanamController::class, 'index'])->name('dashboard.ltt.katam');
+        Route::get('ltt-validation', [LttValidationController::class, 'index'])->name('dashboard.ltt-validation.index');
+        Route::get('ltt-validation/data', [LttValidationController::class, 'getData'])->name('dashboard.ltt-validation.data');
+        Route::get('ltt-validation/geojson', [LttValidationController::class, 'getGeojson'])->name('dashboard.ltt-validation.geojson');
 
         // Modul Produksi & Komoditas Pertanian: Pengendalian OPT & EWS
         Route::get('opt-reports', [OptReportController::class, 'index'])->name('dashboard.opt.index');
@@ -84,13 +92,16 @@ Route::middleware('check.token')->group(function () {
         // Route DTSEN Kemiskinan
         Route::get('dtsen-kemiskinan', [DtsenController::class, 'index'])->name('dashboard.dtsen-kemiskinan');
         Route::get('dtsen-kemiskinan/mini-stats', [DtsenController::class, 'miniStats'])->name('dashboard.dtsen-kemiskinan.mini-stats');
-        Route::get('dtsen-kemiskinan/check-nik', [DtsenController::class, 'checkNik'])->name('dashboard.dtsen-kemiskinan.check-nik');
+        Route::get('dtsen-kemiskinan/check-nik', [DtsenController::class, 'checkNik'])
+            ->middleware('throttle:20,1')
+            ->name('dashboard.dtsen-kemiskinan.check-nik');
         Route::get('dtsen-kemiskinan/district-options', [DtsenController::class, 'districtOptions'])->name('dashboard.dtsen-kemiskinan.district-options');
         Route::get('dtsen-kemiskinan/mismatch-top', [DtsenController::class, 'mismatchTop'])->name('dashboard.dtsen-kemiskinan.mismatch-top');
 
         // Modul Kecerdasan Buatan: AI Spatial Policy Copilot & Voice Narration
         Route::get('ai-spatial-copilot', [AiSpatialCopilotController::class, 'index'])->name('dashboard.ai-copilot.index');
         Route::post('ai-spatial-copilot/ask', [AiSpatialCopilotController::class, 'ask'])->name('dashboard.ai-copilot.ask');
+        Route::post('ai-spatial-copilot/simulate', [AiSpatialCopilotController::class, 'simulate'])->name('dashboard.ai-copilot.simulate');
         Route::get('ai-spatial-copilot/layer-data', [AiSpatialCopilotController::class, 'getLayerData'])->name('dashboard.ai-copilot.layer-data');
 
         // Modul Geospasial: Kesesuaian Lahan & Spasial Komoditas (Produksi & Komoditas Pertanian)
@@ -98,10 +109,18 @@ Route::middleware('check.token')->group(function () {
         Route::get('spatial-suitability/geojson', [SpatialCommodityController::class, 'getGeojson'])->name('dashboard.spatial-suitability.geojson');
         Route::get('spatial-suitability/analysis', [SpatialCommodityController::class, 'getAnalysis'])->name('dashboard.spatial-suitability.analysis');
 
+        // Modul Produksi & Komoditas Pertanian: Kalender Tanam Spasial Dinamis (KATAM SDSS)
+        Route::get('kalender-tanam', [KalenderTanamController::class, 'index'])->name('dashboard.kalender-tanam.index');
+        Route::get('kalender-tanam/data', [KalenderTanamController::class, 'getData'])->name('dashboard.kalender-tanam.data');
+        Route::get('kalender-tanam/geojson', [KalenderTanamController::class, 'getGeojson'])->name('dashboard.kalender-tanam.geojson');
+
         Route::get('profile', function () {
             $user = FuncController::getUser();
             return view('dashboard.profile', compact('user'));
         })->name('dashboard.profile');
+
+        // Modul Dokumentasi & Informasi Sistem (About, Arsitektur Data, Metodologi)
+        Route::get('about', [AboutController::class, 'index'])->name('dashboard.about');
     });
 
     // Group khusus Permission 1

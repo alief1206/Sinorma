@@ -54,6 +54,15 @@ class EmployeeController extends Controller
      */
     public function store(Request $request)
     {
+        $authUser = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Hanya Administrator yang memiliki wewenang untuk menambah pegawai baru.',
+                'data'    => null
+            ], 403);
+        }
+
         $validator = Validator::make($request->all(), [
             'name' => 'required',
             'email' => 'unique:users',
@@ -121,6 +130,15 @@ class EmployeeController extends Controller
      */
     public function update(Request $request, string $id)
     {
+        $authUser = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Hanya Administrator yang memiliki wewenang untuk mengubah data pegawai.',
+                'data'    => null
+            ], 403);
+        }
+
         $employee = User::find($id);
 
         if (!$employee) {
@@ -181,12 +199,29 @@ class EmployeeController extends Controller
      */
     public function destroy(string $id)
     {
+        $authUser = request()->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Hanya Administrator yang memiliki wewenang untuk menghapus akun pegawai.',
+                'data'    => null
+            ], 403);
+        }
+
         $employee = User::find($id);
         if (!$employee) {
             return response()->json([
                 'status' => false,
                 'message' => 'Pegawai tidak ditemukan.',
                 'data' => null
+            ], 422);
+        }
+
+        if ((int) $employee->id === (int) $authUser->id) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Anda tidak dapat menghapus akun Anda sendiri.',
+                'data'    => null
             ], 422);
         }
         $name = $employee->name;
@@ -204,6 +239,15 @@ class EmployeeController extends Controller
     }
     public function import(\Illuminate\Http\Request $request)
     {
+        $authUser = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Hanya Administrator yang memiliki wewenang untuk mengimpor data pegawai.',
+                'data'    => null
+            ], 403);
+        }
+
         // Validasi ekstensi berkas harus Excel
         $request->validate([
             'file' => 'required|file|mimes:xlsx|max:10240',

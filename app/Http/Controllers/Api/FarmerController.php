@@ -20,7 +20,14 @@ class FarmerController extends Controller
      */
     public function index(Request $request)
     {
-        $produk = Farmer::select('*')->with(['subdistrict.district']);
+        $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        $produk = Farmer::query()->with(['subdistrict.district']);
+
+        if ($user && (int) $user->role === 2 && !empty($user->id_district)) {
+            $produk->whereHas('subdistrict', function ($q) use ($user) {
+                $q->where('id_district', $user->id_district);
+            });
+        }
 
         $search = isset($request->search['value']) ? $request->search['value'] : '';
         if (!empty($search)) {
@@ -30,22 +37,22 @@ class FarmerController extends Controller
             });
         }
 
-        $total_data = $produk->count();
-        $length = intval(isset($request->length) ? $request->length : 0);
-        $start = intval(isset($request->start) ? $request->start : 0);
+        $total_data = (clone $produk)->count();
+        $start = max(0, intval($request->input('start', 0)));
+        $rawLength = intval($request->input('length', 10));
+        // Batasi rentang paginasi 1 hingga 250 untuk mencegah serangan Denial of Service (DoS)
+        $length = max(1, min($rawLength > 0 ? $rawLength : 10, 250));
 
-        $produk = $produk->orderBy("name", "asc");
-        if (!isset($request->length) || !isset($request->start)) {
-            $produk = $produk->get();
-        } else {
-            $produk = $produk->skip($start)->take($length)->get();
-        }
+        $produk = $produk->orderBy("name", "asc")
+            ->skip($start)
+            ->take($length)
+            ->get();
 
         return response()->json([
             'status'          => true,
             'message'         => 'Berhasil mengambil data.',
             'data'            => $produk,
-            'draw'            => $request->draw,
+            'draw'            => intval($request->input('draw', 1)),
             'recordsTotal'    => $total_data,
             'recordsFiltered' => $total_data,
         ], 200);
@@ -151,6 +158,18 @@ class FarmerController extends Controller
                 'message' => 'Petani tidak ditemukan.',
                 'data'    => null
             ], 404);
+        }
+
+        $user = request()->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($user && (int) $user->role === 2 && !empty($user->id_district)) {
+            $districtId = ($farmer->subdistrict) ? (int) $farmer->subdistrict->id_district : null;
+            if ($districtId !== (int) $user->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
         }
 
         return response()->json([
@@ -371,14 +390,15 @@ class FarmerController extends Controller
 
         try {
             $file = $request->file('file');
-            $fileName = time() . '_farmer_data_' . Str::random(5) . '.' . $file->getClientOriginalExtension();
-            $filePath = public_path('assets/imports/' . $fileName);
+            $fileName = time() . '_farmer_data_' . Str::random(8) . '.' . $file->getClientOriginalExtension();
+            $destDir = storage_path('app/imports');
+            if (!\Illuminate\Support\Facades\File::isDirectory($destDir)) {
+                \Illuminate\Support\Facades\File::makeDirectory($destDir, 0750, true);
+            }
+            $file->move($destDir, $fileName);
+            $filePath = $destDir . DIRECTORY_SEPARATOR . $fileName;
 
-            $file->move(public_path('assets/imports'), $fileName);
-
-            Excel::queueImport(new FarmerImport, public_path('assets/imports/' . $fileName));
-
-// Berkas dibiarkan untuk diproses oleh queue worker
+            Excel::queueImport(new FarmerImport, $filePath);
 
             return response()->json([
                 'status'  => true,

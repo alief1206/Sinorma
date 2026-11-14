@@ -46,7 +46,7 @@ return [
     |
     */
 
-    'expiration' => null,
+    'expiration' => 1440, // 24 jam dalam menit untuk membatasi masa aktif token
 
     /*
     |--------------------------------------------------------------------------

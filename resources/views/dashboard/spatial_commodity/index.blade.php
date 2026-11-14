@@ -464,10 +464,12 @@
                     <div class="legend-item"><span class="color-box" style="background:#f59e0b;"></span> S3: Sesuai Marginal (Perlu Input)</div>
                     <div class="legend-item"><span class="color-box" style="background:#ef4444;"></span> N: Tidak Sesuai / Berisiko</div>
                     <hr style="margin:4px 0;">
-                    <div class="legend-item"><span class="color-box" style="background:#16a34a;"></span> LP2B (Lahan Pangan Berkelanjutan)</div>
-                    <div class="legend-item"><span class="color-box" style="background:#f59e0b;"></span> LCP2B (Cadangan Pangan Berkelanjutan)</div>
-                    <div class="legend-item"><span class="color-box" style="background:#94a3b8;"></span> Bukan LP2B / Non-LP2B</div>
-                    <div class="legend-item"><span class="color-box" style="background:#00d2d3; height:4px;"></span> Saluran Irigasi Primer/Sekunder PU</div>
+                    <div class="legend-item"><span class="color-box" style="background:#15803d;"></span> LP2B Desa Tinggi (>500 Ha)</div>
+                    <div class="legend-item"><span class="color-box" style="background:#22c55e;"></span> LP2B Desa Sedang (50-500 Ha)</div>
+                    <div class="legend-item"><span class="color-box" style="background:#eab308;"></span> LP2B Desa Terbatas (<50 Ha)</div>
+                    <div class="legend-item"><span class="color-box" style="background:#16a34a;"></span> Bidang LP2B Rinci / <span class="color-box" style="background:#f59e0b;"></span> Cadangan LCP2B</div>
+                    <div class="legend-item"><span class="color-box" style="background:#94a3b8;"></span> Bukan LP2B / Non-Pertanian</div>
+                    <div class="legend-item"><span class="color-box" style="background:#00d2d3; height:4px;"></span> Saluran Irigasi PU (KORSDA)</div>
                 `;
                 return div;
             };
@@ -521,41 +523,32 @@
             }
         }
 
-        // 2. Muat Layer Lahan LP2B 2026 (PROTEKSI MEMORI KETAT PER KECAMATAN)
+        let currentLbsMode = 'desa';
+
+        // 2. Muat Layer Lahan LP2B 2026 (Hybrid Drill Down: Macro 217 Desa & Micro Bidang BBOX)
         async function loadLayerLbs(districtId) {
             if (!districtId) {
-                layerLbs.clearLayers();
-                $('#lbs-memory-hint').html('<span class="text-warning"><i class="fas fa-exclamation-triangle mr-1"></i> Pilih Kecamatan untuk memuat poligon LP2B (Proteksi Memori).</span>');
-                return;
+                // Di mode Seluruh Kabupaten:
+                if (map && map.getZoom() >= 12) {
+                    currentLbsMode = 'parcel';
+                    const b = map.getBounds();
+                    const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
+                    return loadLayerLbsBbox(bbox);
+                } else {
+                    currentLbsMode = 'desa';
+                    return loadLayerLbsOverview();
+                }
             }
 
-            $('#lbs-memory-hint').html('<span class="text-info"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat poligon lahan LP2B 2026...</span>');
+            currentLbsMode = 'district';
+            $('#lbs-memory-hint').html('<span class="text-info"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat poligon lahan LP2B 2026 tingkat kecamatan...</span>');
 
             try {
                 const data = await fetchApi(`${API_BASE}/dashboard/spatial-suitability/geojson?layer=lp2b&district_id=${districtId}`);
                 layerLbs.clearLayers();
 
                 if (data && data.features && data.features.length > 0) {
-                    layerLbs.addData(data);
-                    layerLbs.eachLayer(function(l) {
-                        const p = l.feature.properties;
-                        const fillCol = p.warna_hex || (p.is_lp2b ? '#16A34A' : '#F59E0B');
-                        l.setStyle({
-                            fillColor: fillCol,
-                            fillOpacity: 0.35,
-                            color: p.is_lp2b ? '#15803d' : '#d97706',
-                            weight: 1.5,
-                        });
-                        l.bindPopup(`
-                            <div style="min-width:200px; font-size:12px;">
-                                <strong style="color:#15803d;">${p.village_name} (${p.district_name})</strong><br>
-                                <span class="text-muted">Status LP2B:</span> <b>${p.status_lp2b || p.lp2b || '-'}</b><br>
-                                <span class="text-muted">Status LBS:</span> <b>${p.status_lbs || p.lbs || '-'}</b><br>
-                                <span class="text-muted">Luas Poligon:</span> <b>${p.luas_ha} Ha</b><br>
-                                <span class="badge ${p.is_lp2b ? 'badge-success' : 'badge-warning'} mt-1">Lahan LP2B 2026</span>
-                            </div>
-                        `);
-                    });
+                    renderLbsFeatures(data);
 
                     // Aktifkan ke map jika belum
                     if (!map.hasLayer(layerLbs)) {
@@ -568,7 +561,7 @@
                         if (b.isValid()) map.fitBounds(b.pad(0.05));
                     } catch(e) {}
 
-                    $('#lbs-memory-hint').html(`<span class="text-success"><i class="fas fa-check-circle mr-1"></i> ${data.features.length} Poligon LP2B termuat aman.</span>`);
+                    $('#lbs-memory-hint').html(`<span class="text-success"><i class="fas fa-check-circle mr-1"></i> ${data.features.length} Poligon LP2B kecamatan termuat aman.</span>`);
                 } else {
                     $('#lbs-memory-hint').text(data.warning || 'Tidak ada data LP2B.');
                 }
@@ -578,7 +571,180 @@
             }
         }
 
-        // 3. Muat Layer Jaringan Irigasi PU
+        async function loadLayerLbsOverview() {
+            $('#lbs-memory-hint').html('<span class="text-info"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat ringkasan makro LP2B 217 Desa/Kelurahan...</span>');
+            try {
+                const data = await fetchApi(`${API_BASE}/dashboard/spatial-suitability/geojson?layer=lp2b_desa`);
+                layerLbs.clearLayers();
+
+                if (data && data.features && data.features.length > 0) {
+                    renderLbsFeatures(data);
+                    if (!map.hasLayer(layerLbs)) {
+                        layerLbs.addTo(map);
+                    }
+                    $('#lbs-memory-hint').html('<span class="text-success"><i class="fas fa-check-circle mr-1"></i> Ringkasan makro LP2B 217 Desa aktif. <b>Klik desa</b> atau perbesar (zoom-in) untuk melihat bidang rinci.</span>');
+                } else {
+                    $('#lbs-memory-hint').text('Tidak ada data ringkasan LP2B.');
+                }
+            } catch (e) {
+                console.warn('Gagal memuat ringkasan LP2B desa:', e);
+                $('#lbs-memory-hint').text('Gagal memuat ringkasan LP2B desa.');
+            }
+        }
+
+        async function loadLayerLbsBbox(bbox) {
+            try {
+                const data = await fetchApi(`${API_BASE}/dashboard/spatial-suitability/geojson?layer=lp2b&bbox=${bbox}`);
+                layerLbs.clearLayers();
+
+                if (data && data.features && data.features.length > 0) {
+                    renderLbsFeatures(data);
+                    if (!map.hasLayer(layerLbs)) {
+                        layerLbs.addTo(map);
+                    }
+                    $('#lbs-memory-hint').html(`<span class="text-success"><i class="fas fa-check-circle mr-1"></i> ${data.features.length} Bidang LP2B aktif di layar (BBOX).</span>`);
+                } else {
+                    $('#lbs-memory-hint').html('<span class="text-muted"><i class="fas fa-info-circle mr-1"></i> Tidak ada bidang LP2B di area layar ini.</span>');
+                }
+            } catch (e) {
+                console.warn('Gagal memuat LP2B BBOX:', e);
+            }
+        }
+
+        function renderLbsFeatures(data) {
+            layerLbs.addData(data);
+            const isDesaOverview = data.features && data.features[0] && data.features[0].properties && data.features[0].properties.layer === 'lp2b_desa';
+
+            layerLbs.eachLayer(function(l) {
+                const p = l.feature.properties;
+
+                if (isDesaOverview) {
+                    // Tampilan Choropleth Makro Desa
+                    const fillCol = p.warna_hex || '#16A34A';
+                    l.setStyle({
+                        fillColor: fillCol,
+                        fillOpacity: 0.45,
+                        color: '#ffffff',
+                        weight: 1.2,
+                    });
+
+                    l.on({
+                        mouseover: function(e) {
+                            e.target.setStyle({ weight: 2.5, color: '#0f172a', fillOpacity: 0.65 });
+                        },
+                        mouseout: function(e) {
+                            e.target.setStyle({ weight: 1.2, color: '#ffffff', fillOpacity: 0.45 });
+                        },
+                        click: function(e) {
+                            map.fitBounds(e.target.getBounds());
+                        }
+                    });
+
+                    l.bindPopup(`
+                        <div style="min-width:220px; font-size:12px;">
+                            <div style="font-weight:700; font-size:13px; color:#15803d; border-bottom:1px solid #e2e8f0; padding-bottom:4px; margin-bottom:6px;">
+                                Desa ${p.village_name}, Kec. ${p.district_name}
+                            </div>
+                            <div style="margin-bottom:3px;"><span class="text-muted">Luas LP2B:</span> <b>${parseFloat(p.luas_lp2b || 0).toLocaleString('id-ID')} Ha</b> <small class="text-muted">(${p.bidang_lp2b} bidang)</small></div>
+                            <div style="margin-bottom:3px;"><span class="text-muted">Cadangan (LCP2B):</span> <b>${parseFloat(p.luas_lcp2b || 0).toLocaleString('id-ID')} Ha</b> <small class="text-muted">(${p.bidang_lcp2b} bidang)</small></div>
+                            <div style="margin-bottom:3px;"><span class="text-muted">Bukan LP2B:</span> <b>${parseFloat(p.luas_non_lp2b || 0).toLocaleString('id-ID')} Ha</b> <small class="text-muted">(${p.bidang_non_lp2b} bidang)</small></div>
+                            <div style="margin-bottom:6px;"><span class="text-muted">Total Sawah:</span> <b>${parseFloat(p.total_luas || 0).toLocaleString('id-ID')} Ha</b> <small class="text-muted">(${p.total_bidang} bidang)</small></div>
+                            <div style="background:#f1f5f9; padding:4px 8px; border-radius:4px; font-size:11px; margin-bottom:8px;">
+                                Proporsi LP2B: <b>${p.persentase_lp2b}%</b>
+                            </div>
+                            <button class="btn btn-xs btn-success w-100" onclick="map.fitBounds(map._layers[${l._leaflet_id}].getBounds())">
+                                <i class="fas fa-search-plus mr-1"></i> Zoom & Lihat Bidang Rinci
+                            </button>
+                        </div>
+                    `);
+                } else {
+                    // Tampilan Mikro Bidang LP2B (Individual Parcel)
+                    const fillCol = p.warna_hex || (p.is_lp2b ? '#16A34A' : '#F59E0B');
+                    l.setStyle({
+                        fillColor: fillCol,
+                        fillOpacity: 0.35,
+                        color: p.is_lp2b ? '#15803d' : '#d97706',
+                        weight: 1.5,
+                    });
+                    l.bindPopup(`
+                        <div style="min-width:200px; font-size:12px;">
+                            <strong style="color:#15803d;">${p.village_name} (${p.district_name})</strong><br>
+                            <span class="text-muted">Status LP2B:</span> <b>${p.status_lp2b || p.lp2b || '-'}</b><br>
+                            <span class="text-muted">Status LBS:</span> <b>${p.status_lbs || p.lbs || '-'}</b><br>
+                            <span class="text-muted">Luas Poligon:</span> <b>${p.luas_ha} Ha</b><br>
+                            <span class="badge ${p.is_lp2b ? 'badge-success' : 'badge-warning'} mt-1">Lahan LP2B 2026</span>
+                        </div>
+                    `);
+                }
+            });
+        }
+
+        // 3. Muat Layer Tutupan Lahan Ladang (BIG)
+        async function loadLayerTutupanBig(districtId) {
+            if (!districtId) {
+                if (map && map.getZoom() >= 12) {
+                    const b = map.getBounds();
+                    const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
+                    return loadLayerTutupanBigBbox(bbox);
+                } else {
+                    layerBig.clearLayers();
+                    return;
+                }
+            }
+
+            try {
+                const data = await fetchApi(`${API_BASE}/dashboard/spatial-suitability/geojson?layer=tutupan_big&district_id=${districtId}`);
+                layerBig.clearLayers();
+                if (data && data.features && data.features.length > 0) {
+                    renderBigFeatures(data);
+                    if (!map.hasLayer(layerBig)) {
+                        layerBig.addTo(map);
+                    }
+                }
+            } catch (e) {
+                console.warn('Gagal memuat tutupan lahan BIG:', e);
+            }
+        }
+
+        async function loadLayerTutupanBigBbox(bbox) {
+            try {
+                const data = await fetchApi(`${API_BASE}/dashboard/spatial-suitability/geojson?layer=tutupan_big&bbox=${bbox}`);
+                layerBig.clearLayers();
+                if (data && data.features && data.features.length > 0) {
+                    renderBigFeatures(data);
+                    if (!map.hasLayer(layerBig)) {
+                        layerBig.addTo(map);
+                    }
+                }
+            } catch (e) {
+                console.warn('Gagal memuat tutupan BIG BBOX:', e);
+            }
+        }
+
+        function renderBigFeatures(data) {
+            layerBig.addData(data);
+            layerBig.eachLayer(function(l) {
+                const p = l.feature.properties;
+                const fillCol = p.warna_hex || (p.kategori === 'ladang' ? '#D4A373' : '#2EC4B6');
+                l.setStyle({
+                    fillColor: fillCol,
+                    fillOpacity: 0.40,
+                    color: fillCol,
+                    weight: 1.5,
+                });
+                l.bindPopup(`
+                    <div style="min-width:200px; font-size:12px;">
+                        <strong style="color:#D4A373;">${p.nama || 'Tutupan Lahan BIG'}</strong><br>
+                        <span class="text-muted">Kategori:</span> <b>${p.kategori || '-'}</b><br>
+                        <span class="text-muted">Remark:</span> ${p.remark || '-'}<br>
+                        <span class="text-muted">Luas:</span> <b>${parseFloat(p.luas_ha || 0).toLocaleString('id-ID')} Ha</b><br>
+                        <span class="badge badge-info mt-1">BIG RBI 1:25.000</span>
+                    </div>
+                `);
+            });
+        }
+
+        // 4. Muat Layer Jaringan Irigasi PU
         async function loadLayerIrigasi(districtId) {
             try {
                 const url = districtId
@@ -782,6 +948,7 @@
         $('#btn-apply-analysis').on('click', function() {
             const districtId = $('#filter-district').val();
             loadLayerLbs(districtId);
+            loadLayerTutupanBig(districtId);
             loadLayerIrigasi(districtId);
             loadLayerPoktan(districtId);
             loadAgronomicAnalysis();
@@ -794,6 +961,7 @@
         $('#filter-district').on('change', function() {
             const districtId = $(this).val();
             loadLayerLbs(districtId);
+            loadLayerTutupanBig(districtId);
             loadLayerIrigasi(districtId);
             loadLayerPoktan(districtId);
             loadAgronomicAnalysis();
@@ -804,17 +972,86 @@
             $('#filter-mt').val('MT1').trigger('change.select2');
             $('#filter-district').val('').trigger('change.select2');
             loadLayerLbs('');
+            loadLayerTutupanBig('');
             loadLayerIrigasi('');
             loadLayerPoktan('');
             loadAgronomicAnalysis();
         });
 
+        // 🔄 Dynamic Viewport BBOX & Hybrid Drill-Down: Transisi otomatis Makro Desa <-> Mikro Bidang
+        let viewportDebounceTimer = null;
+        function initDynamicViewportEvents() {
+            map.on('moveend zoomend', function () {
+                const districtId = $('#filter-district').val();
+                if (districtId) return; // Jika kecamatan dipilih, biarkan mode kecamatan aktif
+
+                clearTimeout(viewportDebounceTimer);
+                viewportDebounceTimer = setTimeout(() => {
+                    const zoom = map.getZoom();
+                    if (zoom < 12) {
+                        if (map.hasLayer(layerLbs)) {
+                            // Jika sebelumnya di mode bidang (parcel), kembali ke mode makro desa
+                            if (currentLbsMode !== 'desa') {
+                                currentLbsMode = 'desa';
+                                loadLayerLbsOverview();
+                            }
+                        }
+                        if (map.hasLayer(layerBig)) {
+                            layerBig.clearLayers();
+                        }
+                        return;
+                    }
+
+                    // Zoom >= 12: Beralih otomatis ke mode rincian bidang (BBOX)
+                    currentLbsMode = 'parcel';
+                    const b = map.getBounds();
+                    const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
+
+                    if (map.hasLayer(layerLbs)) {
+                        loadLayerLbsBbox(bbox);
+                    }
+                    if (map.hasLayer(layerBig)) {
+                        loadLayerTutupanBigBbox(bbox);
+                    }
+                }, 350);
+            });
+
+            // Saat layer dicentang di layer control
+            map.on('overlayadd', function (e) {
+                const districtId = $('#filter-district').val();
+                if (districtId) return;
+
+                if (e.layer === layerLbs) {
+                    const zoom = map.getZoom();
+                    if (zoom >= 12) {
+                        currentLbsMode = 'parcel';
+                        const b = map.getBounds();
+                        const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
+                        loadLayerLbsBbox(bbox);
+                    } else {
+                        currentLbsMode = 'desa';
+                        loadLayerLbsOverview();
+                    }
+                } else if (e.layer === layerBig) {
+                    const zoom = map.getZoom();
+                    if (zoom >= 12) {
+                        const b = map.getBounds();
+                        const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
+                        loadLayerTutupanBigBbox(bbox);
+                    }
+                }
+            });
+        }
+
         // Inisialisasi Pertama
         initGisMap();
         loadLayerTanah();
+        loadLayerLbs(''); // Muat overview LP2B makro desa
+        loadLayerTutupanBig('');
         loadLayerIrigasi('');
         loadLayerPoktan('');
         loadAgronomicAnalysis();
+        initDynamicViewportEvents();
     });
 })();
 </script>

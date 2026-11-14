@@ -76,7 +76,7 @@ class GapAnalysisController extends Controller
                     'sb.subdistrict_id',
                     'sb.district_name',
                     'sb.village_name',
-                    'sb.geojson',
+                    DB::raw('COALESCE(ST_AsGeoJSON(sb.geom), sb.geojson) as geojson'),
                     's.id_district            as district_id_fk',
                     'd.name                   as district_name_fk'
                 )

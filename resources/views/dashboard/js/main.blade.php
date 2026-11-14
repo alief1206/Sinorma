@@ -864,6 +864,9 @@
                                     let savedLatLng = L.latLng(lat, lng);
                                     let tempLatLng = L.latLng(lat, lng);
                                     let isEditMode = false;
+                                    let currentBoundaryStatus = 'unknown'; // 'inside' | 'outside' | 'loading' | 'unknown'
+                                    let currentBoundaryMsg = '';
+                                    let checkLocationTimeout = null;
 
                                     const getViewPopupHtml = () => `
                                         ${imageHtml}
@@ -881,28 +884,157 @@
                                         <strong>Koordinat:</strong> ${savedLatLng.lat.toFixed(6)}, ${savedLatLng.lng.toFixed(6)}
                                         <div class="pt-2 border-top mt-2">
                                             <button type="button" class="btn btn-sm btn-outline-primary btn-edit-location">
-                                                Edit / Geser Lokasi
+                                                <i class="fas fa-arrows-alt mr-1"></i> Edit / Geser Lokasi
                                             </button>
                                         </div>
                                     `;
 
-                                    const getEditPopupHtml = () => `
-                                        <div style="min-width:260px;">
-                                            <div class="mb-2"><strong>Edit Koordinat Lokasi</strong></div>
-                                            <div class="form-group mb-2">
-                                                <label class="mb-1">Latitude</label>
-                                                <input type="text" class="form-control form-control-sm input-edit-lat" value="${tempLatLng.lat}">
+                                    const getEditPopupHtml = () => {
+                                        let alertBox = '';
+                                        if (currentBoundaryStatus === 'loading') {
+                                            alertBox = `<div class="alert alert-light py-1 px-2 mb-2 small border text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memeriksa batas wilayah desa...</div>`;
+                                        } else if (currentBoundaryStatus === 'inside') {
+                                            alertBox = `<div class="alert alert-success py-1 px-2 mb-2 small" style="background-color: #f0fdf4; border-color: #86efac; color: #15803d;"><i class="fas fa-check-circle mr-1"></i> <b>Sesuai:</b> Titik di dalam batas Desa ${escapeHtml(item.subdistrict || '')}</div>`;
+                                        } else if (currentBoundaryStatus === 'outside') {
+                                            alertBox = `<div class="alert alert-warning py-1 px-2 mb-2 small" style="background-color: #fffbeb; border-color: #fde68a; color: #b45309;"><i class="fas fa-exclamation-triangle mr-1"></i> <b>Perhatian:</b> Titik di luar batas Desa ${escapeHtml(item.subdistrict || '')} (Dipertanyakan)</div>`;
+                                        }
+
+                                        return `
+                                            <div style="min-width:270px;">
+                                                <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
+                                                    <span class="font-weight-bold text-primary"><i class="fas fa-map-marker-alt mr-1"></i>Geser Lokasi Bantuan</span>
+                                                    <span class="badge badge-warning" style="font-size:10px;">Mode Edit</span>
+                                                </div>
+                                                <div class="small text-muted mb-2">
+                                                    <i class="fas fa-hand-pointer mr-1"></i> Geser/tarik marker pada peta atau masukkan koordinat baru:
+                                                </div>
+                                                ${alertBox}
+                                                <div class="form-group mb-2">
+                                                    <label class="mb-1 small font-weight-bold">Latitude</label>
+                                                    <input type="text" class="form-control form-control-sm input-edit-lat" value="${tempLatLng.lat.toFixed(6)}">
+                                                </div>
+                                                <div class="form-group mb-2">
+                                                    <label class="mb-1 small font-weight-bold">Longitude</label>
+                                                    <input type="text" class="form-control form-control-sm input-edit-lng" value="${tempLatLng.lng.toFixed(6)}">
+                                                </div>
+                                                <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+                                                    <button type="button" class="btn btn-sm btn-light btn-cancel-location">
+                                                        <i class="fas fa-times mr-1"></i>Batal
+                                                    </button>
+                                                    <button type="button" class="btn btn-sm btn-success btn-save-location shadow-sm font-weight-bold">
+                                                        <i class="fas fa-check mr-1"></i> Simpan Lokasi
+                                                    </button>
+                                                </div>
                                             </div>
-                                            <div class="form-group mb-2">
-                                                <label class="mb-1">Longitude</label>
-                                                <input type="text" class="form-control form-control-sm input-edit-lng" value="${tempLatLng.lng}">
-                                            </div>
-                                            <div class="d-flex justify-content-end">
-                                                <button type="button" class="btn btn-sm btn-light mr-2 btn-cancel-location">Batal</button>
-                                                <button type="button" class="btn btn-sm btn-primary btn-save-location">Simpan</button>
-                                            </div>
-                                        </div>
-                                    `;
+                                        `;
+                                    };
+
+                                    function checkBoundaryForMarker(latVal, lngVal) {
+                                        const subId = item.subdistrict_id;
+                                        const subName = item.subdistrict;
+                                        if (!subId && !subName) return;
+
+                                        currentBoundaryStatus = 'loading';
+                                        updateEditPopupContent();
+
+                                        clearTimeout(checkLocationTimeout);
+                                        checkLocationTimeout = setTimeout(() => {
+                                            $.ajax({
+                                                url: '/api/farmer-groups-check-coordinate',
+                                                type: 'POST',
+                                                headers: { Authorization: getAuthorization() },
+                                                data: {
+                                                    id_subdistrict: subId || '',
+                                                    subdistrict_name: subName || '',
+                                                    coordinate: `${latVal}, ${lngVal}`
+                                                },
+                                                success: function(res) {
+                                                    currentBoundaryStatus = res.status === 'inside' ? 'inside' : 'outside';
+                                                    currentBoundaryMsg = res.message || '';
+                                                    updateEditPopupContent();
+                                                },
+                                                error: function() {
+                                                    currentBoundaryStatus = 'unknown';
+                                                    updateEditPopupContent();
+                                                }
+                                            });
+                                        }, 200);
+                                    }
+
+                                    function updateEditPopupContent() {
+                                        if (!isEditMode) return;
+                                        const popup = marker.getPopup();
+                                        if (!popup) return;
+
+                                        const popupEl = popup.getElement();
+                                        let isLatFocused = false;
+                                        let isLngFocused = false;
+                                        if (popupEl) {
+                                            isLatFocused = $(popupEl).find('.input-edit-lat').is(':focus');
+                                            isLngFocused = $(popupEl).find('.input-edit-lng').is(':focus');
+                                        }
+
+                                        marker.setPopupContent(getEditPopupHtml());
+                                        refreshPopupHandlers();
+
+                                        if (popupEl) {
+                                            if (isLatFocused) $(popupEl).find('.input-edit-lat').focus();
+                                            if (isLngFocused) $(popupEl).find('.input-edit-lng').focus();
+                                        }
+                                    }
+
+                                    function executeSaveLocation(latVal, lngVal) {
+                                        const $btn = marker.getPopup() && marker.getPopup().getElement() 
+                                            ? $(marker.getPopup().getElement()).find('.btn-save-location') 
+                                            : null;
+                                        if ($btn) {
+                                            $btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...');
+                                        }
+
+                                        fetch(`/dashboard/data-support/update-location/${item.id}`, {
+                                            method: 'POST',
+                                            headers: {
+                                                'Content-Type': 'application/json',
+                                                'X-CSRF-TOKEN': getCsrfToken(),
+                                                'X-Requested-With': 'XMLHttpRequest'
+                                            },
+                                            body: JSON.stringify({
+                                                latitude: latVal,
+                                                longitude: lngVal
+                                            })
+                                        })
+                                        .then(async (res) => {
+                                            const json = await res.json();
+                                            if (!res.ok || !json.status) {
+                                                throw new Error(json.message || 'Gagal update lokasi.');
+                                            }
+                                            return json;
+                                        })
+                                        .then(() => {
+                                            savedLatLng = L.latLng(latVal, lngVal);
+                                            tempLatLng = L.latLng(latVal, lngVal);
+                                            item.koordinat = `${latVal}, ${lngVal}`;
+                                            isEditMode = false;
+                                            currentBoundaryStatus = 'unknown';
+                                            marker.dragging.disable();
+                                            marker.setPopupContent(getViewPopupHtml());
+                                            refreshPopupHandlers();
+                                            marker.openPopup();
+                                            Swal.fire({
+                                                icon: 'success',
+                                                title: 'Berhasil Disimpan',
+                                                text: 'Koordinat lokasi bantuan berhasil diperbarui.',
+                                                timer: 2000,
+                                                showConfirmButton: false
+                                            });
+                                        })
+                                        .catch((err) => {
+                                            if ($btn) {
+                                                $btn.prop('disabled', false).html('<i class="fas fa-check mr-1"></i> Simpan Lokasi');
+                                            }
+                                            Swal.fire('Gagal', err.message || 'Gagal menyimpan koordinat.', 'error');
+                                        });
+                                    }
 
                                     function refreshPopupHandlers() {
                                         const popupEl = marker.getPopup() ? marker.getPopup().getElement() : null;
@@ -915,16 +1047,18 @@
                                             tempLatLng = marker.getLatLng();
                                             marker.dragging.enable();
                                             marker.setPopupContent(getEditPopupHtml());
-                                            setTimeout(refreshPopupHandlers, 0);
+                                            refreshPopupHandlers();
+                                            checkBoundaryForMarker(tempLatLng.lat, tempLatLng.lng);
                                         });
 
                                         $popup.find('.btn-cancel-location').off('click').on('click', function () {
                                             marker.setLatLng(savedLatLng);
                                             tempLatLng = L.latLng(savedLatLng.lat, savedLatLng.lng);
                                             isEditMode = false;
+                                            currentBoundaryStatus = 'unknown';
                                             marker.dragging.disable();
                                             marker.setPopupContent(getViewPopupHtml());
-                                            setTimeout(refreshPopupHandlers, 0);
+                                            refreshPopupHandlers();
                                         });
 
                                         $popup.find('.input-edit-lat, .input-edit-lng').off('input').on('input', function () {
@@ -936,6 +1070,7 @@
                                                 lngVal >= -180 && lngVal <= 180) {
                                                 tempLatLng = L.latLng(latVal, lngVal);
                                                 marker.setLatLng(tempLatLng);
+                                                checkBoundaryForMarker(latVal, lngVal);
                                             }
                                         });
 
@@ -949,38 +1084,26 @@
                                                 return;
                                             }
 
-                                            fetch(`/dashboard/data-support/update-location/${item.id}`, {
-                                                method: 'POST',
-                                                headers: {
-                                                    'Content-Type': 'application/json',
-                                                    'X-CSRF-TOKEN': getCsrfToken(),
-                                                    'X-Requested-With': 'XMLHttpRequest'
-                                                },
-                                                body: JSON.stringify({
-                                                    latitude: latVal,
-                                                    longitude: lngVal
-                                                })
-                                            })
-                                            .then(async (res) => {
-                                                const json = await res.json();
-                                                if (!res.ok || !json.status) {
-                                                    throw new Error(json.message || 'Gagal update lokasi.');
-                                                }
-                                                return json;
-                                            })
-                                            .then(() => {
-                                                savedLatLng = L.latLng(latVal, lngVal);
-                                                tempLatLng = L.latLng(latVal, lngVal);
-                                                item.koordinat = `${latVal}, ${lngVal}`;
-                                                isEditMode = false;
-                                                marker.dragging.disable();
-                                                marker.setPopupContent(getViewPopupHtml());
-                                                setTimeout(refreshPopupHandlers, 0);
-                                                Swal.fire('Berhasil', 'Koordinat berhasil diperbarui.', 'success');
-                                            })
-                                            .catch((err) => {
-                                                Swal.fire('Gagal', err.message || 'Gagal menyimpan koordinat.', 'error');
-                                            });
+                                            // Jika di luar batas desa: tampilkan dialog konfirmasi dengan opsi Paksa Simpan
+                                            if (currentBoundaryStatus === 'outside') {
+                                                Swal.fire({
+                                                    title: 'Konfirmasi Lokasi',
+                                                    html: `Titik koordinat berada di <b>luar batas administratif Desa ${escapeHtml(item.subdistrict || '')}</b>.<br><br>Apakah Anda yakin ingin <b>tetap menyimpan (paksa simpan)</b>?`,
+                                                    icon: 'warning',
+                                                    showCancelButton: true,
+                                                    confirmButtonColor: '#10b981',
+                                                    cancelButtonColor: '#6c757d',
+                                                    confirmButtonText: '<i class="fas fa-check mr-1"></i> Ya, Tetap Simpan',
+                                                    cancelButtonText: 'Batal / Geser Lagi',
+                                                    reverseButtons: true
+                                                }).then((result) => {
+                                                    if (result.isConfirmed) {
+                                                        executeSaveLocation(latVal, lngVal);
+                                                    }
+                                                });
+                                            } else {
+                                                executeSaveLocation(latVal, lngVal);
+                                            }
                                         });
                                     }
 
@@ -992,11 +1115,10 @@
 
                                     marker.on('dragend', function () {
                                         tempLatLng = marker.getLatLng();
-                                        const popupEl = marker.getPopup() ? marker.getPopup().getElement() : null;
-                                        if (!popupEl) return;
-                                        const $popup = $(popupEl);
-                                        $popup.find('.input-edit-lat').val(tempLatLng.lat);
-                                        $popup.find('.input-edit-lng').val(tempLatLng.lng);
+                                        marker.openPopup();
+                                        marker.setPopupContent(getEditPopupHtml());
+                                        refreshPopupHandlers();
+                                        checkBoundaryForMarker(tempLatLng.lat, tempLatLng.lng);
                                     });
 
                                     masterHelpCluster.addLayer(marker);

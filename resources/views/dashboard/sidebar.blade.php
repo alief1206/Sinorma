@@ -31,11 +31,19 @@
             display: flex;
             align-items: center;
         }
+        .main-sidebar .nav-item .nav-link > span:not(.sidebar-badge-pill) {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1 1 auto;
+            min-width: 0;
+        }
         .main-sidebar .nav-item .nav-link i {
             font-size: 19px;
             margin-right: 10px;
             color: #64748b;
             transition: color 0.15s ease;
+            flex-shrink: 0;
         }
         .main-sidebar .nav-item .nav-link:hover {
             color: #0d9488 !important;
@@ -56,10 +64,12 @@
         .sidebar-badge-pill {
             font-size: 9px;
             font-weight: 700;
-            padding: 2px 6px;
+            padding: 2px 7px;
             border-radius: 10px;
-            margin-left: auto;
+            margin-left: 8px;
             text-transform: uppercase;
+            flex-shrink: 0;
+            white-space: nowrap;
         }
     </style>
 
@@ -106,10 +116,10 @@
             <!-- GROUP: PRODUKSI & KOMODITAS PERTANIAN -->
             <li class="nav-section-header">Produksi &amp; Komoditas Pertanian</li>
             <li class="nav-item">
-                <a class="nav-link {{ Request::is('dashboard/ltt-reports*') ? 'active' : '' }}" href="{{ route('dashboard.ltt.index') }}">
+                <a class="nav-link {{ (Request::is('dashboard/ltt*') || Request::is('dashboard/kalender-tanam*')) ? 'active' : '' }}" href="{{ route('dashboard.ltt.index') }}">
                     <i class="material-icons">grass</i>
                     <span>Luas Tambah Tanam (LTT)</span>
-                    <span class="sidebar-badge-pill badge-soft-success">LTT</span>
+                    <span class="sidebar-badge-pill badge-soft-success">3 Tab</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -164,6 +174,16 @@
                     <span>Profil Saya</span>
                 </a>
             </li>
+
+            <!-- GROUP 5: INFORMASI & DOKUMENTASI SISTEM -->
+            <li class="nav-section-header">Dokumentasi &amp; Sistem</li>
+            <li class="nav-item">
+                <a class="nav-link {{ request()->segment(2) == 'about' ? 'active' : '' }}" href="{{ route('dashboard.about') }}" title="Tentang Sistem, Sumber Data, Basis Data &amp; Metodologi">
+                    <i class="material-icons" style="color: #0284c7;">info</i>
+                    <span>Tentang Sistem</span>
+                    <span class="sidebar-badge-pill" style="background: #e0f2fe; color: #0369a1;">About</span>
+                </a>
+            </li>
         </ul>
         @else
         <!-- MENU UNTUK PETUGAS KECAMATAN (ROLE 2) -->
@@ -199,10 +219,10 @@
             <!-- GROUP: PRODUKSI & KOMODITAS PERTANIAN -->
             <li class="nav-section-header">Produksi &amp; Komoditas Pertanian</li>
             <li class="nav-item">
-                <a class="nav-link {{ Request::is('dashboard/ltt-reports*') ? 'active' : '' }}" href="{{ route('dashboard.ltt.index') }}">
+                <a class="nav-link {{ (Request::is('dashboard/ltt*') || Request::is('dashboard/kalender-tanam*')) ? 'active' : '' }}" href="{{ route('dashboard.ltt.index') }}">
                     <i class="material-icons">grass</i>
                     <span>Luas Tambah Tanam (LTT)</span>
-                    <span class="sidebar-badge-pill badge-soft-success">LTT</span>
+                    <span class="sidebar-badge-pill badge-soft-success">3 Tab</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -241,6 +261,16 @@
                 <a class="nav-link {{ request()->segment(2) == 'profile' ? 'active' : '' }}" href="{{ route('dashboard.profile') }}">
                     <i class="material-icons">account_circle</i>
                     <span>Profil Saya</span>
+                </a>
+            </li>
+
+            <!-- GROUP 5: INFORMASI & DOKUMENTASI SISTEM -->
+            <li class="nav-section-header">Dokumentasi &amp; Sistem</li>
+            <li class="nav-item">
+                <a class="nav-link {{ request()->segment(2) == 'about' ? 'active' : '' }}" href="{{ route('dashboard.about') }}" title="Tentang Sistem, Sumber Data, Basis Data &amp; Metodologi">
+                    <i class="material-icons" style="color: #0284c7;">info</i>
+                    <span>Tentang Sistem</span>
+                    <span class="sidebar-badge-pill" style="background: #e0f2fe; color: #0369a1;">About</span>
                 </a>
             </li>
         </ul>

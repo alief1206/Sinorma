@@ -100,7 +100,7 @@
                         Status EWS: {{ strtoupper($latestAi->risk_level ?? 'Aman') }}
                     </span>
                     <span class="small font-weight-bold text-muted d-flex align-items-center">
-                        <i class="fas fa-brain mr-1 text-info"></i> Engine: <span id="ai-model-label" class="ml-1 text-dark">Google Gemini 3.8-Flash + Juknis Epidemiologi</span>
+                        <i class="fas fa-brain mr-1 text-info"></i> Engine: <span id="ai-model-label" class="ml-1 text-dark">{{ ($latestAi && ($latestAi->weather_context['source'] ?? null) == 'local_fallback') ? 'Local Heuristic Epidemiologi Engine' : 'Google Gemini (API Online)' }}</span>
                     </span>
                 </div>
                 <div class="small text-muted" id="ai-timestamp-label">
@@ -923,7 +923,7 @@ $(document).ready(function() {
                     else if (d.risk_level === 'warning') badge.addClass('badge-warning').text('Status: WASPADA');
                     else badge.addClass('badge-success').text('Status: AMAN');
 
-                    let modelLabel = d.source === 'gemini' ? 'Google Gemini 3.8-Flash (API Online)' : 'Local Heuristic Epidemiologi Engine';
+                    let modelLabel = d.source === 'gemini' ? ('Google Gemini ' + (d.model || '2.5-Flash') + ' (API Online)') : 'Local Heuristic Epidemiologi Engine';
                     $('#ai-model-label').text(modelLabel);
                     $('#ai-timestamp-label').html('Baru saja disinkronkan: <strong>' + d.created_at + '</strong> <span class="badge badge-primary border ml-1">MANUAL</span>');
                     $('#ai-executive-summary').text(d.executive_summary);

@@ -26,6 +26,7 @@ sinorma.zip
 /sinorma/
 *.sql
 *.sql.gz
+composer.phar
 
 
 # Security: Env variants & backups

@@ -67,25 +67,68 @@ class FarmerGroupController extends Controller
             ->pluck('total', 'farmer_group')
             ->toArray();
 
+        // Cek status spasial koordinat poktan terhadap poligon batas desa (Native Spatial MySQL)
+        $groupIds = $groups->pluck('id')->toArray();
+        $spatialStatuses = [];
+        if (!empty($groupIds)) {
+            $spatialStatuses = DB::table('farmer_groups as fg')
+                ->whereIn('fg.id', $groupIds)
+                ->leftJoin('subdistricts as sd', 'sd.id', '=', 'fg.id_subdistrict')
+                ->leftJoin('subdistrict_boundaries as sb', 'sb.subdistrict_id', '=', 'fg.id_subdistrict')
+                ->groupBy('fg.id', 'fg.coordinate', 'sd.coordinate')
+                ->select(
+                    'fg.id',
+                    DB::raw("
+                        CASE 
+                            WHEN fg.coordinate IS NULL OR fg.coordinate = '' OR fg.coordinate = 'Belum ada koordinat' THEN 'unassigned'
+                            WHEN sd.coordinate IS NOT NULL AND REPLACE(fg.coordinate, ' ', '') = REPLACE(sd.coordinate, ' ', '') THEN 'default_village'
+                            WHEN MAX(CASE WHEN sb.geom IS NOT NULL AND fg.geom IS NOT NULL AND ST_Contains(sb.geom, fg.geom) THEN 1 ELSE 0 END) = 1 THEN 'inside'
+                            ELSE 'outside'
+                        END as coord_status
+                    ")
+                )
+                ->pluck('coord_status', 'id')
+                ->toArray();
+        }
+
         return response()->json([
-            'data' => $groups->map(function ($group) use ($farmersCountByName) {
+            'data' => $groups->map(function ($group) use ($farmersCountByName, $spatialStatuses) {
                 // Utamakan hitungan FK, jika 0 gunakan hitungan nama string
                 $countFromFk   = $group->farmers_count ?? 0;
                 $countFromName = $farmersCountByName[$group->name] ?? 0;
                 $totalPetani   = max($countFromFk, $countFromName);
 
+                $hasCustom = !empty($group->coordinate) && $group->coordinate !== 'Belum ada koordinat';
+                $villageCoord = optional($group->subdistrict)->coordinate;
+                $effectiveCoord = $hasCustom ? $group->coordinate : $villageCoord;
+
+                $status = $hasCustom 
+                    ? ($spatialStatuses[$group->id] ?? 'outside') 
+                    : (!empty($villageCoord) ? 'default_village' : 'unassigned');
+
+                $rawSubsektor = trim((string)($group->subsektor ?? ''));
+                if (empty($rawSubsektor) || $rawSubsektor === '-' || strtolower($rawSubsektor) === 'tanpa subsektor') {
+                    $cleanSubsektor = 'Tanpa Subsektor';
+                } else {
+                    $cleanSubsektor = ucwords(strtolower($rawSubsektor));
+                }
+
                 return [
-                    'id'             => $group->id,
-                    'name'           => $group->name,
-                    'gapoktan'       => $group->gapoktan ?? '-',
-                    'subsektor'      => $group->subsektor ?? '-',
-                    'district'       => optional(optional($group->subdistrict)->district)->name ?? '-',
-                    'subdistrict'    => optional($group->subdistrict)->name ?? '-',
-                    'address'        => $group->address ?? '-',
-                    'coordinate'     => $group->coordinate ?? 'Belum ada koordinat',
-                    'id_subdistrict' => optional($group->subdistrict)->id ?? null,
-                    'farmers_count'  => $totalPetani, // DIKIRIM KE FRONTEND POPUP PETA
-                    'total_petani'   => $totalPetani, // CADANGAN
+                    'id'                    => $group->id,
+                    'name'                  => $group->name,
+                    'gapoktan'              => $group->gapoktan ?? '-',
+                    'subsektor'             => $cleanSubsektor,
+                    'raw_subsektor'         => $group->subsektor,
+                    'district'              => optional(optional($group->subdistrict)->district)->name ?? '-',
+                    'subdistrict'           => optional($group->subdistrict)->name ?? '-',
+                    'address'               => $group->address ?? '-',
+                    'coordinate'            => $effectiveCoord ?? 'Belum ada koordinat',
+                    'raw_coordinate'        => $group->coordinate,
+                    'has_custom_coordinate' => $hasCustom,
+                    'coordinate_status'     => $status,
+                    'id_subdistrict'        => optional($group->subdistrict)->id ?? null,
+                    'farmers_count'         => $totalPetani, // DIKIRIM KE FRONTEND POPUP PETA
+                    'total_petani'          => $totalPetani, // CADANGAN
                 ];
             })
         ]);
@@ -93,6 +136,18 @@ class FarmerGroupController extends Controller
 
     public function store(Request $request)
     {
+        $authUser = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($authUser && (int) $authUser->role === 2 && !empty($authUser->id_district)) {
+            $sub = DB::table('subdistricts')->where('id', (int) $request->id_subdistrict)->first();
+            if (!$sub || (int) $sub->id_district !== (int) $authUser->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak memiliki hak akses untuk menambah kelompok tani di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
+        }
+
         $validator = Validator::make($request->all(), [
             'name'           => 'required|string|max:255',
             'gapoktan'       => 'nullable|string|max:255',
@@ -119,7 +174,21 @@ class FarmerGroupController extends Controller
             'coordinate'     => $request->coordinate,
         ];
 
-        FarmerGroup::create($payload);
+        $group = FarmerGroup::create($payload);
+
+        if (!empty($request->coordinate) && str_contains($request->coordinate, ',')) {
+            $parts = explode(',', $request->coordinate);
+            $lat = trim($parts[0]);
+            $lng = trim($parts[1]);
+            if (is_numeric($lat) && is_numeric($lng)) {
+                try {
+                    DB::statement("UPDATE farmer_groups SET geom = ST_PointFromText(?, 4326) WHERE id = ?", [
+                        "POINT({$lng} {$lat})",
+                        $group->id
+                    ]);
+                } catch (\Throwable $e) {}
+            }
+        }
 
         return response()->json([
             'status'  => true,
@@ -129,13 +198,25 @@ class FarmerGroupController extends Controller
 
     public function update(Request $request, string $id)
     {
-        $group = FarmerGroup::find($id);
+        $group = FarmerGroup::with('subdistrict')->find($id);
         if (!$group) {
             return response()->json([
                 'status'  => false,
                 'message' => 'Kelompok tani tidak ditemukan.',
                 'data'    => null
             ], 422);
+        }
+
+        $authUser = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($authUser && (int) $authUser->role === 2 && !empty($authUser->id_district)) {
+            $groupDistrictId = $group->subdistrict ? (int) $group->subdistrict->id_district : null;
+            if ($groupDistrictId !== (int) $authUser->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak memiliki hak akses untuk mengubah kelompok tani di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
         }
 
         $validator = Validator::make($request->all(), [
@@ -169,6 +250,24 @@ class FarmerGroupController extends Controller
             'coordinate'     => $request->coordinate,
         ]);
 
+        if (!empty($request->coordinate) && str_contains($request->coordinate, ',')) {
+            $parts = explode(',', $request->coordinate);
+            $lat = trim($parts[0]);
+            $lng = trim($parts[1]);
+            if (is_numeric($lat) && is_numeric($lng)) {
+                try {
+                    DB::statement("UPDATE farmer_groups SET geom = ST_PointFromText(?, 4326) WHERE id = ?", [
+                        "POINT({$lng} {$lat})",
+                        $group->id
+                    ]);
+                } catch (\Throwable $e) {}
+            }
+        } else {
+            try {
+                DB::statement("UPDATE farmer_groups SET geom = NULL WHERE id = ?", [$group->id]);
+            } catch (\Throwable $e) {}
+        }
+
         // Sinkronkan nama poktan ke tabel farmers agar konsisten
         if ($nameChanged) {
             Farmer::where('farmer_group', $oldName)->update([
@@ -186,13 +285,25 @@ class FarmerGroupController extends Controller
 
     public function destroy(string $id)
     {
-        $group = FarmerGroup::find($id);
+        $group = FarmerGroup::with('subdistrict')->find($id);
         if (!$group) {
             return response()->json([
                 'status'  => false,
                 'message' => 'Kelompok tani tidak ditemukan.',
                 'data'    => null
             ], 422);
+        }
+
+        $authUser = request()->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($authUser && (int) $authUser->role === 2 && !empty($authUser->id_district)) {
+            $groupDistrictId = $group->subdistrict ? (int) $group->subdistrict->id_district : null;
+            if ($groupDistrictId !== (int) $authUser->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak memiliki hak akses untuk menghapus kelompok tani di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
         }
 
         // Lepas relasi di tabel farmers (jangan hapus petani, hanya putuskan FK)
@@ -203,6 +314,93 @@ class FarmerGroupController extends Controller
             'status'  => true,
             'message' => 'Kelompok tani berhasil dihapus.'
         ], 200);
+    }
+
+    /**
+     * Pengecekan real-time apakah koordinat berada di dalam batas desa (Native Spatial MySQL)
+     */
+    public function checkCoordinateBoundary(Request $request)
+    {
+        $subdistrictId = $request->input('id_subdistrict');
+        $coordinate    = trim((string) $request->input('coordinate', ''));
+
+        if (empty($coordinate) || $coordinate === 'Belum ada koordinat') {
+            return response()->json([
+                'status'  => 'empty',
+                'color'   => 'gray',
+                'message' => 'Koordinat belum diisi (opsional).'
+            ]);
+        }
+
+        if (!str_contains($coordinate, ',')) {
+            return response()->json([
+                'status'  => 'invalid',
+                'color'   => 'red',
+                'message' => 'Format koordinat tidak valid. Gunakan: Latitude, Longitude (contoh: -8.463210, 114.175430)'
+            ], 422);
+        }
+
+        $parts = explode(',', $coordinate);
+        $lat = filter_var(trim($parts[0]), FILTER_VALIDATE_FLOAT);
+        $lng = filter_var(trim($parts[1]), FILTER_VALIDATE_FLOAT);
+
+        if ($lat === false || $lng === false) {
+            return response()->json([
+                'status'  => 'invalid',
+                'color'   => 'red',
+                'message' => 'Nilai angka latitude atau longitude tidak valid.'
+            ], 422);
+        }
+
+        if (empty($subdistrictId) && !empty($request->input('subdistrict_name'))) {
+            $sub = DB::table('subdistricts')->where('name', trim((string) $request->input('subdistrict_name')))->first();
+            if ($sub) {
+                $subdistrictId = $sub->id;
+            }
+        }
+
+        if (empty($subdistrictId)) {
+            return response()->json([
+                'status'  => 'no_subdistrict',
+                'color'   => 'gray',
+                'message' => 'Pilih Desa terlebih dahulu untuk memverifikasi batas wilayah.'
+            ]);
+        }
+
+        $check = DB::selectOne("
+            SELECT 
+                sd.id,
+                sd.name as subdistrict_name,
+                d.name as district_name,
+                COALESCE(MAX(CASE WHEN sb.geom IS NOT NULL AND ST_Contains(sb.geom, ST_PointFromText(?, 4326)) THEN 1 ELSE 0 END), 0) as is_inside
+            FROM subdistricts sd
+            LEFT JOIN districts d ON d.id = sd.id_district
+            LEFT JOIN subdistrict_boundaries sb ON sb.subdistrict_id = sd.id
+            WHERE sd.id = ?
+            GROUP BY sd.id, sd.name, d.name
+        ", ["POINT({$lng} {$lat})", (int) $subdistrictId]);
+
+        if (!$check) {
+            return response()->json([
+                'status'  => 'not_found',
+                'color'   => 'red',
+                'message' => 'Desa tidak ditemukan di database.'
+            ], 404);
+        }
+
+        $isInside = (int) $check->is_inside === 1;
+
+        return response()->json([
+            'status'         => $isInside ? 'inside' : 'outside',
+            'color'          => $isInside ? 'green' : 'orange',
+            'is_inside'      => $isInside,
+            'subdistrict_id' => $check->id,
+            'desa'           => $check->subdistrict_name,
+            'kecamatan'      => $check->district_name,
+            'message'        => $isInside 
+                ? "Titik koordinat valid (berada di dalam batas Desa {$check->subdistrict_name})"
+                : "Perhatian: Titik koordinat berada di luar batas Desa {$check->subdistrict_name} (Dipertanyakan)",
+        ]);
     }
 
     /**
@@ -249,7 +447,7 @@ class FarmerGroupController extends Controller
             COUNT(f.id) as total_petani,
             COALESCE(SUM(COALESCE(f.land_area, 0)), 0) as total_land_area,
             COUNT(DISTINCT CASE WHEN fg.gapoktan IS NOT NULL AND fg.gapoktan <> "" THEN fg.gapoktan END) as total_gapoktan,
-            COUNT(DISTINCT CASE WHEN fg.subsektor IS NOT NULL AND fg.subsektor <> "" THEN fg.subsektor END) as total_subsektor
+            COUNT(DISTINCT CASE WHEN fg.subsektor IS NOT NULL AND fg.subsektor <> "" AND fg.subsektor <> "-" THEN TRIM(UPPER(fg.subsektor)) END) as total_subsektor
         ')->first();
 
         return response()->json([
@@ -321,7 +519,7 @@ class FarmerGroupController extends Controller
 
         $grouped = [];
         $lp2bQ = DB::table('lp2b_2026')
-            ->select('geojson', 'village_name', 'district_name');
+            ->select('luas', DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson'), 'village_name', 'district_name');
 
         if (!empty($allowedSubIds)) {
             $lp2bQ->where(function ($q) use ($allowedSubIds, $subRows) {
@@ -362,7 +560,11 @@ class FarmerGroupController extends Controller
                 ];
             }
 
-            $grouped[$key]['luas_gis_ha'] += $this->computeGeojsonAreaHa((string) $row->geojson);
+            $areaHa = (float)($row->luas ?? 0);
+            if ($areaHa <= 0) {
+                $areaHa = $this->computeGeojsonAreaHa((string) $row->geojson);
+            }
+            $grouped[$key]['luas_gis_ha'] += $areaHa;
             $this->appendPolygonsFromGeometry($grouped[$key]['polygons'], $geometry);
         }
 
@@ -441,7 +643,10 @@ class FarmerGroupController extends Controller
                 ->sum('land_area');
         }
 
-        $luasGisHa = $this->computeGeojsonAreaHa((string) $row->geojson);
+        $luasGisHa = (float)($row->luas ?? 0);
+        if ($luasGisHa <= 0) {
+            $luasGisHa = $this->computeGeojsonAreaHa((string) $row->geojson);
+        }
         $selisih   = $luasGisHa - $totalInput;
         $status    = $this->buildStatus($selisih);
 
@@ -595,7 +800,7 @@ class FarmerGroupController extends Controller
         if ($type === 'Polygon') {
             $coords = $geometry['coordinates'] ?? [];
             if (!empty($coords)) {
-                $polygons[] = $coords;
+                $polygons[] = $this->roundCoordinates($coords, 5);
             }
             return;
         }
@@ -604,9 +809,29 @@ class FarmerGroupController extends Controller
             $coords = $geometry['coordinates'] ?? [];
             foreach ($coords as $poly) {
                 if (!empty($poly)) {
-                    $polygons[] = $poly;
+                    $polygons[] = $this->roundCoordinates($poly, 5);
                 }
             }
         }
+    }
+
+    /**
+     * Memangkas presisi koordinat GeoJSON ke 5 digit desimal (~1 meter presisi)
+     * Mengurangi bobot payload GeoJSON poligon hingga 65% sehingga memuat sangat enteng.
+     */
+    private function roundCoordinates(array $coords, int $precision = 5): array
+    {
+        if (empty($coords)) return [];
+        if (isset($coords[0]) && is_numeric($coords[0])) {
+            return [
+                round((float)$coords[0], $precision),
+                round((float)($coords[1] ?? 0), $precision)
+            ];
+        }
+        $result = [];
+        foreach ($coords as $c) {
+            $result[] = is_array($c) ? $this->roundCoordinates($c, $precision) : round((float)$c, $precision);
+        }
+        return $result;
     }
 }

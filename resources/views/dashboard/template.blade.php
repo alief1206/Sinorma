@@ -212,37 +212,39 @@
 
         @media (min-width: 768px) {
 
-            /* 1. Default (Sidebar TERBUKA) */
+            /* 1. Default (Sidebar TERBUKA: Lebar Otomatis min 240px & max 280px) */
 
             .main-sidebar,
 
             aside.main-sidebar {
 
-                width: 200px !important;
+                width: max-content !important;
 
-                min-width: 200px !important;
+                min-width: 240px !important;
 
-                max-width: 200px !important;
+                max-width: 280px !important;
 
                 transform: translateX(0);
+
+                box-shadow: 0 0 15px rgba(0, 0, 0, 0.04) !important;
 
             }
 
 
 
-            /* 2. GESER KONTEN UTAMA AGAR NAIK PENUH KE ATAS DAN RAPI */
+            /* 2. GESER KONTEN UTAMA SECARA FLEKSIBEL SESUAI LEBAR AKTUAL SIDEBAR */
 
             .main-content,
 
             main.main-content {
 
-                margin-left: 200px !important;
+                margin-left: var(--sidebar-actual-width, 255px) !important;
 
-                width: calc(100% - 200px) !important;
+                width: calc(100% - var(--sidebar-actual-width, 255px)) !important;
 
-                max-width: calc(100% - 200px) !important;
+                max-width: calc(100% - var(--sidebar-actual-width, 255px)) !important;
 
-                flex: 0 0 calc(100% - 200px) !important;
+                flex: 0 0 calc(100% - var(--sidebar-actual-width, 255px)) !important;
 
                 padding-top: 0 !important;
 
@@ -288,15 +290,33 @@
 
 
 
-            /* Rampingkan padding item menu sidebar agar pas dengan teks mentok */
+            /* Tata Letak Item Menu Sidebar: Flex, Teks Auto & Badge Rapi */
 
             .main-sidebar .nav .nav-item .nav-link {
 
-                padding: 0.6rem 0.8rem !important;
+                padding: 0.65rem 0.95rem !important;
 
-                font-size: 0.82rem !important;
+                font-size: 0.83rem !important;
+
+                display: flex !important;
+
+                align-items: center !important;
+
+            }
+
+
+
+            .main-sidebar .nav .nav-item .nav-link > span:not(.sidebar-badge-pill) {
 
                 white-space: nowrap !important;
+
+                overflow: hidden !important;
+
+                text-overflow: ellipsis !important;
+
+                flex: 1 1 auto !important;
+
+                min-width: 0 !important;
 
             }
 
@@ -304,7 +324,21 @@
 
             .main-sidebar .nav .nav-item .nav-link i {
 
-                margin-right: 8px !important;
+                margin-right: 10px !important;
+
+                flex-shrink: 0 !important;
+
+            }
+
+
+
+            .sidebar-badge-pill {
+
+                flex-shrink: 0 !important;
+
+                margin-left: 8px !important;
+
+                white-space: nowrap !important;
 
             }
 
@@ -1046,6 +1080,12 @@
 
                         </li>
 
+                        <li class="nav-item">
+
+                            <a class="nav-link" href="{{ route('dashboard.about') }}">Tentang Sistem &amp; Metodologi</a>
+
+                        </li>
+
                     </ul>
 
                     <span class="copyright ml-auto my-auto mr-2">Copyright © {{ date('Y') }}
@@ -1332,6 +1372,44 @@
                 }
 
             });
+
+
+
+            // Sinkronisasi Dinamis Lebar Aktual Sidebar ke Konten Utama (Min 240px, Max 280px)
+
+            function syncSidebarWidth() {
+
+                if ($(window).width() >= 768) {
+
+                    var $sidebar = $('.main-sidebar');
+
+                    if ($sidebar.length && !$('body').hasClass('sidebar-closed')) {
+
+                        var actualWidth = $sidebar.outerWidth();
+
+                        if (actualWidth >= 240 && actualWidth <= 285) {
+
+                            document.documentElement.style.setProperty('--sidebar-actual-width', actualWidth + 'px');
+
+                        } else if (actualWidth < 240) {
+
+                            document.documentElement.style.setProperty('--sidebar-actual-width', '240px');
+
+                        } else if (actualWidth > 280) {
+
+                            document.documentElement.style.setProperty('--sidebar-actual-width', '280px');
+
+                        }
+
+                    }
+
+                }
+
+            }
+
+            syncSidebarWidth();
+
+            $(window).on('resize', syncSidebarWidth);
 
 
 
