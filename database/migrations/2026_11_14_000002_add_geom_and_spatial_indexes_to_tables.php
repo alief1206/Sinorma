@@ -21,14 +21,14 @@ return new class extends Migration
         // 1. subdistrict_boundaries
         if (Schema::hasTable('subdistrict_boundaries') && !Schema::hasColumn('subdistrict_boundaries', 'geom')) {
             DB::statement("ALTER TABLE subdistrict_boundaries ADD COLUMN geom GEOMETRY NULL;");
-            DB::statement("UPDATE subdistrict_boundaries SET geom = ST_GeomFromGeoJSON(geojson, 1, 4326) WHERE geojson IS NOT NULL;");
+            DB::statement("UPDATE subdistrict_boundaries SET geom = ST_GeomFromGeoJSON(geojson) WHERE geojson IS NOT NULL;");
             DB::statement("ALTER TABLE subdistrict_boundaries MODIFY COLUMN geom GEOMETRY NOT NULL, ADD SPATIAL KEY idx_subdistrict_boundaries_geom (geom);");
         }
 
         // 2. lp2b_2026
         if (Schema::hasTable('lp2b_2026') && !Schema::hasColumn('lp2b_2026', 'geom')) {
             DB::statement("ALTER TABLE lp2b_2026 ADD COLUMN geom GEOMETRY NULL;");
-            DB::statement("UPDATE lp2b_2026 SET geom = ST_GeomFromGeoJSON(geojson, 1, 4326) WHERE geojson IS NOT NULL;");
+            DB::statement("UPDATE lp2b_2026 SET geom = ST_GeomFromGeoJSON(geojson) WHERE geojson IS NOT NULL;");
             DB::statement("ALTER TABLE lp2b_2026 MODIFY COLUMN geom GEOMETRY NOT NULL, ADD SPATIAL KEY idx_lp2b_2026_geom (geom);");
         }
 
