@@ -162,7 +162,7 @@ return new class extends Migration
                     ?, ?, ?, ?,
                     ?, ?, ?, ?,
                     ?, ?, ?, ?,
-                    ?, ?, ?, ?, ST_GeomFromGeoJSON(?, 1, 4326),
+                    ?, ?, ?, ?, ST_GeomFromGeoJSON(?),
                     ?, ?
                 )
             ", [
