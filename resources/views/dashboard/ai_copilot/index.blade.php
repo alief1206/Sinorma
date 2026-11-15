@@ -192,6 +192,137 @@
     }
 
     /* =========================================================================
+       VERDICT CALLOUT — Temuan Utama (kritis/warning/info)
+       ========================================================================= */
+    .verdict-callout {
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin-bottom: 12px;
+        font-size: 0.83rem;
+        font-weight: 600;
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        animation: fadeSlideIn 0.4s ease;
+    }
+    .verdict-callout.verdict-critical {
+        background: linear-gradient(135deg, #fff1f2, #fce7f3);
+        border-left: 5px solid #e11d48;
+        color: #881337;
+    }
+    .verdict-callout.verdict-warning {
+        background: linear-gradient(135deg, #fffbeb, #fef3c7);
+        border-left: 5px solid #d97706;
+        color: #78350f;
+    }
+    .verdict-callout.verdict-info {
+        background: linear-gradient(135deg, #eff6ff, #dbeafe);
+        border-left: 5px solid #2563eb;
+        color: #1e3a8a;
+    }
+    .verdict-callout.verdict-success {
+        background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+        border-left: 5px solid #16a34a;
+        color: #14532d;
+    }
+    .verdict-callout .verdict-icon { font-size: 1.1rem; margin-top: 1px; flex-shrink: 0; }
+    .verdict-callout .verdict-label {
+        font-size: 0.68rem;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+        opacity: 0.75;
+        display: block;
+        margin-bottom: 2px;
+    }
+    .verdict-callout .verdict-text { font-weight: 500; line-height: 1.4; }
+
+    /* Data Source Badges inline */
+    .ds-badge {
+        display: inline-flex;
+        align-items: center;
+        background: #f1f5f9;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        font-size: 0.63rem;
+        font-weight: 700;
+        letter-spacing: 0.5px;
+        padding: 1px 5px;
+        color: #475569;
+        vertical-align: middle;
+        margin-left: 3px;
+        cursor: help;
+    }
+    .ds-badge.ds-lp2b    { background:#ecfdf5; border-color:#6ee7b7; color:#065f46; }
+    .ds-badge.ds-dtsen   { background:#fff7ed; border-color:#fdba74; color:#7c2d12; }
+    .ds-badge.ds-opt     { background:#fdf2f8; border-color:#f0abfc; color:#701a75; }
+    .ds-badge.ds-pu      { background:#eff6ff; border-color:#93c5fd; color:#1e3a8a; }
+    .ds-badge.ds-ltt     { background:#f0fdf4; border-color:#86efac; color:#14532d; }
+    .ds-badge.ds-big     { background:#fefce8; border-color:#fde047; color:#713f12; }
+
+    /* Animated Key-Stat Cards */
+    .key-stat-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        padding: 10px 12px;
+        text-align: center;
+        flex: 1;
+        min-width: 0;
+        animation: fadeSlideIn 0.5s ease;
+    }
+    .key-stat-card .ks-value {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #1e293b;
+        line-height: 1;
+        font-variant-numeric: tabular-nums;
+    }
+    .key-stat-card .ks-label {
+        font-size: 0.65rem;
+        color: #64748b;
+        margin-top: 3px;
+        line-height: 1.2;
+    }
+    .key-stat-card .ks-source {
+        margin-top: 4px;
+    }
+
+    @keyframes fadeSlideIn {
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes countUp {
+        from { opacity: 0.4; }
+        to   { opacity: 1; }
+    }
+
+    /* Story/Data mode toggle */
+    .display-mode-toggle {
+        display: inline-flex;
+        background: #f1f5f9;
+        border-radius: 20px;
+        padding: 2px;
+        gap: 2px;
+    }
+    .display-mode-toggle button {
+        border: none;
+        background: transparent;
+        border-radius: 18px;
+        padding: 3px 10px;
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: #64748b;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .display-mode-toggle button.active {
+        background: white;
+        color: #4f46e5;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+
+    /* =========================================================================
        MODE LAYAR PENUH (FULLSCREEN WORKSPACE & FLOATING NARRATION DRAWER)
        ========================================================================= */
     #copilot-main-workspace.is-fullscreen {
@@ -473,6 +604,12 @@
                     <div class="mb-2">
                         <span class="prompt-chip bg-warning text-dark border-warning font-weight-bold" onclick="openWhatIfDrawer()">
                             🔮 Simulator What-If: Realokasi Alsintan / OPT / Gini
+                        </span>
+                        <span class="prompt-chip" onclick="setPrompt('apa informasi yang bisa kamu tampilkan terkait pertanian yang berhubungan dengan kesehatan?')">
+                            🏥 Pertanian &amp; Kesehatan / Stunting
+                        </span>
+                        <span class="prompt-chip" onclick="setPrompt('apakah dengan memberikan bantuan di kecamatan yang terkena kekeringan dapat meningkatkan indeks kesejahteraan dibanding saat tidak dibantu?')">
+                            💧 Bantuan Kekeringan vs Indeks Kesejahteraan
                         </span>
                         <span class="prompt-chip" onclick="setPrompt('Wilayah mana yang memungkinkan untuk diberi bantuan benih jagung di bulan desember 2026?')">
                             🌽 Bantuan Jagung Des 2026
@@ -756,16 +893,33 @@
                     </div>
                 </div>
 
+                <!-- VERDICT CALLOUT — Temuan Utama (diisi JS) -->
+                <div id="verdict-callout-container" class="d-none mb-3"></div>
+
+                <!-- KEY STAT CARDS — Angka utama dengan animasi (diisi JS) -->
+                <div id="key-stat-cards-container" class="d-none mb-3">
+                    <div class="d-flex flex-wrap gap-2" id="key-stat-cards-row" style="gap: 8px; display: flex !important;"></div>
+                </div>
+
                 <!-- Resume Telaah Eksekutif Kebijakan -->
                 <div class="card card-small mb-3 shadow-sm" style="border-radius: 12px; border-left: 4px solid #0f766e;">
                     <div class="card-header border-bottom py-2 px-3 d-flex align-items-center justify-content-between bg-white" style="cursor: pointer;" onclick="$('#executive-summary-content').slideToggle(200);">
-                        <h6 class="m-0 font-weight-bold text-dark" style="font-size: 0.85rem;">
-                            <i class="fas fa-file-alt mr-1" style="color: #0f766e;"></i> Resume Telaah Eksekutif:
-                        </h6>
-                        <span class="badge badge-light border text-muted" style="font-size: 0.72rem;">Klik untuk Tutup/Buka</span>
+                        <div class="d-flex align-items-center">
+                            <h6 class="m-0 font-weight-bold text-dark" style="font-size: 0.85rem;">
+                                <i class="fas fa-file-alt mr-1" style="color: #0f766e;"></i> Resume Telaah Eksekutif:
+                            </h6>
+                        </div>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="display-mode-toggle mr-2" id="exec-display-toggle">
+                                <button class="active" onclick="switchExecMode('narasi', event)" title="Mode Narasi — Prosa storytelling">🗣️ Narasi</button>
+                                <button onclick="switchExecMode('data', event)" title="Mode Eksekutif — Data & Angka">📊 Data</button>
+                            </div>
+                            <span class="badge badge-light border text-muted" style="font-size: 0.72rem;">Klik untuk Tutup/Buka</span>
+                        </div>
                     </div>
                     <div class="card-body p-3" id="executive-summary-content">
                         <div id="executive-summary-text" style="font-size: 0.82rem; line-height: 1.55; color: #334155;"></div>
+                        <div id="executive-summary-data" class="d-none" style="font-size: 0.82rem; line-height: 1.55; color: #334155;"></div>
                     </div>
                 </div>
 
@@ -1627,15 +1781,344 @@
     }
 
     // Helper Markdown Renderer Sederhana
-    function formatMarkdown(text) {
-        if (!text) return '';
-        return text
-            .replace(/### (.*?)(?:\n|$)/g, '<h6 class="font-weight-bold text-dark mt-2 mb-1" style="font-size:0.86rem;">$1</h6>')
-            .replace(/## (.*?)(?:\n|$)/g, '<h5 class="font-weight-bold text-dark mt-2 mb-1" style="font-size:0.92rem;">$1</h5>')
+    // =========================================================================
+    // HELPER MARKDOWN & TABLE RENDERER
+    // =========================================================================
+    function formatInlineMarkdown(str) {
+        if (!str) return '';
+        return str
             .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
             .replace(/\*(.*?)\*/g, '<i>$1</i>')
+            .replace(new RegExp('`([^`]+)`', 'g'), '<code class="px-1 py-0 text-dark bg-light border rounded" style="font-size:0.75rem;">$1</code>');
+    }
+
+    function parseMarkdownTables(text) {
+        if (!text) return '';
+        const lines = text.split('\n');
+        let inTable = false;
+        let tableRows = [];
+        let result = [];
+
+        function flushTable() {
+            if (tableRows.length < 2) {
+                result.push(...tableRows);
+                tableRows = [];
+                inTable = false;
+                return;
+            }
+            const headerCols = tableRows[0].split('|').map(c => c.trim()).filter((c, i, arr) => i > 0 && i < arr.length - 1);
+            const isSeparator = /^\|?(\s*:?-+:?\s*\|)+\s*$/.test(tableRows[1].trim());
+            if (!isSeparator) {
+                result.push(...tableRows);
+                tableRows = [];
+                inTable = false;
+                return;
+            }
+            let html = '<div class="table-responsive my-3 shadow-sm" style="border-radius: 8px; border: 1px solid #e2e8f0; overflow:hidden;"><table class="table table-sm table-hover table-striped mb-0" style="font-size:0.77rem; background:#fff;">';
+            html += '<thead style="background: #f1f5f9; color: #1e293b; font-size: 0.74rem; border-bottom: 2px solid #cbd5e1;"><tr>';
+            headerCols.forEach(h => {
+                html += `<th class="py-2 px-2 font-weight-bold">${formatInlineMarkdown(h)}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+            for (let i = 2; i < tableRows.length; i++) {
+                const rowCols = tableRows[i].split('|').map(c => c.trim()).filter((c, idx, arr) => idx > 0 && idx < arr.length - 1);
+                if (rowCols.length === 0) continue;
+                html += '<tr>';
+                rowCols.forEach(c => {
+                    html += `<td class="py-1 px-2 align-middle">${formatInlineMarkdown(c)}</td>`;
+                });
+                html += '</tr>';
+            }
+            html += '</tbody></table></div>';
+            result.push(html);
+            tableRows = [];
+            inTable = false;
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            const trimmed = line.trim();
+            if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+                inTable = true;
+                tableRows.push(line);
+            } else {
+                if (inTable) {
+                    flushTable();
+                }
+                result.push(line);
+            }
+        }
+        if (inTable) {
+            flushTable();
+        }
+        return result.join('\n');
+    }
+
+    function extractAndFormatTablesOnly(text) {
+        if (!text) return '';
+        const lines = text.split('\n');
+        let inTable = false;
+        let tableRows = [];
+        let tables = [];
+
+        function flushTable() {
+            if (tableRows.length < 2) {
+                tableRows = [];
+                inTable = false;
+                return;
+            }
+            const headerCols = tableRows[0].split('|').map(c => c.trim()).filter((c, i, arr) => i > 0 && i < arr.length - 1);
+            const isSeparator = /^\|?(\s*:?-+:?\s*\|)+\s*$/.test(tableRows[1].trim());
+            if (!isSeparator) {
+                tableRows = [];
+                inTable = false;
+                return;
+            }
+            let html = '<div class="table-responsive my-2 shadow-sm" style="border-radius: 8px; border: 1px solid #e2e8f0; overflow:hidden;"><table class="table table-sm table-hover table-striped mb-0" style="font-size:0.77rem; background:#fff;">';
+            html += '<thead style="background: #f1f5f9; color: #1e293b; font-size: 0.74rem; border-bottom: 2px solid #cbd5e1;"><tr>';
+            headerCols.forEach(h => {
+                html += `<th class="py-2 px-2 font-weight-bold">${formatInlineMarkdown(h)}</th>`;
+            });
+            html += '</tr></thead><tbody>';
+            for (let i = 2; i < tableRows.length; i++) {
+                const rowCols = tableRows[i].split('|').map(c => c.trim()).filter((c, idx, arr) => idx > 0 && idx < arr.length - 1);
+                if (rowCols.length === 0) continue;
+                html += '<tr>';
+                rowCols.forEach(c => {
+                    html += `<td class="py-1 px-2 align-middle">${formatInlineMarkdown(c)}</td>`;
+                });
+                html += '</tr>';
+            }
+            html += '</tbody></table></div>';
+            tables.push(html);
+            tableRows = [];
+            inTable = false;
+        }
+
+        for (let i = 0; i < lines.length; i++) {
+            const line = lines[i];
+            const trimmed = line.trim();
+            if (trimmed.startsWith('|') && trimmed.endsWith('|')) {
+                inTable = true;
+                tableRows.push(line);
+            } else {
+                if (inTable) {
+                    flushTable();
+                }
+            }
+        }
+        if (inTable) {
+            flushTable();
+        }
+        return tables.join('');
+    }
+
+    function formatMarkdown(text) {
+        if (!text) return '';
+        // 1. Render Markdown Tables terlebih dahulu
+        let withTables = parseMarkdownTables(text);
+
+        // 2. Kamus Badge Sumber Data Faktual
+        const dsBadges = {
+            'LP2B': '<span class="ds-badge ds-lp2b" title="Sumber: Lahan Pertanian Pangan Berkelanjutan 2026">LP2B</span>',
+            'DTSEN': '<span class="ds-badge ds-dtsen" title="Sumber: Data Terpadu Sosial Ekonomi Nasional">DTSEN</span>',
+            'OPT': '<span class="ds-badge ds-opt" title="Sumber: Organisme Pengganggu Tanaman (Dinas Pertanian)">OPT</span>',
+            'Irigasi PU': '<span class="ds-badge ds-pu" title="Sumber: Aset Irigasi Dinas PU">PU</span>',
+            'LTT': '<span class="ds-badge ds-ltt" title="Sumber: Luas Tambah Tanam (Laporan Dinas)">LTT</span>',
+            'Tutupan BIG': '<span class="ds-badge ds-big" title="Sumber: Peta Tutupan Lahan BIG">BIG</span>',
+        };
+
+        // 3. Format struktur tipografi markdown
+        let out = withTables
+            .replace(/^>\s+(.*)$/gm, '<div class="p-2 mb-2 bg-light border-left border-primary" style="border-left-width: 3px !important; border-radius: 4px; font-size: 0.8rem; color: #475569;">$1</div>')
+            .replace(/#### (.*?)(?:\n|$)/g, '<h6 class="font-weight-bold text-dark mt-3 mb-1" style="font-size:0.83rem; color:#475569;"><i class="fas fa-caret-right text-primary mr-1"></i>$1</h6>')
+            .replace(/### (.*?)(?:\n|$)/g, '<h6 class="font-weight-bold text-dark mt-3 mb-1" style="font-size:0.88rem; color:#0f766e;">$1</h6>')
+            .replace(/## (.*?)(?:\n|$)/g, '<h5 class="font-weight-bold text-dark mt-3 mb-2" style="font-size:0.95rem; color:#1e293b;">$1</h5>')
+            .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+            .replace(/\*(.*?)\*/g, '<i>$1</i>')
+            .replace(new RegExp('`([^`]+)`', 'g'), '<code class="px-1 py-0 text-dark bg-light border rounded" style="font-size:0.75rem;">$1</code>')
+            .replace(/^(\d+)\.\s+(.*)$/gm, '<div class="d-flex align-items-start mb-2"><span class="badge badge-primary mr-2 mt-1" style="font-size:0.68rem; min-width:20px;">$1</span><div class="flex-grow-1">$2</div></div>')
+            .replace(/^[-*]\s+(.*)$/gm, '<div class="d-flex align-items-start mb-1"><i class="fas fa-chevron-right text-primary mr-2 mt-1" style="font-size:0.65rem;"></i><div class="flex-grow-1">$1</div></div>')
             .replace(/\n\n/g, '<br><br>')
             .replace(/\n/g, '<br>');
+
+        // 4. Injeksi Badge Sumber Data (hanya kemunculan pertama agar rapi)
+        Object.entries(dsBadges).forEach(([kw, badge]) => {
+            const re = new RegExp('\\b(' + kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')\\b', '');
+            out = out.replace(re, '$1' + badge);
+        });
+
+        // 5. Bersihkan break berlebih setelah tabel
+        out = out.replace(/<\/div><br>/g, '</div>');
+        return out;
+    }
+
+    // =========================================================================
+    // VERDICT CALLOUT — Deteksi otomatis dari executive_summary
+    // =========================================================================
+    function renderVerdictCallout(summary) {
+        const container = document.getElementById('verdict-callout-container');
+        if (!container || !summary) return;
+
+        const criticalPatterns = [
+            { re: /(\d[\d.,]* (?:Poktan|poktan|kecamatan)[^.\n]{0,80}(?:nihil|belum pernah|tidak pernah|NIHIL)[^.\n]{0,60})/i, type: 'critical', icon: '\uD83D\uDD34', label: 'Temuan Kritis' },
+            { re: /(\d[\d.,]* (?:Ha|hektar)[^.\n]{0,80}(?:terancam|puso|kekeringan|berisiko)[^.\n]{0,60})/i, type: 'warning', icon: '\u26A0\uFE0F', label: 'Risiko Spasial' },
+            { re: /(?:Rekomendasi utama|Rekomendasi|Prioritas)[:\s]+([^.\n]{20,120})/i, type: 'info', icon: '\uD83D\uDCA1', label: 'Rekomendasi Utama' },
+            { re: /(?:potensi|proyeksi|dampak positif)[^.\n]{0,20}(?:Rp|meningkat|naik)[^.\n]{0,80}/i, type: 'success', icon: '\u2705', label: 'Dampak Positif' },
+        ];
+
+        let found = null;
+        for (const p of criticalPatterns) {
+            const m = summary.match(p.re);
+            if (m) {
+                found = { text: (m[1] || m[0]).trim().replace(/\*\*/g, ''), type: p.type, icon: p.icon, label: p.label };
+                break;
+            }
+        }
+
+        if (found) {
+            container.innerHTML = `<div class="verdict-callout verdict-${found.type}">
+                <span class="verdict-icon">${found.icon}</span>
+                <div>
+                    <span class="verdict-label">${found.label}</span>
+                    <div class="verdict-text">${found.text}</div>
+                </div>
+            </div>`;
+            container.classList.remove('d-none');
+        } else {
+            container.classList.add('d-none');
+        }
+    }
+
+    // =========================================================================
+    // KEY STAT CARDS — Angka utama dengan animasi count-up
+    // =========================================================================
+    function renderKeyStatCards(data) {
+        const container = document.getElementById('key-stat-cards-container');
+        const row = document.getElementById('key-stat-cards-row');
+        if (!container || !row) return;
+
+        const stats = [];
+        const summary = (data.executive_summary || '');
+
+        // Ambil dari data.stats jika tersedia
+        if (data.stats) {
+            const s = data.stats;
+            if (s.total_lp2b_ha) stats.push({ val: parseFloat(String(s.total_lp2b_ha).replace(/[^0-9.]/g,'')), label: 'Lahan LP2B', unit: 'Ha', src: 'ds-lp2b', srcLabel: 'LP2B' });
+            if (s.total_poktan) stats.push({ val: parseInt(String(s.total_poktan).replace(/[^0-9]/g,'')), label: 'Kelompok Tani', unit: 'Poktan', src: '', srcLabel: 'SINORMATANI' });
+            if (s.total_petani) stats.push({ val: parseInt(String(s.total_petani).replace(/[^0-9]/g,'')), label: 'Total Petani', unit: 'org', src: 'ds-dtsen', srcLabel: 'SINORMATANI' });
+            if (s.total_irigasi) stats.push({ val: parseInt(String(s.total_irigasi).replace(/[^0-9]/g,'')), label: 'Aset Irigasi PU', unit: 'Aset', src: 'ds-pu', srcLabel: 'PU Irigasi' });
+        }
+
+        // Fallback: ekstrak dari summary text
+        const numPatterns = [
+            { re: /([\d.,]+)\s*Ha\b/i, label: 'Lahan Terdampak', unit: 'Ha', src: 'ds-lp2b', srcLabel: 'LP2B' },
+            { re: /([\d.,]+)\s*Poktan\b/i, label: 'Kelompok Tani', unit: 'Poktan', src: '', srcLabel: 'SINORMATANI' },
+            { re: /([\d.,]+)\s*(?:orang|petani|org)\b/i, label: 'Petani', unit: 'org', src: 'ds-dtsen', srcLabel: 'DTSEN' },
+            { re: /Rp\s*([\d.,]+)\s*(Miliar|Juta)/i, label: 'Nilai Ekonomi', unit: 'Miliar', src: '', srcLabel: 'Kalkulasi', prefix: 'Rp ' },
+        ];
+        if (stats.length === 0) {
+            numPatterns.forEach(p => {
+                const m = summary.match(p.re);
+                if (m && stats.length < 4) {
+                    const valStr = m[1].replace(/[.,]/g, '');
+                    const valNum = parseFloat(valStr);
+                    if (!isNaN(valNum) && valNum > 0) {
+                        stats.push({ val: valNum, label: p.label, unit: m[2] || p.unit, src: p.src, srcLabel: p.srcLabel, prefix: p.prefix || '' });
+                    }
+                }
+            });
+        }
+
+        if (stats.length === 0) { container.classList.add('d-none'); return; }
+
+        row.innerHTML = '';
+        stats.slice(0, 4).forEach(st => {
+            const srcBadge = `<span class="ds-badge ${st.src || ''}">${st.srcLabel}</span>`;
+            const card = document.createElement('div');
+            card.className = 'key-stat-card';
+            card.style.cssText = 'flex:1; min-width:60px;';
+            card.innerHTML = `
+                <div class="ks-value" data-target="${st.val}" data-prefix="${st.prefix||''}" data-suffix=" ${st.unit}">0</div>
+                <div class="ks-label">${st.label}</div>
+                <div class="ks-source">${srcBadge}</div>`;
+            row.appendChild(card);
+        });
+        container.classList.remove('d-none');
+
+        // Animasi count-up
+        setTimeout(() => {
+            row.querySelectorAll('.ks-value[data-target]').forEach(el => {
+                const target = parseFloat(el.dataset.target);
+                const prefix = el.dataset.prefix || '';
+                const suffix = el.dataset.suffix || '';
+                const duration = 900;
+                const start = performance.now();
+                function step(now) {
+                    const progress = Math.min((now - start) / duration, 1);
+                    const eased = 1 - Math.pow(1 - progress, 3);
+                    const current = Math.round(target * eased);
+                    el.textContent = prefix + (current >= 1000 ? current.toLocaleString('id-ID') : current) + suffix;
+                    if (progress < 1) requestAnimationFrame(step);
+                }
+                requestAnimationFrame(step);
+            });
+        }, 150);
+    }
+
+    // =========================================================================
+    // STORY / DATA MODE TOGGLE
+    // =========================================================================
+    let currentExecMode = 'narasi';
+    function switchExecMode(mode, e) {
+        if (e) e.stopPropagation();
+        currentExecMode = mode;
+        document.querySelectorAll('#exec-display-toggle button').forEach(b => b.classList.remove('active'));
+        if (e && e.target) e.target.classList.add('active');
+        const narrativeEl = document.getElementById('executive-summary-text');
+        const dataEl = document.getElementById('executive-summary-data');
+        if (mode === 'narasi') {
+            narrativeEl && narrativeEl.classList.remove('d-none');
+            dataEl && dataEl.classList.add('d-none');
+        } else {
+            narrativeEl && narrativeEl.classList.add('d-none');
+            dataEl && dataEl.classList.remove('d-none');
+        }
+        const content = document.getElementById('executive-summary-content');
+        if (content && content.style.display === 'none') $(content).slideDown(200);
+    }
+
+    function renderExecutiveDataMode(data) {
+        const dataEl = document.getElementById('executive-summary-data');
+        if (!dataEl) return;
+        const summary = data.executive_summary || '';
+        const tableHtml = extractAndFormatTablesOnly(summary);
+        if (tableHtml && tableHtml.trim().length > 0) {
+            dataEl.innerHTML = `
+                <div class="alert alert-light border py-2 px-3 mb-3 d-flex align-items-center justify-content-between" style="font-size:0.76rem; border-radius:8px;">
+                    <span><i class="fas fa-table text-primary mr-1"></i> <b>Mode Data:</b> Matriks indikator geospasial, komparasi spasial & skenario intervensi</span>
+                    <span class="badge badge-info font-weight-normal">Format Tabular</span>
+                </div>
+                ${tableHtml}
+            `;
+        } else {
+            let statRows = '';
+            if (data.stats) {
+                const s = data.stats;
+                statRows += '<div class="row">';
+                if (s.total_lp2b_ha) statRows += `<div class="col-sm-6 mb-2"><div class="p-2 border rounded bg-white"><small class="text-muted d-block">Sawah Baku LP2B 2026</small><b>${s.total_lp2b_ha} Ha</b></div></div>`;
+                if (s.total_poktan) statRows += `<div class="col-sm-6 mb-2"><div class="p-2 border rounded bg-white"><small class="text-muted d-block">Kelompok Tani Terdaftar</small><b>${s.total_poktan} Poktan</b></div></div>`;
+                if (s.total_petani) statRows += `<div class="col-sm-6 mb-2"><div class="p-2 border rounded bg-white"><small class="text-muted d-block">Total Petani</small><b>${s.total_petani} orang</b></div></div>`;
+                if (s.total_irigasi) statRows += `<div class="col-sm-6 mb-2"><div class="p-2 border rounded bg-white"><small class="text-muted d-block">Aset Irigasi PU</small><b>${s.total_irigasi} aset</b></div></div>`;
+                statRows += '</div>';
+            }
+            dataEl.innerHTML = `
+                <div class="alert alert-light border py-2 px-3 mb-2" style="font-size:0.76rem;">
+                    <i class="fas fa-info-circle text-info mr-1"></i> Ringkasan indikator pangkalan data resmi SINORMATANI:
+                </div>
+                ${statRows || '<div class="text-muted p-2">Rincian data telah terangkum dalam mode narasi.</div>'}
+            `;
+        }
     }
 
     // =========================================================================
@@ -1704,11 +2187,30 @@
             }
         }
 
-        // Resume Telaah Eksekutif
+        // 1. Verdict Callout Box (Temuan Kritis & Highlight Utama)
+        renderVerdictCallout(data.executive_summary || '');
+
+        // 2. Key Stat Counter Cards (Animasi Odometer Angka Kunci)
+        renderKeyStatCards(data);
+
+        // 3. Resume Telaah Eksekutif (Narasi Mode)
         const execSummaryEl = document.getElementById('executive-summary-text');
         if (execSummaryEl) {
             execSummaryEl.innerHTML = formatMarkdown(data.executive_summary || 'Resume telaah sedang diproses...');
         }
+
+        // 4. Render Mode Data Tab
+        renderExecutiveDataMode(data);
+
+        // Reset display mode to narasi
+        currentExecMode = 'narasi';
+        document.querySelectorAll('#exec-display-toggle button').forEach((b, idx) => {
+            b.classList.toggle('active', idx === 0);
+        });
+        const narrativeEl = document.getElementById('executive-summary-text');
+        const dataEl = document.getElementById('executive-summary-data');
+        narrativeEl && narrativeEl.classList.remove('d-none');
+        dataEl && dataEl.classList.add('d-none');
 
         // Ground Truth Warning
         document.getElementById('ground-truth-text').innerHTML = (data.ground_truth_warning || '').replace(/\n/g, '<br>');
