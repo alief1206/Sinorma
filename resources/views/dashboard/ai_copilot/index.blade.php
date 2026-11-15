@@ -789,7 +789,7 @@
                 </div>
 
                 <!-- Rekomendasi Calon Kelompok Tani (CPCL) Ber-Skor Transparan -->
-                <div class="card card-small mb-3 shadow-sm" style="border-radius: 12px;">
+                <div class="card card-small mb-3 shadow-sm" id="cpcl-card-container" style="border-radius: 12px;">
                     <div class="card-header border-bottom py-2 px-3 d-flex align-items-center justify-content-between">
                         <div>
                             <h6 class="m-0 font-weight-bold text-dark" style="font-size: 0.85rem;">
@@ -1742,12 +1742,17 @@
         }
 
         // Render CPCL Table Ber-Skor Transparan
+        const cpclCard = document.getElementById('cpcl-card-container');
         const tbody = document.getElementById('cpcl-table-body');
         tbody.innerHTML = '';
         const poktanList = data.recommended_poktan || [];
         document.getElementById('cpcl-count-badge').textContent = `${poktanList.length} Poktan`;
 
-        poktanList.forEach(p => {
+        if (poktanList.length === 0) {
+            if (cpclCard) cpclCard.classList.add('d-none');
+        } else {
+            if (cpclCard) cpclCard.classList.remove('d-none');
+            poktanList.forEach(p => {
             const tr = document.createElement('tr');
             const score = p.skor_kelayakan || 85;
             const scoreColor = score >= 85 ? 'success' : (score >= 75 ? 'info' : 'warning');
@@ -1790,6 +1795,7 @@
             `;
             tbody.appendChild(tr);
         });
+        }
 
         // Render Actionable Steps
         const stepsUl = document.getElementById('actionable-steps-list');
@@ -1836,17 +1842,19 @@
         });
 
         // Update Floating HUD
-        updateHud(scene.title, action.key_insight || scene.narration_fragment, `Langkah ${sceneIdx + 1} dari ${currentAiResult.scenes.length}`);
+        const isDataUnavailable = currentAiResult?.is_data_unavailable || (Array.isArray(action.activate_layers) && action.activate_layers.length === 0);
+        const hudBadge = isDataUnavailable ? 'Data Belum Tersedia' : `Langkah ${sceneIdx + 1} dari ${currentAiResult.scenes.length}`;
+        updateHud(scene.title, action.key_insight || scene.narration_fragment, hudBadge);
 
         // Update Status di Voice Deck
         const voiceSceneEl = document.getElementById('voice-current-scene');
         if (voiceSceneEl) {
-            voiceSceneEl.textContent = `Langkah ${sceneIdx + 1}: ${scene.title}`;
+            voiceSceneEl.textContent = isDataUnavailable ? 'Informasi Belum Tercatat di Database' : `Langkah ${sceneIdx + 1}: ${scene.title}`;
         }
 
         // Eksekusi Peta (FlyTo halus ke pusat koordinat wilayah babak)
         if (action.fly_to) {
-            copilotMap.flyTo([action.fly_to.lat, action.fly_to.lng], action.fly_to.zoom || 12, {
+            copilotMap.flyTo([action.fly_to.lat, action.fly_to.lng], action.fly_to.zoom || (isDataUnavailable ? 10 : 12), {
                 duration: 1.6,
                 easeLinearity: 0.25
             });
@@ -1855,8 +1863,8 @@
         // Selalu bersihkan layer tematik babak sebelumnya agar peta tidak saling bertumpuk (anti visual-clutter)
         clearActiveLayers();
 
-        // 1. Jika scene menyorot kecamatan tertentu, tampilkan batas hamparan sawah LP2B kecamatan tersebut
-        if (action.kecamatan) {
+        // 1. Jika scene menyorot kecamatan tertentu dan bukan mode data kosong, tampilkan batas hamparan sawah LP2B jika diaktifkan
+        if (action.kecamatan && !isDataUnavailable && Array.isArray(action.activate_layers) && (action.activate_layers.includes('lp2b') || action.activate_layers.includes('lbs'))) {
             const kecParam = `kecamatan=${encodeURIComponent(action.kecamatan)}`;
             loadLayerGeojson('lp2b', kecParam, '#16a34a', 0.35);
         }
@@ -2164,6 +2172,8 @@
         cleaned = cleaned.replace(/[*_#`~\[\]]/g, ' ');
 
         // 2. Ubah akronim ALL-CAPS menjadi kata normal agar dibaca utuh bukan dieja (misal: "RUBUHA" -> "Rubuha")
+        cleaned = cleaned.replace(/\bSINORMATANI\b/gi, 'sinormatani');
+        cleaned = cleaned.replace(/\bSIMLUHTAN\b/gi, 'simluhtan');
         cleaned = cleaned.replace(/\bRUBUHA\b/g, 'Rubuha');
         cleaned = cleaned.replace(/\bALSINTAN\b/g, 'Alsintan');
         cleaned = cleaned.replace(/\bGAPOKTAN\b/g, 'Gapoktan');
