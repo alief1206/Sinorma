@@ -31,7 +31,7 @@
 
         body {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #EDF2EE;
+            background-color: #143521;
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -47,10 +47,7 @@
             content: '';
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: radial-gradient(circle at 18% 15%, rgba(187, 247, 208, 0.40) 0%, transparent 48%),
-                        radial-gradient(circle at 82% 85%, rgba(167, 243, 208, 0.35) 0%, transparent 45%),
-                        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.50) 0%, transparent 70%),
-                        linear-gradient(135deg, rgba(246, 249, 246, 0.94) 0%, rgba(237, 242, 238, 0.92) 50%, rgba(225, 238, 228, 0.94) 100%),
+            background: linear-gradient(135deg, rgba(11, 41, 23, 0.45) 0%, rgba(20, 83, 45, 0.30) 50%, rgba(10, 35, 18, 0.50) 100%),
                         url("/assets/images/bg-sinorma.jpg") center/cover no-repeat;
             z-index: -1;
             pointer-events: none;
@@ -60,13 +57,13 @@
         .login-card {
             background: #ffffff;
             border-radius: 24px;
-            box-shadow: 0 20px 45px -12px rgba(15, 61, 34, 0.12),
-                        0 8px 24px -4px rgba(15, 61, 34, 0.06),
-                        0 0 0 1px rgba(22, 101, 52, 0.06);
+            box-shadow: 0 24px 50px -10px rgba(0, 0, 0, 0.32),
+                        0 10px 25px -5px rgba(0, 0, 0, 0.18),
+                        0 0 0 1px rgba(255, 255, 255, 0.8) inset;
             width: 100%;
             max-width: 430px;
             overflow: hidden;
-            border: 1px solid rgba(226, 232, 240, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.7);
             position: relative;
             z-index: 1;
             padding: 36px 32px 28px 32px;
