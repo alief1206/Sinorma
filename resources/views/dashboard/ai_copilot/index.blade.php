@@ -59,11 +59,11 @@
         margin-bottom: 8px;
     }
     .prompt-chip:hover {
-        background: #4338ca;
+        background: #047857;
         color: #ffffff;
-        border-color: #4338ca;
+        border-color: #047857;
         transform: translateY(-1px);
-        box-shadow: 0 4px 10px rgba(67, 56, 202, 0.2);
+        box-shadow: 0 4px 10px rgba(4, 120, 87, 0.25);
     }
 
     /* Voice Control Deck */
@@ -84,7 +84,7 @@
     .voice-wave-bar {
         width: 3px;
         height: 8px;
-        background: #4f46e5;
+        background: #059669;
         border-radius: 3px;
         animation: soundWave 1.2s ease-in-out infinite alternate;
     }
@@ -110,15 +110,15 @@
         transition: all 0.25s ease;
     }
     .scene-card:hover {
-        background: #faf5ff;
-        border-color: #8b5cf6;
+        background: #f0fdf4;
+        border-color: #10b981;
         transform: translateX(3px);
     }
     .scene-card.active {
-        background: #f5f3ff;
-        border-left: 5px solid #6366f1;
-        border-color: #c7d2fe;
-        box-shadow: 0 4px 12px rgba(99, 102, 241, 0.15);
+        background: #ecfdf5;
+        border-left: 5px solid #047857;
+        border-color: #a7f3d0;
+        box-shadow: 0 4px 12px rgba(4, 120, 87, 0.15);
     }
 
     /* Map Container & Floating HUD */
@@ -217,9 +217,9 @@
         color: #78350f;
     }
     .verdict-callout.verdict-info {
-        background: linear-gradient(135deg, #eff6ff, #dbeafe);
-        border-left: 5px solid #2563eb;
-        color: #1e3a8a;
+        background: linear-gradient(135deg, #ecfdf5, #d1fae5);
+        border-left: 5px solid #059669;
+        color: #064e3b;
     }
     .verdict-callout.verdict-success {
         background: linear-gradient(135deg, #f0fdf4, #dcfce7);
@@ -319,7 +319,7 @@
     }
     .display-mode-toggle button.active {
         background: white;
-        color: #4f46e5;
+        color: #047857;
         box-shadow: 0 1px 4px rgba(0,0,0,0.12);
     }
 
@@ -395,7 +395,7 @@
         justify-content: center;
         cursor: pointer;
         box-shadow: 4px 4px 12px rgba(0,0,0,0.18);
-        color: #4338ca;
+        color: #047857;
         font-size: 15px;
         z-index: 100001;
     }
@@ -460,7 +460,7 @@
         transform: translateX(0);
     }
     .whatif-header {
-        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%);
+        background: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%);
         color: #ffffff;
         padding: 18px 22px;
         border-bottom: 1px solid rgba(255, 255, 255, 0.12);
@@ -491,15 +491,15 @@
         transition: all 0.2s ease;
     }
     .whatif-tab-btn:hover {
-        background: #eef2ff;
-        color: #4338ca;
-        border-color: #c7d2fe;
+        background: #ecfdf5;
+        color: #047857;
+        border-color: #a7f3d0;
     }
     .whatif-tab-btn.active {
-        background: #4338ca;
+        background: #047857;
         color: #ffffff;
-        border-color: #4338ca;
-        box-shadow: 0 4px 12px rgba(67, 56, 202, 0.28);
+        border-color: #047857;
+        box-shadow: 0 4px 12px rgba(4, 120, 87, 0.28);
     }
     .whatif-slider-box {
         background: #f8fafc;
@@ -531,6 +531,32 @@
         padding: 12px 14px;
         font-size: 0.78rem;
     }
+
+    /* Tombol Aksi Utama Emerald SINORMATANI */
+    #btn-submit-question {
+        background-color: #047857 !important;
+        border-color: #047857 !important;
+        color: #ffffff !important;
+        transition: all 0.2s ease;
+    }
+    #btn-submit-question:hover {
+        background-color: #065f46 !important;
+        border-color: #065f46 !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 14px rgba(4, 120, 87, 0.35) !important;
+    }
+    #btn-run-simulation {
+        background-color: #047857 !important;
+        border-color: #047857 !important;
+        color: #ffffff !important;
+        transition: all 0.2s ease;
+    }
+    #btn-run-simulation:hover {
+        background-color: #065f46 !important;
+        border-color: #065f46 !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 14px rgba(4, 120, 87, 0.35) !important;
+    }
 </style>
 @endpush
 
@@ -543,7 +569,7 @@
                 <div class="row align-items-center">
                     <div class="col-lg-8">
                         <div class="d-flex align-items-center mb-2">
-                            <span class="badge badge-light text-primary px-3 py-1 font-weight-bold mr-2" style="font-size: 0.75rem; letter-spacing: 0.5px;">
+                            <span class="badge badge-light text-success px-3 py-1 font-weight-bold mr-2" style="font-size: 0.75rem; letter-spacing: 0.5px; color: #047857 !important;">
                                 <i class="fas fa-brain mr-1"></i> ANALISIS KEBIJAKAN SPASIAL AI
                             </span>
                             <span class="badge badge-info px-2 py-1" style="font-size: 0.72rem;">
@@ -595,7 +621,7 @@
             <div class="card card-small mb-3 shadow-sm" style="border-radius: 14px;">
                 <div class="card-body p-3">
                     <label class="font-weight-bold text-dark mb-1" style="font-size: 0.88rem;">
-                        <i class="fas fa-question-circle text-primary mr-1"></i> Ajukan Pertanyaan Kebijakan (Multi-Turn AI):
+                        <i class="fas fa-question-circle text-success mr-1"></i> Ajukan Pertanyaan Kebijakan (Multi-Turn AI):
                     </label>
                     <p class="text-muted mb-2" style="font-size: 0.78rem;">
                         Tanyakan alokasi komoditas, komparasi kecamatan, validasi luas lahan LP2B 2026, atau audit poktan DTSEN.
@@ -638,8 +664,8 @@
                     <div class="d-flex align-items-center justify-content-between pt-2 mt-1 border-top flex-wrap" style="gap: 8px;">
                         <div class="d-flex align-items-center flex-wrap" style="gap: 12px;">
                             <!-- Tombol Speaker Toggle Hidup/Mati -->
-                            <button type="button" id="btn-toggle-voice-auto" class="btn btn-sm btn-outline-primary d-inline-flex align-items-center font-weight-bold py-1 px-3 shadow-none" style="border-radius: 20px; font-size: 0.78rem; transition: all 0.2s ease; white-space: nowrap;" onclick="toggleAutoVoice()" title="Klik untuk mengaktifkan/mematikan suara narasi otomatis">
-                                <i class="fas fa-volume-up mr-1 text-primary" id="voice-auto-icon"></i>
+                            <button type="button" id="btn-toggle-voice-auto" class="btn btn-sm btn-outline-success d-inline-flex align-items-center font-weight-bold py-1 px-3 shadow-none" style="border-radius: 20px; font-size: 0.78rem; transition: all 0.2s ease; white-space: nowrap; border-color: #059669; color: #059669;" onclick="toggleAutoVoice()" title="Klik untuk mengaktifkan/mematikan suara narasi otomatis">
+                                <i class="fas fa-volume-up mr-1 text-success" id="voice-auto-icon"></i>
                                 <span id="voice-auto-label">Suara: Aktif</span>
                             </button>
 
@@ -657,7 +683,7 @@
                             </label>
                         </div>
 
-                        <button type="button" id="btn-submit-question" class="btn btn-primary px-3 py-2 font-weight-bold shadow-sm d-inline-flex align-items-center" style="border-radius: 8px; font-size: 0.84rem; white-space: nowrap;" onclick="askCopilot()">
+                        <button type="button" id="btn-submit-question" class="btn text-white px-3 py-2 font-weight-bold shadow-sm d-inline-flex align-items-center" style="background-color: #047857; border-color: #047857; border-radius: 8px; font-size: 0.84rem; white-space: nowrap;" onclick="askCopilot()">
                             <i class="fas fa-paper-plane mr-1"></i> Analisis Kebijakan
                         </button>
                     </div>
@@ -684,7 +710,7 @@
                         </div>
                     </div>
                     <div class="d-flex align-items-center">
-                        <button type="button" class="btn btn-outline-primary btn-sm mr-1" id="btn-voice-toggle" onclick="toggleVoicePlayback()" title="Play/Pause">
+                        <button type="button" class="btn btn-outline-success btn-sm mr-1" id="btn-voice-toggle" onclick="toggleVoicePlayback()" title="Play/Pause" style="border-color: #059669; color: #059669;">
                             <i class="fas fa-pause" id="voice-play-icon"></i>
                         </button>
                         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="stopVoicePlayback()" title="Berhenti">
@@ -693,7 +719,7 @@
                     </div>
                 </div>
                 <div class="progress" style="height: 4px; border-radius: 2px;">
-                    <div id="voice-progress-bar" class="progress-bar bg-primary" role="progressbar" style="width: 0%"></div>
+                    <div id="voice-progress-bar" class="progress-bar bg-success" role="progressbar" style="width: 0%; background-color: #059669 !important;"></div>
                 </div>
             </div>
 
@@ -805,7 +831,7 @@
                     <div class="stepper-container">
                         <!-- Step 1 -->
                         <div class="stepper-step d-flex align-items-start mb-3" id="stepper-step-1">
-                            <div class="stepper-icon mr-3 d-flex align-items-center justify-content-center rounded-circle" id="stepper-icon-1" style="width: 32px; height: 32px; font-size: 0.8rem; background: #e0e7ff; color: #4338ca; transition: all 0.3s ease;">
+                            <div class="stepper-icon mr-3 d-flex align-items-center justify-content-center rounded-circle" id="stepper-icon-1" style="width: 32px; height: 32px; font-size: 0.8rem; background: #ecfdf5; color: #047857; transition: all 0.3s ease;">
                                 <i class="fas fa-search" id="stepper-icon-inner-1"></i>
                             </div>
                             <div class="stepper-content flex-grow-1">
@@ -865,7 +891,7 @@
             <!-- Hasil Analisis & Scene Timeline -->
             <div id="copilot-result-container" class="d-none">
                 <!-- Title & Meta -->
-                <div class="card card-small mb-3 shadow-sm" style="border-radius: 12px; border-left: 4px solid #4f46e5;">
+                <div class="card card-small mb-3 shadow-sm" style="border-radius: 12px; border-left: 4px solid #059669;">
                     <div class="card-body p-3">
                         <div class="d-flex align-items-center justify-content-between mb-2">
                             <h5 class="font-weight-bold text-dark mb-0" id="res-title" style="font-size: 1.05rem;">-</h5>
@@ -995,7 +1021,7 @@
                 <div id="map-hud" class="map-floating-hud">
                     <div class="d-flex align-items-center justify-content-between">
                         <h6 id="hud-title"><i class="fas fa-crosshairs mr-1"></i> Eksplorasi Spasial Banyuwangi</h6>
-                        <span class="badge badge-primary px-2 py-0" id="hud-step-badge" style="font-size: 0.7rem;">Siap</span>
+                        <span class="badge badge-success px-2 py-0" id="hud-step-badge" style="font-size: 0.7rem; background-color: #059669;">Siap</span>
                     </div>
                     <p id="hud-desc">Ajukan pertanyaan di panel kiri. Peta akan otomatis terbang (flyTo) dan menyorot layer yang relevan mengikuti narasi suara AI.</p>
                 </div>
@@ -1011,7 +1037,7 @@
                 <!-- Legenda Layer Dinamis -->
                 <div class="map-layer-legend">
                     <div class="font-weight-bold mb-1 text-dark" style="font-size: 0.8rem;">
-                        <i class="fas fa-layer-group text-primary mr-1"></i> Layer Aktif:
+                        <i class="fas fa-layer-group text-success mr-1"></i> Layer Aktif:
                     </div>
                     <div id="legend-items" class="text-muted" style="line-height: 1.4;">
                         <div><span style="display:inline-block; width:10px; height:10px; background:#E67E22; border-radius:2px; margin-right:4px;"></span> Jenis Tanah (SPT)</div>
@@ -1081,7 +1107,7 @@
             <div class="form-row mb-3">
                 <div class="col-6">
                     <label class="font-weight-bold text-dark mb-1" style="font-size: 0.78rem;">
-                        <i class="fas fa-arrow-circle-up text-primary mr-1"></i> Asal Alsintan (Surplus):
+                        <i class="fas fa-arrow-circle-up text-success mr-1"></i> Asal Alsintan (Surplus):
                     </label>
                     <select id="sim-alsintan-from" class="form-control form-control-sm">
                         <option value="Wongsorejo" selected>Wongsorejo (76 Ha/unit)</option>
@@ -1105,9 +1131,9 @@
             <div class="whatif-slider-box">
                 <div class="d-flex justify-content-between align-items-center mb-1">
                     <span class="font-weight-bold text-dark" style="font-size: 0.8rem;">
-                        <i class="fas fa-cogs text-primary mr-1"></i> Jumlah Unit Traktor Dimobilisasi:
+                        <i class="fas fa-cogs text-success mr-1"></i> Jumlah Unit Traktor Dimobilisasi:
                     </span>
-                    <span class="badge badge-primary px-2 py-1 font-weight-bold" id="badge-alsintan-units" style="font-size: 0.82rem;">15 Unit</span>
+                    <span class="badge badge-success px-2 py-1 font-weight-bold" id="badge-alsintan-units" style="font-size: 0.82rem; background-color: #059669;">15 Unit</span>
                 </div>
                 <input type="range" class="custom-range" id="slider-alsintan-units" min="5" max="30" step="1" value="15" oninput="updateAlsintanSliders()">
                 <div class="d-flex justify-content-between text-muted" style="font-size: 0.7rem;">
@@ -1211,13 +1237,13 @@
         </div>
 
         <!-- Tombol Komputasi Simulasi -->
-        <button type="button" class="btn btn-primary btn-block font-weight-bold py-2 shadow-sm my-3" id="btn-run-simulation" onclick="runWhatIfSimulation()">
+        <button type="button" class="btn text-white btn-block font-weight-bold py-2 shadow-sm my-3" id="btn-run-simulation" style="background-color: #047857; border-color: #047857;" onclick="runWhatIfSimulation()">
             <i class="fas fa-calculator mr-1"></i> Hitung Dampak Kebijakan Preskriptif
         </button>
 
         <!-- Loading Spinner -->
         <div id="sim-loading" class="text-center py-3 d-none">
-            <div class="spinner-border text-primary spinner-border-sm mr-2" role="status"></div>
+            <div class="spinner-border text-success spinner-border-sm mr-2" role="status"></div>
             <span class="text-muted font-weight-bold" style="font-size: 0.82rem;">Memproses simulasi spasial preskriptif...</span>
         </div>
 
@@ -1234,7 +1260,7 @@
             </div>
 
             <!-- Narasi Suara Mini Player di dalam Drawer -->
-            <div class="card p-2 mb-3" style="background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 8px;">
+            <div class="card p-2 mb-3" style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 8px;">
                 <div class="d-flex align-items-center justify-content-between">
                     <div class="d-flex align-items-center">
                         <div class="voice-wave mr-2">
@@ -1243,11 +1269,11 @@
                             <span class="voice-wave-bar"></span>
                             <span class="voice-wave-bar"></span>
                         </div>
-                        <span class="font-weight-bold text-primary" style="font-size: 0.78rem;">
+                        <span class="font-weight-bold text-success" style="font-size: 0.78rem;">
                             Narasi AI Suara Halus
                         </span>
                     </div>
-                    <button type="button" class="btn btn-outline-primary btn-sm px-2 py-1" onclick="replaySimulationVoice()" style="font-size: 0.72rem;">
+                    <button type="button" class="btn btn-outline-success btn-sm px-2 py-1" onclick="replaySimulationVoice()" style="font-size: 0.72rem; border-color: #059669; color: #059669;">
                         <i class="fas fa-play mr-1"></i> Putar Suara
                     </button>
                 </div>
@@ -1430,12 +1456,16 @@
         const label = document.getElementById('voice-auto-label');
 
         if (voiceAutoEnabled) {
-            btn.className = 'btn btn-sm btn-outline-primary d-inline-flex align-items-center font-weight-bold py-1 px-3 shadow-none';
-            icon.className = 'fas fa-volume-up mr-1 text-primary';
+            btn.className = 'btn btn-sm btn-outline-success d-inline-flex align-items-center font-weight-bold py-1 px-3 shadow-none';
+            btn.style.borderColor = '#059669';
+            btn.style.color = '#059669';
+            icon.className = 'fas fa-volume-up mr-1 text-success';
             label.textContent = 'Suara: Aktif';
         } else {
             stopVoicePlayback();
             btn.className = 'btn btn-sm btn-light border text-muted d-inline-flex align-items-center font-weight-bold py-1 px-3 shadow-none';
+            btn.style.borderColor = '';
+            btn.style.color = '';
             icon.className = 'fas fa-volume-mute mr-1 text-secondary';
             label.textContent = 'Suara: Hening';
         }
@@ -1515,8 +1545,8 @@
             if (i === 1) {
                 if (stepEl) stepEl.style.opacity = '1';
                 if (iconEl) {
-                    iconEl.style.background = '#e0e7ff';
-                    iconEl.style.color = '#4338ca';
+                    iconEl.style.background = '#ecfdf5';
+                    iconEl.style.color = '#047857';
                 }
                 if (iconInner) iconInner.className = 'fas fa-search';
                 if (statusEl) {
@@ -1567,8 +1597,8 @@
             const curStatus = document.getElementById(`stepper-status-${stepNum}`);
             if (curStep) curStep.style.opacity = '1';
             if (curIcon) {
-                curIcon.style.background = '#e0e7ff';
-                curIcon.style.color = '#4338ca';
+                curIcon.style.background = '#ecfdf5';
+                curIcon.style.color = '#047857';
             }
             if (curStatus) {
                 curStatus.className = 'badge badge-warning font-weight-normal py-1 px-2';
@@ -1931,15 +1961,15 @@
 
         // 3. Format struktur tipografi markdown
         let out = withTables
-            .replace(/^>\s+(.*)$/gm, '<div class="p-2 mb-2 bg-light border-left border-primary" style="border-left-width: 3px !important; border-radius: 4px; font-size: 0.8rem; color: #475569;">$1</div>')
-            .replace(/#### (.*?)(?:\n|$)/g, '<h6 class="font-weight-bold text-dark mt-3 mb-1" style="font-size:0.83rem; color:#475569;"><i class="fas fa-caret-right text-primary mr-1"></i>$1</h6>')
+            .replace(/^>\s+(.*)$/gm, '<div class="p-2 mb-2 bg-light border-left" style="border-left: 3px solid #059669 !important; border-radius: 4px; font-size: 0.8rem; color: #475569;">$1</div>')
+            .replace(/#### (.*?)(?:\n|$)/g, '<h6 class="font-weight-bold text-dark mt-3 mb-1" style="font-size:0.83rem; color:#475569;"><i class="fas fa-caret-right text-success mr-1"></i>$1</h6>')
             .replace(/### (.*?)(?:\n|$)/g, '<h6 class="font-weight-bold text-dark mt-3 mb-1" style="font-size:0.88rem; color:#0f766e;">$1</h6>')
             .replace(/## (.*?)(?:\n|$)/g, '<h5 class="font-weight-bold text-dark mt-3 mb-2" style="font-size:0.95rem; color:#1e293b;">$1</h5>')
             .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
             .replace(/\*(.*?)\*/g, '<i>$1</i>')
             .replace(new RegExp('`([^`]+)`', 'g'), '<code class="px-1 py-0 text-dark bg-light border rounded" style="font-size:0.75rem;">$1</code>')
-            .replace(/^(\d+)\.\s+(.*)$/gm, '<div class="d-flex align-items-start mb-2"><span class="badge badge-primary mr-2 mt-1" style="font-size:0.68rem; min-width:20px;">$1</span><div class="flex-grow-1">$2</div></div>')
-            .replace(/^[-*]\s+(.*)$/gm, '<div class="d-flex align-items-start mb-1"><i class="fas fa-chevron-right text-primary mr-2 mt-1" style="font-size:0.65rem;"></i><div class="flex-grow-1">$1</div></div>')
+            .replace(/^(\d+)\.\s+(.*)$/gm, '<div class="d-flex align-items-start mb-2"><span class="badge badge-success mr-2 mt-1" style="font-size:0.68rem; min-width:20px; background-color: #047857;">$1</span><div class="flex-grow-1">$2</div></div>')
+            .replace(/^[-*]\s+(.*)$/gm, '<div class="d-flex align-items-start mb-1"><i class="fas fa-chevron-right text-success mr-2 mt-1" style="font-size:0.65rem;"></i><div class="flex-grow-1">$1</div></div>')
             .replace(/\n\n/g, '<br><br>')
             .replace(/\n/g, '<br>');
 
@@ -2097,7 +2127,7 @@
         if (tableHtml && tableHtml.trim().length > 0) {
             dataEl.innerHTML = `
                 <div class="alert alert-light border py-2 px-3 mb-3 d-flex align-items-center justify-content-between" style="font-size:0.76rem; border-radius:8px;">
-                    <span><i class="fas fa-table text-primary mr-1"></i> <b>Mode Data:</b> Matriks indikator geospasial, komparasi spasial & skenario intervensi</span>
+                    <span><i class="fas fa-table text-success mr-1"></i> <b>Mode Data:</b> Matriks indikator geospasial, komparasi spasial & skenario intervensi</span>
                     <span class="badge badge-info font-weight-normal">Format Tabular</span>
                 </div>
                 ${tableHtml}
@@ -2143,9 +2173,9 @@
             badgeEl.style.background = '';
             badgeEl.innerHTML = '<i class="fas fa-bolt mr-1 text-warning"></i> Gemini 3.8 Flash Engine';
         } else if (data.source === 'local_engine_deep') {
-            badgeEl.className = 'badge badge-soft-primary';
+            badgeEl.className = 'badge badge-soft-success';
             badgeEl.style.background = '';
-            badgeEl.innerHTML = '<i class="fas fa-microscope mr-1 text-primary"></i> Local Deep Audit Engine';
+            badgeEl.innerHTML = '<i class="fas fa-microscope mr-1 text-success"></i> Local Deep Audit Engine';
         } else {
             badgeEl.className = 'badge badge-soft-info';
             badgeEl.style.background = '';
@@ -2163,7 +2193,7 @@
                     stepsHtml = meta.investigation_steps.map(s => `<li>${s}</li>`).join('');
                 }
                 const toolBadge = meta.selected_tool 
-                    ? `<span class="badge badge-pill badge-primary ml-2 font-weight-normal py-1 px-2" style="font-size:0.68rem; background: #4f46e5;"><i class="fas fa-terminal mr-1"></i>Tool: ${meta.selected_tool} (${meta.db_records_count || 0} Data MySQL)</span>` 
+                    ? `<span class="badge badge-pill badge-success ml-2 font-weight-normal py-1 px-2" style="font-size:0.68rem; background: #047857;"><i class="fas fa-terminal mr-1"></i>Tool: ${meta.selected_tool} (${meta.db_records_count || 0} Data MySQL)</span>` 
                     : '';
 
                 trailContent.innerHTML = `
@@ -2178,7 +2208,7 @@
                         </div>
                     </div>
                     <div class="mt-2 pt-2 border-top">
-                        <strong class="text-dark"><i class="fas fa-tasks mr-1 text-primary"></i> Rencana Langkah Audit Multi-Turn (2-Step AI):</strong>
+                        <strong class="text-dark"><i class="fas fa-tasks mr-1 text-success"></i> Rencana Langkah Audit Multi-Turn (2-Step AI):</strong>
                         <ul class="mb-1 pl-3 mt-1" style="font-size:0.77rem; line-height: 1.5;">${stepsHtml}</ul>
                     </div>
                 `;
@@ -2230,10 +2260,10 @@
                 card.innerHTML = `
                     <div class="d-flex align-items-center justify-content-between mb-1">
                         <span class="font-weight-bold text-dark" style="font-size:0.83rem;">
-                            <span class="badge badge-primary mr-1">${idx + 1}</span> ${sc.title || 'Babak ' + (idx + 1)}
+                            <span class="badge badge-success mr-1" style="background-color: #047857;">${idx + 1}</span> ${sc.title || 'Babak ' + (idx + 1)}
                         </span>
                         <span class="badge badge-light border text-muted" style="font-size:0.7rem;">
-                            <i class="fas fa-layer-group text-primary mr-1"></i> ${sc.action?.layer_label || 'Layer Spasial'}
+                            <i class="fas fa-layer-group text-success mr-1"></i> ${sc.action?.layer_label || 'Layer Spasial'}
                         </span>
                     </div>
                     <p class="text-muted mb-0" style="font-size:0.78rem; line-height:1.4;">
