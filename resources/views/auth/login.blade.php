@@ -22,6 +22,7 @@
             --gov-green-primary: #15803d;
             --gov-green-light: #22c55e;
             --gov-green-deep: #14532d;
+            --bg-sage-light: #EDF2EE;
         }
 
         * {
@@ -30,7 +31,7 @@
 
         body {
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: #0b2917;
+            background-color: #EDF2EE;
             min-height: 100vh;
             display: flex;
             align-items: center;
@@ -46,7 +47,10 @@
             content: '';
             position: fixed;
             top: 0; left: 0; right: 0; bottom: 0;
-            background: linear-gradient(135deg, rgba(11, 41, 23, 0.94) 0%, rgba(20, 83, 45, 0.90) 100%),
+            background: radial-gradient(circle at 18% 15%, rgba(187, 247, 208, 0.40) 0%, transparent 48%),
+                        radial-gradient(circle at 82% 85%, rgba(167, 243, 208, 0.35) 0%, transparent 45%),
+                        radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.50) 0%, transparent 70%),
+                        linear-gradient(135deg, rgba(246, 249, 246, 0.94) 0%, rgba(237, 242, 238, 0.92) 50%, rgba(225, 238, 228, 0.94) 100%),
                         url("/assets/images/bg-sinorma.jpg") center/cover no-repeat;
             z-index: -1;
             pointer-events: none;
@@ -56,11 +60,13 @@
         .login-card {
             background: #ffffff;
             border-radius: 24px;
-            box-shadow: 0 20px 45px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+            box-shadow: 0 20px 45px -12px rgba(15, 61, 34, 0.12),
+                        0 8px 24px -4px rgba(15, 61, 34, 0.06),
+                        0 0 0 1px rgba(22, 101, 52, 0.06);
             width: 100%;
             max-width: 430px;
             overflow: hidden;
-            border: 1px solid rgba(255, 255, 255, 0.5);
+            border: 1px solid rgba(226, 232, 240, 0.9);
             position: relative;
             z-index: 1;
             padding: 36px 32px 28px 32px;
