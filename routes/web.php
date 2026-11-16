@@ -37,6 +37,14 @@ Route::get('/test-login', function () {
     return view('login');
 })->name('test-login');
 
+Route::get('/login', function () {
+    return view('auth.login');
+})->name('login');
+
+Route::get('/welcome', function () {
+    return view('welcome');
+})->name('welcome');
+
 Route::post('/search-nik', [SearchController::class, 'searchByNik'])
     ->middleware(['check.token', 'permission:1,2', 'throttle:20,1']);
 

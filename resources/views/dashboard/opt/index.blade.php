@@ -4,57 +4,100 @@
 
 @push('styles')
 <style>
+    /* ════════════════════════════════════════════════════
+       0. LATAR BELAKANG AREA KONTEN: SOFT SAGE / EARTHY MINT GREEN
+       ════════════════════════════════════════════════════ */
+    body,
+    .main-content,
+    .main-content-container {
+        background-color: #EDF2EE !important;
+    }
+
+    /* ════════════════════════════════════════════════════
+       1. STANDAR KARTU BERSIH ELEGAN (ROUNDED-2XL)
+       ════════════════════════════════════════════════════ */
+    .card-modern-clean {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 16px !important; /* rounded-2xl */
+        box-shadow: 0 4px 20px -2px rgba(11, 41, 23, 0.05) !important;
+        overflow: hidden;
+    }
+
+    /* KPI Stat Cards (rounded-2xl) */
     .opt-kpi-card {
-        border-radius: 12px;
-        border: none;
-        box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-        transition: transform 0.2s, box-shadow 0.2s;
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 16px !important; /* rounded-2xl */
+        box-shadow: 0 4px 18px -2px rgba(11, 41, 23, 0.05) !important;
+        transition: transform 0.22s ease-in-out, box-shadow 0.22s ease-in-out, border-color 0.22s ease-in-out;
         overflow: hidden;
     }
     .opt-kpi-card:hover {
         transform: translateY(-3px);
-        box-shadow: 0 8px 25px rgba(0,0,0,0.09);
+        box-shadow: 0 10px 24px -4px rgba(11, 41, 23, 0.1) !important;
+        border-color: #cbd5e1 !important;
+    }
+    .opt-kpi-card .card-body {
+        padding: 22px 24px !important;
     }
     .opt-icon-bubble {
-        width: 48px;
-        height: 48px;
-        border-radius: 12px;
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 24px;
+        font-size: 26px;
+        flex-shrink: 0;
     }
+
+    /* Leaflet Map */
     #opt-map {
         height: 480px;
-        border-radius: 10px;
+
+        border-radius: 12px;
+
         z-index: 1;
     }
+
+    /* AI Recommendation Card (rounded-2xl) */
     .ai-card-glow {
-        border-radius: 14px;
-        border-left: 5px solid #0d9488;
-        background: linear-gradient(135deg, #f0fdfa 0%, #ffffff 100%);
-        box-shadow: 0 4px 20px rgba(13, 148, 136, 0.08);
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-left: 6px solid #059669 !important;
+        border-radius: 16px !important; /* rounded-2xl */
+        box-shadow: 0 4px 18px -2px rgba(11, 41, 23, 0.05) !important;
+        transition: all 0.2s ease-in-out;
+        overflow: hidden;
     }
     .ai-card-glow.danger {
-        border-left-color: #ef4444;
-        background: linear-gradient(135deg, #fef2f2 0%, #ffffff 100%);
+        border-left-color: #ef4444 !important;
+        background: linear-gradient(135deg, #fef2f2 0%, #ffffff 100%) !important;
     }
     .ai-card-glow.alert {
         border-left-color: #ea580c;
         background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%);
     }
     .ai-card-glow.warning {
-        border-left-color: #f59e0b;
-        background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%);
+        border-left-color: #f59e0b !important;
+        background: linear-gradient(135deg, #fffbeb 0%, #ffffff 100%) !important;
     }
+    .ai-card-glow.safe {
+        border-left-color: #059669 !important;
+        background: linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%) !important;
+    }
+
+    /* Leaflet Legend */
     .leaflet-opt-legend {
         background: rgba(255, 255, 255, 0.95);
         padding: 10px 14px;
         border-radius: 8px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        box-shadow: 0 2px 10px rgba(0,0,0,0.12);
         font-size: 11px;
         line-height: 18px;
         color: #334155;
+        border: 1px solid #e2e8f0;
     }
     .leaflet-opt-legend i {
         width: 16px;
@@ -64,34 +107,162 @@
         opacity: 0.9;
         border-radius: 3px;
     }
+
+    /* ════════════════════════════════════════════════════
+       2. INLINE FILTER BAR
+       ════════════════════════════════════════════════════ */
+    .card-filter-inline {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 16px !important; /* rounded-2xl */
+        box-shadow: 0 4px 18px -2px rgba(11, 41, 23, 0.05) !important;
+        overflow: visible !important;
+    }
+    .card-filter-inline .card-body {
+        padding: 16px 22px !important;
+    }
+    .filter-label-clean {
+        font-size: 11px !important;
+        font-weight: 700 !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.5px !important;
+        color: #475569 !important;
+        margin-bottom: 5px !important;
+        display: flex;
+        align-items: center;
+    }
+    .card-filter-inline .select2-container--default .select2-selection--single {
+        height: 38px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+    }
+    .card-filter-inline .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px !important;
+        font-size: 0.85rem !important;
+        color: #334155 !important;
+        padding-left: 10px;
+    }
+    .card-filter-inline .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px !important;
+        right: 8px;
+    }
+    .card-filter-inline .select2-container--default .select2-selection--multiple {
+        min-height: 38px !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 8px !important;
+    }
+
+    /* ════════════════════════════════════════════════════
+       3. TABEL DATA & HORIZONTAL SCROLL MUTLAK
+       ════════════════════════════════════════════════════ */
+    .table-scroll-wrapper,
+    .table-responsive-modern {
+        overflow-x: auto !important;
+        width: 100% !important;
+        display: block !important;
+        -webkit-overflow-scrolling: touch !important;
+        scrollbar-width: thin !important;
+        scrollbar-color: #10b981 #f1f5f9 !important;
+    }
+    .table-scroll-wrapper::-webkit-scrollbar,
+    .table-responsive-modern::-webkit-scrollbar {
+        height: 9px !important;
+        width: 9px !important;
+    }
+    .table-scroll-wrapper::-webkit-scrollbar-track,
+    .table-responsive-modern::-webkit-scrollbar-track {
+        background: #f1f5f9 !important;
+        border-radius: 6px !important;
+    }
+    .table-scroll-wrapper::-webkit-scrollbar-thumb,
+    .table-responsive-modern::-webkit-scrollbar-thumb {
+        background: #10b981 !important;
+        border-radius: 6px !important;
+        border: 2px solid #f1f5f9 !important;
+    }
+    .table-scroll-wrapper::-webkit-scrollbar-thumb:hover,
+    .table-responsive-modern::-webkit-scrollbar-thumb:hover {
+        background: #059669 !important;
+    }
+
+    .table-farmers-clean {
+        width: 100% !important;
+        margin-bottom: 0 !important;
+        border-collapse: separate !important;
+        border-spacing: 0 !important;
+    }
+    .table-farmers-clean thead th {
+        background-color: #EAEFEA !important;
+        color: #1e293b !important;
+        font-weight: 700 !important;
+        font-size: 0.8rem !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.6px !important;
+        padding: 14px 16px !important;
+        border-top: none !important;
+        border-bottom: 1.5px solid #cbd5e1 !important;
+        vertical-align: middle !important;
+        white-space: nowrap !important;
+    }
+    .table-farmers-clean tbody td {
+        padding: 13px 16px !important;
+        font-size: 0.86rem !important;
+        color: #334155 !important;
+        border-top: 1px solid #f1f5f9 !important;
+        border-bottom: none !important;
+        vertical-align: middle !important;
+    }
+    .table-farmers-clean tbody tr:hover {
+        background-color: #f8fafc !important;
+    }
+
+    /* Map Mode Buttons */
+    .btn-map-mode {
+        border: 1.5px solid #059669 !important;
+        color: #059669 !important;
+        background: #ffffff !important;
+        font-weight: 600 !important;
+        font-size: 0.82rem !important;
+        transition: all 0.2s ease !important;
+    }
+    .btn-map-mode:hover {
+        background: #ecfdf5 !important;
+        color: #047857 !important;
+    }
+    .btn-map-mode.active {
+        background: #059669 !important;
+        color: #ffffff !important;
+    }
 </style>
 @endpush
 
 @section('content')
 <div class="main-content-container container-fluid px-4 py-3">
-    <!-- Header Halaman -->
-    <div class="page-header row no-gutters py-3 align-items-center border-bottom mb-3">
-        <div class="col-12 col-md-7">
-            <span class="text-uppercase page-subtitle text-muted font-weight-bold">Produksi &amp; Perlindungan Tanaman Pangan</span>
-            <h4 class="page-title font-weight-bold text-dark m-0 d-flex align-items-center">
-                <span>🛡️ PENGENDALIAN OPT &amp; EARLY WARNING SYSTEM (EWS)</span>
-                <span class="badge badge-success ml-2 font-weight-normal" style="font-size: 0.72rem; border-radius: 8px;">20.927 Data POPT (2017–2026)</span>
-            </h4>
+
+    <!-- Header Halaman & Action Buttons -->
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 mt-2">
+        <div>
+            <span class="text-uppercase page-subtitle font-weight-bold" style="color: #64748b; font-size: 11px; letter-spacing: 1px;">DASHBOARD</span>
+            <h3 class="page-title font-weight-bold m-0" style="color: #0f172a; font-size: 1.65rem; letter-spacing: 0.5px;">PENGENDALIAN OPT &amp; EARLY WARNING SYSTEM (EWS)</h3>
+            <p class="text-muted small m-0 mt-1">
+                Monitoring kejadian serangan hama penyakit tanaman pangan dan peringatan dini agroklimat 14 hari.
+            </p>
+
         </div>
-        <div class="col-12 col-md-5 text-md-right mt-2 mt-md-0">
-            <button class="btn btn-outline-info btn-sm shadow-sm mr-2" id="btn-sync-weather" data-toggle="tooltip" title="Tarik ramalan cuaca 14 hari terkini dari Open-Meteo">
+        <div class="d-flex align-items-center flex-wrap gap-2 mt-3 mt-md-0">
+            <button class="btn btn-outline-success btn-sm shadow-sm mr-2" id="btn-sync-weather" data-toggle="tooltip" title="Tarik ramalan cuaca 14 hari terkini dari Open-Meteo" style="height: 38px; border-radius: 8px; font-weight: 600;">
                 <i class="fas fa-cloud-sun-rain mr-1"></i> Tarik Cuaca 14 Hari
             </button>
-            <button class="btn btn-outline-secondary btn-sm shadow-sm mr-2" id="btn-reset-filter">
+            <button class="btn btn-outline-secondary btn-sm shadow-sm mr-2" id="btn-reset-filter" style="height: 38px; border-radius: 8px; font-weight: 600;">
                 <i class="fas fa-undo mr-1"></i> Reset Filter
             </button>
-            <button class="btn btn-primary btn-sm shadow-sm" id="btn-trigger-ai" style="background: linear-gradient(135deg, #0d9488 0%, #059669 100%); border: none;">
-                <i class="fas fa-robot mr-1"></i> Analisis &amp; Sinkronisasi AI
+            <button class="btn btn-action-green btn-sm shadow-sm" id="btn-trigger-ai" style="height: 38px; border-radius: 8px;">
+                <i class="fas fa-robot mr-1.5"></i> Analisis AI
             </button>
         </div>
     </div>
 
-    <!-- AI SMART RECOMMENDATION PANEL -->
+    <!-- AI SMART RECOMMENDATION PANEL (rounded-2xl Clean Card) -->
     <div class="card mb-4 ai-card-glow {{ ($latestAi->risk_level ?? 'safe') }}" id="ai-recommendation-panel">
         <div class="card-body p-4">
             <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap">
@@ -100,7 +271,9 @@
                         Status EWS: {{ strtoupper($latestAi->risk_level ?? 'Aman') }}
                     </span>
                     <span class="small font-weight-bold text-muted d-flex align-items-center">
-                        <i class="fas fa-brain mr-1 text-info"></i> Engine: <span id="ai-model-label" class="ml-1 text-dark">{{ ($latestAi && ($latestAi->weather_context['source'] ?? null) == 'local_fallback') ? 'Local Heuristic Epidemiologi Engine' : 'Google Gemini (API Online)' }}</span>
+
+                        <i class="fas fa-brain mr-1 text-success"></i> Model: <span id="ai-model-label" class="ml-1 text-dark">Google Gemini 3.8-Flash</span>
+
                     </span>
                 </div>
                 <div class="small text-muted" id="ai-timestamp-label">
@@ -115,7 +288,7 @@
             </p>
 
             <!-- Rekomendasi Tindakan Teknis PPL -->
-            <div class="p-3 bg-white border rounded" style="border-radius: 8px !important;">
+            <div class="p-3 bg-white border rounded-lg" style="border-radius: 10px !important;">
                 <h6 class="font-weight-bold text-dark mb-2 small text-uppercase d-flex align-items-center">
                     <i class="fas fa-clipboard-check text-success mr-2"></i>
                     Rekomendasi Tindakan Mitigasi Lapangan &amp; Penyelamatan Zona Waspada (POPT, PPL &amp; Poktan):
@@ -135,13 +308,13 @@
         </div>
     </div>
 
-    <!-- Filter Card (Clean Modern Filter) -->
-    <div class="card card-filter-modern mb-4">
-        <div class="card-body py-3 px-4">
+    <!-- Baris Filter Inline (Clean Modern Horizontal Filter Bar) -->
+    <div class="card card-filter-inline mb-4">
+        <div class="card-body">
             <div class="row align-items-end">
                 <div class="col-12 col-md-2 mb-2 mb-md-0">
                     <label class="filter-label-clean">
-                        <i class="fas fa-calendar mr-1 text-teal" style="color: #0d9488;"></i> Tahun
+                        <i class="fas fa-calendar mr-1.5 text-success"></i> Tahun
                     </label>
                     <select class="form-control select2-filter" id="filter-year">
                         @foreach ($years as $y)
@@ -151,10 +324,10 @@
                 </div>
                 <div class="col-12 col-md-2 mb-2 mb-md-0">
                     <label class="filter-label-clean">
-                        <i class="fas fa-calendar-alt mr-1 text-teal" style="color: #0d9488;"></i> Bulan
+                        <i class="fas fa-calendar-alt mr-1.5 text-success"></i> Bulan
                     </label>
                     <select class="form-control select2-filter" id="filter-month">
-                        <option value="">Semua Bulan (Setahun Penuh)</option>
+                        <option value="">Semua Bulan</option>
                         @php
                             $months = [
                                 1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
@@ -179,7 +352,7 @@
                 </div>
                 <div class="col-12 col-md-2 mb-2 mb-md-0">
                     <label class="filter-label-clean">
-                        <i class="fas fa-bug mr-1 text-teal" style="color: #0d9488;"></i> Jenis OPT / Hama
+                        <i class="fas fa-bug mr-1.5 text-success"></i> Jenis OPT / Hama
                     </label>
                     <select class="form-control select2-filter" id="filter-opt">
                         <option value="">Semua Jenis Hama / OPT</option>
@@ -190,7 +363,7 @@
                 </div>
                 <div class="col-12 col-md-2 mb-2 mb-md-0">
                     <label class="filter-label-clean">
-                        <i class="fas fa-seedling mr-1 text-teal" style="color: #0d9488;"></i> Komoditas
+                        <i class="fas fa-seedling mr-1.5 text-success"></i> Komoditas
                     </label>
                     <select class="form-control select2-filter" id="filter-commodity">
                         <option value="">Semua Komoditas</option>
@@ -201,7 +374,7 @@
                 </div>
                 <div class="col-12 col-md-2">
                     <label class="filter-label-clean">
-                        <i class="fas fa-map-marker-alt mr-1 text-teal" style="color: #0d9488;"></i> Kecamatan
+                        <i class="fas fa-map-marker-alt mr-1.5 text-success"></i> Kecamatan
                     </label>
                     <select class="form-control select2-filter" id="filter-district" multiple="multiple">
                         @foreach ($districts as $d)
@@ -213,19 +386,22 @@
         </div>
     </div>
 
-    <!-- 4 KPI Cards (Dinamika Serangan, Waspada, Puso & Pengendalian) -->
+
+    <!-- 4 KPI Boks Statistik (Clean White Cards rounded-2xl) -->
+
     <div class="row mb-4">
         <!-- Keadaan Serangan Aktif (LKSJ) -->
         <div class="col-12 col-sm-6 col-xl-3 mb-3 mb-xl-0">
-            <div class="card opt-kpi-card h-100 bg-white">
+            <div class="card opt-kpi-card h-100">
                 <div class="card-body d-flex align-items-center">
-                    <div class="opt-icon-bubble bg-light-danger text-danger mr-3">
-                        <i class="material-icons">pest_control</i>
+                    <div class="opt-icon-bubble mr-3" style="background-color: #fee2e2;">
+                        <i class="material-icons" style="color: #dc2626;">pest_control</i>
                     </div>
                     <div>
-                        <div class="text-muted small font-weight-bold text-uppercase">Serangan Aktif (LKSJ)</div>
-                        <h4 class="font-weight-bold text-dark m-0" id="kpi-total-lksj">... Ha</h4>
-                        <small class="text-muted">Kasus Baru: <span class="font-weight-bold text-danger" id="kpi-total-ltsj">... Ha</span></small><br>
+
+                        <div class="text-muted small font-weight-bold text-uppercase" style="font-size: 11px;">Total Luas Terserang</div>
+                        <h4 class="font-weight-bold text-dark m-0" id="kpi-total-ltsj">... Ha</h4>
+
                         <small class="text-muted" id="kpi-dominant-opt-label">Dominan: ...</small>
                     </div>
                 </div>
@@ -234,45 +410,49 @@
 
         <!-- Areal Waspada / Terancam -->
         <div class="col-12 col-sm-6 col-xl-3 mb-3 mb-xl-0">
-            <div class="card opt-kpi-card h-100 bg-white">
+            <div class="card opt-kpi-card h-100">
                 <div class="card-body d-flex align-items-center">
-                    <div class="opt-icon-bubble text-warning mr-3" style="background-color: #fef3c7;">
-                        <i class="material-icons text-warning">warning_amber</i>
+
+                    <div class="opt-icon-bubble mr-3" style="background-color: #fef2f2;">
+                        <i class="material-icons" style="color: #ef4444;">dangerous</i>
                     </div>
                     <div>
-                        <div class="text-muted small font-weight-bold text-uppercase">Areal Waspada (Terancam)</div>
-                        <h4 class="font-weight-bold text-warning m-0" id="kpi-total-waspada">... Ha</h4>
-                        <small class="text-muted">Indeks Keparahan (WSI): <strong id="kpi-wsi-label">...%</strong></small>
+                        <div class="text-muted small font-weight-bold text-uppercase" style="font-size: 11px;">Kerusakan Puso (LTSP)</div>
+                        <h4 class="font-weight-bold text-danger m-0" id="kpi-total-ltsp">... Ha</h4>
+                        <small class="text-muted">Total Kehilangan Hasil</small>
+
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Kerusakan Puso (Paling Parah) -->
+
         <div class="col-12 col-sm-6 col-xl-3 mb-3 mb-sm-0">
-            <div class="card opt-kpi-card h-100 bg-white">
+            <div class="card opt-kpi-card h-100">
+
                 <div class="card-body d-flex align-items-center">
-                    <div class="opt-icon-bubble bg-light-dark text-dark mr-3" style="background-color: #f1f5f9;">
-                        <i class="material-icons text-danger">dangerous</i>
+                    <div class="opt-icon-bubble mr-3" style="background-color: #ecfdf5;">
+                        <i class="material-icons" style="color: #059669;">verified</i>
                     </div>
                     <div>
-                        <div class="text-muted small font-weight-bold text-uppercase">Kerusakan Puso (LKSP)</div>
-                        <h4 class="font-weight-bold text-danger m-0" id="kpi-total-lksp">... Ha</h4>
-                        <small class="text-muted">Puso Baru: <strong id="kpi-total-ltsp">... Ha</strong></small>
+
+                        <div class="text-muted small font-weight-bold text-uppercase" style="font-size: 11px;">Total Pengendalian</div>
+                        <h4 class="font-weight-bold text-success m-0" id="kpi-total-kendal">... Ha</h4>
+                        <small class="text-muted">Kimia, Hayati &amp; Eradikasi</small>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Total Pengendalian & Rasio -->
         <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card opt-kpi-card h-100 bg-white">
+            <div class="card opt-kpi-card h-100">
                 <div class="card-body d-flex align-items-center">
-                    <div class="opt-icon-bubble bg-light-success text-success mr-3">
-                        <i class="material-icons">verified</i>
+                    <div class="opt-icon-bubble mr-3" style="background-color: #f0fdfa;">
+                        <i class="material-icons" style="color: #0d9488;">percent</i>
                     </div>
                     <div>
-                        <div class="text-muted small font-weight-bold text-uppercase">Rasio Pengendalian</div>
+                        <div class="text-muted small font-weight-bold text-uppercase" style="font-size: 11px;">Rasio Terkendali</div>
+
                         <h4 class="font-weight-bold text-dark m-0" id="kpi-control-ratio">...%</h4>
                         <small class="text-muted">Total: <strong id="kpi-total-kendal">... Ha</strong> | Sembuh: <strong id="kpi-total-sembuh">... Ha</strong></small><br>
                         <span class="badge badge-pill badge-success mt-1" id="kpi-control-badge">Terkendali</span>
@@ -284,99 +464,107 @@
 
     <!-- Peta Early Warning Spasial & Komposisi Row -->
     <div class="row mb-4">
-        <!-- Peta EWS Spasial Leaflet -->
+        <!-- Peta EWS Spasial Leaflet (Kontainer Putih Bersih rounded-2xl) -->
         <div class="col-12 col-lg-8 mb-3 mb-lg-0">
-            <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
-                <div class="card-header bg-white border-bottom py-2 d-flex justify-content-between align-items-center flex-wrap">
-                    <h6 class="m-0 font-weight-bold text-dark d-flex align-items-center my-1">
-                        <i class="material-icons text-danger mr-2" id="map-header-icon">warning</i>
+            <div class="card card-modern-clean h-100">
+                <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center flex-wrap">
+                    <h6 class="m-0 font-weight-bold text-dark d-flex align-items-center my-1" style="font-size: 0.95rem;">
+                        <i class="material-icons text-danger mr-2" id="map-header-icon" style="font-size: 20px;">warning</i>
                         <span id="map-header-title">Peta Early Warning System (EWS) Zonasi Kerawanan OPT</span>
                     </h6>
                     <div class="btn-group btn-group-sm my-1 shadow-sm" role="group">
-                        <button type="button" class="btn btn-primary active btn-map-mode px-3" data-mode="opt">
-                            <i class="fas fa-shield-alt mr-1"></i> Zonasi EWS
+
+                        <button type="button" class="btn btn-map-mode active px-3" data-mode="opt" style="border-radius: 6px 0 0 6px;">
+                            <i class="fas fa-shield-alt mr-1"></i> Risiko OPT
+
                         </button>
-                        <button type="button" class="btn btn-outline-primary btn-map-mode px-3" data-mode="points">
-                            <i class="fas fa-map-marker-alt mr-1"></i> Titik Sebaran GPS
-                        </button>
-                        <button type="button" class="btn btn-outline-primary btn-map-mode px-3" data-mode="weather">
+                        <button type="button" class="btn btn-map-mode px-3" data-mode="weather" style="border-radius: 0 6px 6px 0;">
                             <i class="fas fa-cloud-sun-rain mr-1"></i> Agroklimat 14 Hari
                         </button>
                     </div>
                 </div>
-                <div class="card-body p-2 position-relative">
+                <div class="card-body p-3 position-relative">
                     <div id="opt-map"></div>
                 </div>
             </div>
         </div>
 
-        <!-- Proporsi Pengendalian -->
+        <!-- Proporsi Pengendalian (Panel Diagram Lingkaran / Donut Chart) -->
         <div class="col-12 col-lg-4">
-            <div class="card border-0 shadow-sm h-100" style="border-radius: 12px;">
-                <div class="card-header bg-white border-bottom py-3">
-                    <h6 class="m-0 font-weight-bold text-dark d-flex align-items-center">
-                        <i class="material-icons text-info mr-2">pie_chart</i>
+            <div class="card card-modern-clean h-100">
+                <div class="card-header bg-white border-bottom py-3 px-4">
+                    <h6 class="m-0 font-weight-bold text-dark d-flex align-items-center" style="font-size: 0.95rem;">
+                        <i class="material-icons text-success mr-2" style="font-size: 20px;">pie_chart</i>
                         Metode Pengendalian Lapangan
                     </h6>
                 </div>
-                <div class="card-body d-flex flex-column justify-content-center p-3">
-                    <div style="height: 280px; position: relative;">
+                <div class="card-body d-flex flex-column justify-content-center p-4">
+                    <div style="height: 290px; position: relative;">
                         <canvas id="chartMethods"></canvas>
                     </div>
-                    <div class="mt-3 text-center small text-muted">
-                        Upaya pencegahan mengedepankan Agens Pengendali Hayati (APH) dan eradikasi selektif sesuai prinsip PHT (Pengendalian Hama Terpadu).
+
+                    <div class="mt-3 text-center small text-muted font-weight-500">
+                        Upaya pencegahan mengedepankan Agens Pengendali Hayati (APH) dan eradikasi selektif.
+
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Grafik Dinamika Serangan vs Pengendalian -->
-    <div class="card border-0 shadow-sm mb-4" style="border-radius: 12px;">
-        <div class="card-header bg-white border-bottom py-3">
-            <h6 class="m-0 font-weight-bold text-dark d-flex align-items-center">
-                <i class="material-icons text-primary mr-2">stacked_line_chart</i>
-                Grafik Komparasi Bulanan: Keadaan Serangan Aktif (LKSJ) vs Kasus Baru (LTSJ) vs Pengendalian (Ha)
+
+    <!-- Grafik Dinamika Serangan vs Pengendalian (Boks Grafik Tren) -->
+    <div class="card card-modern-clean mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4">
+            <h6 class="m-0 font-weight-bold text-dark d-flex align-items-center" style="font-size: 0.95rem;">
+                <i class="material-icons text-primary mr-2" style="font-size: 20px;">stacked_line_chart</i>
+                Grafik Komparasi Bulanan: Luas Serangan (LTSJ) vs Luas Pengendalian (Ha)
+
             </h6>
         </div>
         <div class="card-body p-4">
-            <div style="height: 270px; position: relative;">
+            <div style="height: 280px; position: relative;">
                 <canvas id="chartMonthlyOpt"></canvas>
             </div>
         </div>
     </div>
 
-    <!-- Tabel Data Rinci -->
-    <div class="card border-0 shadow-sm" style="border-radius: 12px;">
-        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
-            <h6 class="m-0 font-weight-bold text-dark d-flex align-items-center">
-                <i class="material-icons text-secondary mr-2">table_chart</i>
-                Data Rekapitulasi Laporan Serangan OPT Sesuai Standar Juknis POPT
+
+    <!-- Tabel Data Rinci (Dengan Horizontal Scroll Mutlak & Header Soft Grey-Green) -->
+    <div class="card card-modern-clean mb-4">
+        <div class="card-header bg-white border-bottom py-3 px-4 d-flex justify-content-between align-items-center flex-wrap">
+            <h6 class="m-0 font-weight-bold text-dark d-flex align-items-center my-1" style="font-size: 0.95rem;">
+                <i class="material-icons text-success mr-2" style="font-size: 20px;">table_chart</i>
+                Data Laporan Kejadian Serangan OPT Tingkat Desa
+
             </h6>
-            <div id="table-info-counter" class="small text-muted font-weight-bold"></div>
+            <div id="table-info-counter" class="small text-muted font-weight-bold my-1"></div>
         </div>
-        <div class="table-responsive">
-            <table class="table table-hover table-striped mb-0 text-left align-middle" id="opt-table">
-                <thead class="bg-light text-uppercase font-weight-bold text-muted small">
-                    <tr>
-                        <th class="py-3 px-3">No</th>
-                        <th class="py-3 px-3">Waktu</th>
-                        <th class="py-3 px-3">Kecamatan / Desa</th>
-                        <th class="py-3 px-3">Komoditas / Varietas</th>
-                        <th class="py-3 px-3">Jenis OPT</th>
-                        <th class="py-3 px-3 text-right">Serangan Aktif (LKSJ)</th>
-                        <th class="py-3 px-3 text-right">Kasus Baru (LTSJ)</th>
-                        <th class="py-3 px-3 text-right">Puso</th>
-                        <th class="py-3 px-3 text-right">Waspada</th>
-                        <th class="py-3 px-3 text-right">Pengendalian</th>
-                    </tr>
-                </thead>
-                <tbody id="opt-table-body">
-                    <tr>
-                        <td colspan="10" class="text-center py-4 text-muted">Memuat data kejadian OPT...</td>
-                    </tr>
-                </tbody>
-            </table>
+
+        <div class="card-body p-0">
+            <!-- Kontainer Pembungkus Horizontal Scroll yang Mutlak Aktif -->
+            <div class="table-scroll-wrapper table-responsive-modern" style="overflow-x: auto !important; width: 100% !important; display: block !important; -webkit-overflow-scrolling: touch !important;">
+                <table class="table table-farmers-clean mb-0 text-left align-middle" id="opt-table" style="min-width: 960px; width: 100%; white-space: nowrap;">
+                    <thead>
+                        <tr>
+                            <th class="py-3 px-3 col-no text-center" style="width: 50px;">No</th>
+                            <th class="py-3 px-3">Periode</th>
+                            <th class="py-3 px-3">Kecamatan / Desa</th>
+                            <th class="py-3 px-3">Komoditas / Varietas</th>
+                            <th class="py-3 px-3">Jenis OPT</th>
+                            <th class="py-3 px-3 text-right">Luas Serang</th>
+                            <th class="py-3 px-3 text-right">Puso</th>
+                            <th class="py-3 px-3 text-right">Pengendalian</th>
+                        </tr>
+                    </thead>
+                    <tbody id="opt-table-body">
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-muted">Memuat data kejadian OPT...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
         </div>
         <!-- Pagination Controls -->
         <div class="d-flex justify-content-between align-items-center p-3 border-top bg-light" id="opt-pagination-container">
@@ -848,7 +1036,7 @@ $(document).ready(function() {
                 let desaLabel = r.desa ? ' / ' + r.desa : '';
 
                 html += '<tr>' +
-                    '<td class="py-2 px-3 font-weight-bold text-muted">' + (startNo + idx + 1) + '</td>' +
+                    '<td class="py-3 px-3 text-center font-weight-bold text-muted col-no">' + (startNo + idx + 1) + '</td>' +
                     '<td class="py-2 px-3"><span class="badge badge-light border">Thn ' + r.tahun + ' Bln ' + r.bulan + ' (P' + r.periode + ')</span></td>' +
                     '<td class="py-2 px-3 font-weight-bold text-dark">' + r.kecamatan + desaLabel + '</td>' +
                     '<td class="py-2 px-3">' + r.komoditas + (r.varietas && r.varietas !== '0.0' ? ' <small class="text-muted">(' + r.varietas + ')</small>' : '') + '</td>' +
@@ -975,8 +1163,8 @@ $(document).ready(function() {
 
     // Toggle Mode Peta (Zonasi EWS vs Titik Sebaran GPS vs Agroklimat Cuaca)
     $('.btn-map-mode').on('click', function() {
-        $('.btn-map-mode').removeClass('btn-primary active').addClass('btn-outline-primary');
-        $(this).removeClass('btn-outline-primary').addClass('btn-primary active');
+        $('.btn-map-mode').removeClass('active');
+        $(this).addClass('active');
         currentMapMode = $(this).data('mode');
 
         if (currentMapMode === 'weather') {

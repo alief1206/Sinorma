@@ -2,13 +2,18 @@
 @section('title', 'Kelompok Tani')
 
 @section('content')
-<div class="main-content-container container-fluid px-4 m-2">
+<div class="main-content-container container-fluid px-4 py-3">
 
-    <!-- Page Header -->
-    <div class="page-header row no-gutters py-4">
-        <div class="col-12 col-sm-4 text-sm-left mb-0">
-            <span class="text-uppercase page-subtitle">Dashboard</span>
-            <h3 class="page-title">DATA KELOMPOK TANI &amp; KOORDINAT</h3>
+    <!-- Page Header & Action Button -->
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 mt-2">
+        <div>
+            <span class="text-uppercase page-subtitle font-weight-bold" style="color: #64748b; font-size: 11px; letter-spacing: 1px;">DASHBOARD</span>
+            <h3 class="page-title font-weight-bold m-0" style="color: #0f172a; font-size: 1.65rem; letter-spacing: 0.5px;">DATA KELOMPOK TANI &amp; KOORDINAT</h3>
+        </div>
+        <div class="d-flex align-items-center flex-wrap gap-2 mt-3 mt-md-0">
+            <button type="button" class="btn btn-action-green btn-tambah-poktan" data-toggle="modal" data-target="#add-farmer-group-modal">
+                <i class="fas fa-plus mr-1.5"></i> Tambah Data
+            </button>
         </div>
     </div>
 
@@ -18,7 +23,7 @@
     <div class="row mb-4" id="statistics-cards">
         <!-- Card 1: Total Poktan -->
         <div class="col-lg-3 col-md-6 col-sm-6 mb-3">
-            <div class="card card-small stats-card stats-card-primary h-100">
+            <div class="card card-table-clean h-100">
                 <div class="card-body p-3">
                     <div class="d-flex align-items-center">
                         <div class="stats-icon stats-icon-primary mr-3">
@@ -26,7 +31,7 @@
                         </div>
                         <div>
                             <div class="stats-label">Total Poktan</div>
-                            <div class="stats-value" id="stat-total-poktan">0</div>
+                            <div class="stats-value font-weight-bold" id="stat-total-poktan">0</div>
                         </div>
                     </div>
                 </div>
@@ -34,7 +39,7 @@
         </div>
         <!-- Card 2: Total Petani -->
         <div class="col-lg-3 col-md-6 col-sm-6 mb-3">
-            <div class="card card-small stats-card stats-card-info h-100">
+            <div class="card card-table-clean h-100">
                 <div class="card-body p-3">
                     <div class="d-flex align-items-center">
                         <div class="stats-icon stats-icon-info mr-3">
@@ -42,7 +47,7 @@
                         </div>
                         <div>
                             <div class="stats-label">Total Petani</div>
-                            <div class="stats-value" id="stat-total-petani">0</div>
+                            <div class="stats-value font-weight-bold" id="stat-total-petani">0</div>
                         </div>
                     </div>
                 </div>
@@ -50,7 +55,7 @@
         </div>
         <!-- Card 3: Total Gapoktan -->
         <div class="col-lg-3 col-md-6 col-sm-6 mb-3">
-            <div class="card card-small stats-card stats-card-success h-100">
+            <div class="card card-table-clean h-100">
                 <div class="card-body p-3">
                     <div class="d-flex align-items-center">
                         <div class="stats-icon stats-icon-success mr-3">
@@ -58,7 +63,7 @@
                         </div>
                         <div>
                             <div class="stats-label">Total Gapoktan</div>
-                            <div class="stats-value" id="stat-total-gapoktan">0</div>
+                            <div class="stats-value font-weight-bold" id="stat-total-gapoktan">0</div>
                         </div>
                     </div>
                 </div>
@@ -66,7 +71,7 @@
         </div>
         <!-- Card 4: Total Subsektor -->
         <div class="col-lg-3 col-md-6 col-sm-6 mb-3">
-            <div class="card card-small stats-card stats-card-warning h-100">
+            <div class="card card-table-clean h-100">
                 <div class="card-body p-3">
                     <div class="d-flex align-items-center">
                         <div class="stats-icon stats-icon-warning mr-3">
@@ -74,7 +79,7 @@
                         </div>
                         <div>
                             <div class="stats-label">Total Subsektor</div>
-                            <div class="stats-value" id="stat-total-subsektor">0</div>
+                            <div class="stats-value font-weight-bold" id="stat-total-subsektor">0</div>
                         </div>
                     </div>
                 </div>
@@ -82,7 +87,7 @@
         </div>
         <!-- Card 5: Total Luas Lahan -->
         <div class="col-lg-3 col-md-6 col-sm-6 mb-3">
-            <div class="card card-small stats-card stats-card-danger h-100">
+            <div class="card card-table-clean h-100">
                 <div class="card-body p-3">
                     <div class="d-flex align-items-center">
                         <div class="stats-icon stats-icon-danger mr-3">
@@ -90,7 +95,7 @@
                         </div>
                         <div>
                             <div class="stats-label">Total Luas Lahan</div>
-                            <div class="stats-value" id="stat-total-land-area">0,00 Ha</div>
+                            <div class="stats-value font-weight-bold" id="stat-total-land-area">0,00 Ha</div>
                         </div>
                     </div>
                 </div>
@@ -99,42 +104,42 @@
     </div>
 
     <!-- ========================================= -->
-    <!-- 🆕 BARIS FILTER DINAMIS (Dependent) -->
+    <!-- 🆕 BARIS FILTER DINAMIS (Inline Filter Bar) -->
     <!-- ========================================= -->
     <div class="row mb-3">
         <div class="col-12">
-            <div class="card card-filter-modern mb-3">
+            <div class="card card-table-clean mb-3">
                 <div class="card-body p-3">
                     <div class="row align-items-end">
                         <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
-                            <label class="filter-label-clean">
-                                <i class="fas fa-map-marker-alt mr-1 text-teal" style="color: #0d9488;"></i> Kecamatan
+                            <label class="filter-label-clean font-weight-bold" style="font-size: 11px; text-transform: uppercase; color: #475569;">
+                                <i class="fas fa-map-marker-alt mr-1 text-teal" style="color: #059669;"></i> Kecamatan
                             </label>
                             <select id="filter-poktan-district" class="form-control select2-filter" multiple="multiple">
                             </select>
                         </div>
                         <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
-                            <label class="filter-label-clean">
-                                <i class="fas fa-map-pin mr-1 text-teal" style="color: #0d9488;"></i> Desa
+                            <label class="filter-label-clean font-weight-bold" style="font-size: 11px; text-transform: uppercase; color: #475569;">
+                                <i class="fas fa-map-pin mr-1 text-teal" style="color: #059669;"></i> Desa
                             </label>
                             <select id="filter-poktan-subdistrict" class="form-control select2-filter" multiple="multiple" disabled>
                             </select>
                         </div>
                         <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
-                            <label class="filter-label-clean">
-                                <i class="fas fa-users mr-1 text-teal" style="color: #0d9488;"></i> Nama Poktan
+                            <label class="filter-label-clean font-weight-bold" style="font-size: 11px; text-transform: uppercase; color: #475569;">
+                                <i class="fas fa-users mr-1 text-teal" style="color: #059669;"></i> Nama Poktan
                             </label>
                             <input type="text" id="filter-poktan-name" class="form-control" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px;" placeholder="Cari nama...">
                         </div>
                         <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
-                            <label class="filter-label-clean">
-                                <i class="fas fa-sitemap mr-1 text-teal" style="color: #0d9488;"></i> Gapoktan
+                            <label class="filter-label-clean font-weight-bold" style="font-size: 11px; text-transform: uppercase; color: #475569;">
+                                <i class="fas fa-sitemap mr-1 text-teal" style="color: #059669;"></i> Gapoktan
                             </label>
                             <input type="text" id="filter-poktan-gapoktan" class="form-control" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px;" placeholder="Cari gapoktan...">
                         </div>
                         <div class="col-lg-2 col-md-4 col-sm-6 mb-2">
-                            <label class="filter-label-clean">
-                                <i class="fas fa-leaf mr-1 text-teal" style="color: #0d9488;"></i> Subsektor
+                            <label class="filter-label-clean font-weight-bold" style="font-size: 11px; text-transform: uppercase; color: #475569;">
+                                <i class="fas fa-leaf mr-1 text-teal" style="color: #059669;"></i> Subsektor
                             </label>
                             <input type="text" id="filter-poktan-subsektor" class="form-control" style="height: 38px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 13px;" placeholder="Cari subsektor...">
                         </div>
@@ -172,35 +177,34 @@
     <!-- ========================================= -->
     <div class="row">
         <div class="col">
-            <div class="card card-small mb-4">
-                <div class="card-header border-bottom">
-                    <div class="d-flex justify-content-between align-items-center w-100">
-                        <div class="d-flex align-items-center flex-wrap">
-                            <span class="badge badge-soft-info mr-2 py-1 px-2 font-weight-bold" id="view-mode-indicator" style="font-size: 0.78rem;">
-                                <i class="fas fa-table mr-1"></i> Mode Tampilan: Tabel Data
-                            </span>
-                            <div class="d-none d-lg-inline-flex align-items-center ml-2" style="font-size: 11.5px;">
-                                <span class="badge badge-success mr-1 py-1 px-2 font-weight-bold" title="Titik koordinat berada di dalam batas desa"><i class="fa fa-check-circle mr-1"></i>Di Dalam Batas</span>
-                                <span class="badge text-white mr-1 py-1 px-2 font-weight-bold" style="background-color: #f59e0b;" title="Titik koordinat dipertanyakan karena keluar dari batas desa"><i class="fa fa-exclamation-triangle mr-1"></i>Dipertanyakan</span>
-                                <span class="badge badge-danger py-1 px-2 font-weight-bold" title="Belum disurvei / kembali ke default desa"><i class="fa fa-times-circle mr-1"></i>Belum Diset / Default</span>
-                            </div>
-                        </div>
 
-                        <!-- TOMBOL TAMBAH DI KANAN -->
-                        <button type="button" class="btn btn-primary btn-tambah-poktan" data-toggle="modal" data-target="#add-farmer-group-modal">
-                            <i class="fas fa-plus"></i> Tambah Data
+            <div class="card card-table-clean mb-4">
+                <div class="card-header border-bottom bg-white d-flex justify-content-between align-items-center py-3">
+                    <!-- TOMBOL VIEW SWITCHER -->
+                    <div class="view-switcher" role="group">
+                        <button class="btn active" data-view="table">
+                            <i class="fas fa-table mr-1"></i> Tabel
+                        </button>
+                        <button class="btn" data-view="map">
+                            <i class="fas fa-map-marked-alt mr-1"></i> Peta
+
                         </button>
                     </div>
+
+                    <!-- TOMBOL TAMBAH DI KANAN -->
+                    <button type="button" class="btn btn-action-green btn-tambah-poktan" data-toggle="modal" data-target="#add-farmer-group-modal">
+                        <i class="fas fa-plus mr-1"></i> Tambah Data
+                    </button>
                 </div>
                 <div class="card-body p-0 pb-3 text-center">
 
-                    <!-- VIEW: TABEL -->
+                    <!-- VIEW: TABEL DENGAN HORIZONTAL SCROLLBAR BERSIH -->
                     <div id="view-table" class="view-pane">
-                        <div class="table-responsive p-3">
-                            <table class="table table-striped table-bordered" id="table-farmer-groups" width="100%">
+                        <div class="table-responsive table-responsive-modern p-3">
+                            <table class="table table-farmers-clean text-left" id="table-farmer-groups" style="width: 100%;">
                                 <thead>
-                                    <tr class="text-center">
-                                        <th>No</th>
+                                    <tr>
+                                        <th class="text-center col-no" style="width: 45px;">No</th>
                                         <th>Nama Poktan</th>
                                         <th>Gapoktan</th>
                                         <th>Subsektor</th>
@@ -208,7 +212,7 @@
                                         <th>Desa</th>
                                         <th>Alamat</th>
                                         <th>Titik Koordinat</th>
-                                        <th>#</th>
+                                        <th class="text-center col-action" style="width: 90px;">#</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tbody-farmer-groups">
@@ -271,23 +275,24 @@
     /* CSS Peta & View Switcher */
     .view-switcher {
         display: inline-flex;
-        background: #f4f6f9;
-        border-radius: 6px;
-        padding: 3px;
+        background: #f1f5f9;
+        border-radius: 8px;
+        padding: 4px;
+        gap: 4px;
     }
     .view-switcher .btn {
         padding: 6px 16px;
         font-size: 13px;
-        border-radius: 4px;
+        border-radius: 6px;
         border: none;
         background: transparent;
-        color: #5a6168;
+        color: #64748b;
         transition: all .15s ease;
     }
     .view-switcher .btn.active {
-        background: #fff;
-        color: #1e74d6;
-        box-shadow: 0 1px 3px rgba(0,0,0,.08);
+        background: #059669 !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 8px rgba(5, 150, 105, 0.28);
         font-weight: 600;
     }
     #map-poktan-container { 

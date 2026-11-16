@@ -3,16 +3,17 @@
 
 @push('styles')
 <style>
-    /* 1. Header Banner Analisis Kebijakan */
+    /* 1. Header Banner Analisis Kebijakan: Harmoni Hijau & Emas Pertanian */
     .copilot-header-banner {
-        background: linear-gradient(135deg, #1e1b4b 0%, #312e81 40%, #0f766e 100%);
+        background: linear-gradient(135deg, #064e3b 0%, #0f3d22 45%, #047857 85%, #059669 100%);
         border-radius: 16px;
         padding: 22px 26px;
         color: #ffffff;
-        box-shadow: 0 10px 25px -5px rgba(49, 46, 129, 0.3);
+        box-shadow: 0 10px 25px -5px rgba(5, 150, 105, 0.35);
         margin-bottom: 20px;
         position: relative;
         overflow: hidden;
+        border: 1px solid rgba(245, 158, 11, 0.3);
     }
     .copilot-header-banner::after {
         content: '';
@@ -21,7 +22,7 @@
         right: -60px;
         width: 250px;
         height: 250px;
-        background: radial-gradient(circle, rgba(99, 102, 241, 0.25) 0%, rgba(255,255,255,0) 70%);
+        background: radial-gradient(circle, rgba(245, 158, 11, 0.22) 0%, rgba(255,255,255,0) 70%);
         border-radius: 50%;
         pointer-events: none;
     }

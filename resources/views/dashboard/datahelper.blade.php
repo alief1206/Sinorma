@@ -9,29 +9,33 @@
 @endpush
 
 @section('content')
-    <div class="main-content-container container-fluid px-4 m-2">
-        <!-- Page Header -->
-        <div class="page-header row no-gutters py-4">
-            <div class="col-12 col-sm-4 text-sm-left mb-0">
-                <span class="text-uppercase page-subtitle">Dashboard</span>
-                <h3 class="page-title">DATA BANTUAN</h3>
+
+    <div class="main-content-container container-fluid px-4 py-3">
+        <!-- Page Header & Action Buttons -->
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 mt-2">
+            <div>
+                <span class="text-uppercase page-subtitle font-weight-bold" style="color: #64748b; font-size: 11px; letter-spacing: 1px;">DASHBOARD</span>
+                <h3 class="page-title font-weight-bold m-0" style="color: #0f172a; font-size: 1.65rem; letter-spacing: 0.5px;">DATA BANTUAN</h3>
+            </div>
+            <div class="d-flex align-items-center flex-wrap gap-2 mt-3 mt-md-0">
+                <button type="button" class="btn btn-action-green btn-tambah mr-2" data-toggle="modal" data-target="#modalCRUD">
+                    <i class="fas fa-plus mr-1.5"></i> Tambah Data
+                </button>
+                <button type="button" class="btn btn-action-green mr-2" data-toggle="modal" data-target="#modalImport">
+                    <i class="fas fa-file-import mr-1.5"></i> Import Data
+                </button>
+                <button type="button" class="btn btn-action-green" onclick="window.location.href='{{ route('auth.datahelper.export') }}'">
+                    <i class="fas fa-file-export mr-1.5"></i> Export Data
+                </button>
+
             </div>
         </div>
 
         <div class="row">
-            <div class="col">
-                <div class="card card-small mb-4">
-                    <div class="card-header border-bottom text-right">
-                        <button type="button" class="btn btn-primary btn-tambah" data-toggle="modal" data-target="#modalCRUD">
-                            <i class="fas fa-plus"></i> Tambah Data
-                        </button>
-                        <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#modalImport">
-                            <i class="fas fa-file-import"></i> Import Data
-                        </button>
-                        <button type="button" class="btn btn-outline-primary" onclick="window.location.href='{{ route('auth.datahelper.export') }}'">
-                            <i class="fas fa-file-export"></i> Export Data
-                        </button>
-                    </div>
+
+            <div class="col-12">
+                <div class="card card-table-clean mb-4">
+
 
                     <!-- Filter Section (Clean Modern Styling) -->
                     <div class="card-header border-bottom bg-white py-3">
@@ -90,12 +94,14 @@
                         </div>
                     </div>
 
-                    <!-- Table Data -->
-                    <div class="card-body p-3 text-center table-responsive table-main">
-                        <table class="table table-striped" id="table-1">
+
+                    <!-- Table Data dengan Horizontal Scrollbar Mulus -->
+                    <div class="card-body p-3 table-responsive table-responsive-modern table-main">
+                        <table class="table table-farmers-clean text-left" id="table-1" style="width: 100%; white-space: nowrap;">
                             <thead>
                                 <tr>
-                                    <th class="text-center">No</th>
+                                    <th class="text-center col-no" style="width: 45px;">No</th>
+
                                     <th>Kecamatan</th>
                                     <th>Desa</th>
                                     <th>Nama Petani</th>
@@ -107,7 +113,9 @@
                                     <th>Status</th>
                                     <th>Koordinat</th>
                                     <th>Foto Kegiatan</th>
-                                    <th>Aksi</th>
+
+                                    <th class="text-center col-action" style="width: 90px;">Aksi</th>
+
                                 </tr>
                             </thead>
                         </table>
