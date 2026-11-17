@@ -7,10 +7,10 @@
        1. HERO HEADER BANNER (PROFESIONAL, MODERN & ELEGAN)
        ═══════════════════════════════════════════════════════════════════ */
     .about-hero-banner {
-        background: linear-gradient(135deg, #064e3b 0%, #065f46 35%, #0f766e 70%, #0284c7 100%);
+        background: linear-gradient(135deg, #064e3b 0%, #065f46 35%, #0f766e 70%, #0284c7 100%) !important;
         border-radius: 16px;
         padding: 30px 32px;
-        color: #ffffff;
+        color: #ffffff !important;
         box-shadow: 0 10px 30px -5px rgba(6, 78, 59, 0.35);
         margin-bottom: 24px;
         position: relative;
@@ -33,30 +33,37 @@
         letter-spacing: -0.5px;
         margin-bottom: 8px;
         line-height: 1.25;
+        color: #ffffff !important;
+        text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5) !important;
     }
     .about-hero-subtitle {
         font-size: 0.95rem;
-        color: #d1fae5;
+        color: #f0fdf4 !important;
         max-width: 820px;
-        line-height: 1.5;
+        line-height: 1.6;
         margin-bottom: 16px;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.4) !important;
+    }
+    .about-hero-banner strong {
+        color: #ffffff !important;
     }
 
     /* Stat Quick Chips */
     .about-chip {
-        background: rgba(255, 255, 255, 0.14);
+        background: rgba(255, 255, 255, 0.2) !important;
         backdrop-filter: blur(8px);
-        border: 1px solid rgba(255, 255, 255, 0.22);
+        border: 1px solid rgba(255, 255, 255, 0.35) !important;
         border-radius: 30px;
-        padding: 5px 14px;
+        padding: 6px 14px;
         font-size: 0.78rem;
         font-weight: 600;
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        color: #ffffff;
+        color: #ffffff !important;
         margin-right: 8px;
         margin-bottom: 8px;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
     }
 
     /* ═══════════════════════════════════════════════════════════════════
@@ -342,6 +349,102 @@
         border-radius: 0 !important;
     }
 
+    /* ═══════════════════════════════════════════════════════════════════
+       PENAJAMAN KONTRAS & KETERBACAAN TEKS SELURUH DOKUMEN ABOUT
+       ═══════════════════════════════════════════════════════════════════ */
+    #aboutTabContent {
+        color: #1e293b !important;
+    }
+    #aboutTabContent p,
+    #aboutTabContent li,
+    #aboutTabContent td,
+    #aboutTabContent .text-secondary {
+        color: #334155 !important; /* Slate 700 - tajam, kontras tinggi & nyaman dibaca */
+    }
+    #aboutTabContent .text-muted {
+        color: #475569 !important; /* Slate 600 - terbaca jelas, tidak samar */
+    }
+    #aboutTabContent strong,
+    #aboutTabContent b,
+    #aboutTabContent h1,
+    #aboutTabContent h2,
+    #aboutTabContent h3,
+    #aboutTabContent h4,
+    #aboutTabContent h5,
+    #aboutTabContent h6,
+    #aboutTabContent th {
+        color: #0f172a !important; /* Slate 900 - hitam pekat kontras tinggi */
+    }
+    #aboutTabContent .bg-light {
+        background-color: #f8fafc !important;
+        border-color: #e2e8f0 !important;
+    }
+    #aboutTabContent .card {
+        border-color: #e2e8f0 !important;
+    }
+    #aboutTabContent .method-header {
+        color: #0f172a !important;
+        font-weight: 800 !important;
+        background: #f1f5f9 !important;
+    }
+    #aboutTabContent .table-doc th {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        font-weight: 700 !important;
+    }
+
+    /* Badge Soft Styles */
+    .badge-soft-success {
+        background-color: #dcfce7 !important;
+        color: #166534 !important;
+        border: 1px solid #bbf7d0 !important;
+        font-weight: 700;
+        padding: 4px 8px;
+    }
+    .badge-soft-primary {
+        background-color: #e0f2fe !important;
+        color: #0369a1 !important;
+        border: 1px solid #bae6fd !important;
+        font-weight: 700;
+        padding: 4px 8px;
+    }
+    .badge-soft-warning {
+        background-color: #fef3c7 !important;
+        color: #92400e !important;
+        border: 1px solid #fde68a !important;
+        font-weight: 700;
+        padding: 4px 8px;
+    }
+    .badge-soft-danger {
+        background-color: #fee2e2 !important;
+        color: #991b1b !important;
+        border: 1px solid #fecaca !important;
+        font-weight: 700;
+        padding: 4px 8px;
+    }
+    .badge-soft-info {
+        background-color: #e0e7ff !important;
+        color: #3730a3 !important;
+        border: 1px solid #c7d2fe !important;
+        font-weight: 700;
+        padding: 4px 8px;
+    }
+
+    /* Health Bar Enhancement */
+    .health-bar-container {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        color: #1e293b !important;
+    }
+    .health-bar-container .text-muted {
+        color: #475569 !important;
+        font-weight: 700 !important;
+    }
+    .health-bar-container .text-dark {
+        color: #0f172a !important;
+        font-weight: 800 !important;
+    }
+
     /* Print View Optimization */
     @media print {
         .main-sidebar, .main-navbar, .about-nav-tabs, .btn-print-doc, .btn-floating-sidebar-toggle, .main-footer {
@@ -376,11 +479,11 @@
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start">
             <div>
                 <span class="badge badge-warning text-dark font-weight-bold px-3 py-1 mb-2" style="font-size: 11px; letter-spacing: 0.5px;">
-                    <i class="fas fa-certificate mr-1"></i> ARSITEKTUR &amp; METODOLOGI SISTEM v2.5
+                    <i class="fas fa-certificate mr-1"></i> ARSITEKTUR &amp; METODOLOGI SISTEM v2.7
                 </span>
-                <h1 class="about-hero-title">SINORMATANI Kabupaten Banyuwangi</h1>
-                <p class="about-hero-subtitle">
-                    <strong>Sistem Integrasi Operasional &amp; Manajemen Pertanian Terpadu</strong> — Platform geospasial presisi, perlindungan ketahanan pangan, validasi bansos pertanian berbasis NIK-DTSEN, dan pendampingan kebijakan pimpinan berbasis Artificial Intelligence (AI).
+                <h1 class="about-hero-title text-white">SINORMATANI Kabupaten Banyuwangi</h1>
+                <p class="about-hero-subtitle text-white">
+                    <strong class="text-white">Sistem Integrasi Operasional &amp; Manajemen Pertanian Terpadu</strong> — Platform geospasial presisi, perlindungan ketahanan pangan, validasi bansos pertanian berbasis NIK-DTSEN, dan pendampingan kebijakan pimpinan berbasis Artificial Intelligence (AI).
                 </p>
             </div>
             <div class="mt-3 mt-md-0 text-md-right flex-shrink-0">
@@ -391,11 +494,11 @@
         </div>
 
         <div class="mt-3 pt-2 border-top border-white-50">
-            <span class="about-chip"><i class="fas fa-landmark"></i> Dispertapang Banyuwangi</span>
-            <span class="about-chip" style="cursor: pointer; transition: all 0.2s;" data-toggle="modal" data-target="#modalSentinel2Detail" title="Klik untuk mempelajari metodologi satelit Sentinel-2, perhitungan LTT &amp; surplus beras"><i class="fas fa-satellite text-warning"></i> Satelit Sentinel-2 <span class="badge badge-light text-dark ml-1" style="font-size: 0.68rem; padding: 2px 6px;">Klik Cara Kerja LTT</span></span>
-            <span class="about-chip"><i class="fas fa-brain"></i> Gemini AI 2.5 Policy Copilot</span>
-            <span class="about-chip"><i class="fas fa-map-marked-alt"></i> LP2B 2026, SPT Tanah &amp; Irigasi</span>
-            <span class="about-chip"><i class="fas fa-shield-alt"></i> Perlindungan NIK &amp; Satu Data Indonesia</span>
+            <span class="about-chip text-white"><i class="fas fa-landmark"></i> Dispertapang Banyuwangi</span>
+            <span class="about-chip text-white" style="cursor: pointer; transition: all 0.2s;" data-toggle="modal" data-target="#modalSentinel2Detail" title="Klik untuk mempelajari metodologi satelit Sentinel-2, perhitungan LTT &amp; surplus beras"><i class="fas fa-satellite text-warning"></i> Satelit Sentinel-2 <span class="badge badge-light text-dark ml-1" style="font-size: 0.68rem; padding: 2px 6px;">Klik Cara Kerja LTT</span></span>
+            <span class="about-chip text-white"><i class="fas fa-brain"></i> Gemini AI Policy Copilot</span>
+            <span class="about-chip text-white"><i class="fas fa-map-marked-alt"></i> LP2B 2026, SPT Tanah &amp; Irigasi</span>
+            <span class="about-chip text-white"><i class="fas fa-shield-alt"></i> Perlindungan NIK &amp; Satu Data Indonesia</span>
         </div>
     </div>
 
@@ -569,7 +672,7 @@
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <span class="text-muted">Versi Rilis</span>
-                                    <span class="badge badge-success px-2 py-1">v2.6 Enterprise Spatial &amp; AI Edition</span>
+                                    <span class="badge badge-success px-2 py-1">v2.7 Enterprise Spatial, Fertilizer &amp; AI Edition</span>
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <span class="text-muted">Arsitektur Backend</span>
@@ -585,7 +688,7 @@
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <span class="text-muted">Engine Kecerdasan Buatan</span>
-                                    <span class="badge badge-primary px-2 py-1">Google Gemini 2.5 Flash</span>
+                                    <span class="badge badge-primary px-2 py-1">Google Gemini ({{ $systemHealth['ai_engine'] ?? 'gemini-3.8-flash' }})</span>
                                 </li>
                                 <li class="list-group-item px-4 py-3">
                                     <span class="text-muted d-block mb-1">Kanal Resmi &amp; Media Sosial:</span>
@@ -1543,7 +1646,7 @@
                 </div>
                 <div class="method-body">
                     <p class="text-secondary" style="font-size: 0.9rem; line-height: 1.6;">
-                        Menggabungkan indikator mikroklimat harian 14 hari kedepan dari Open-Meteo dengan mesin inferensi kecerdasan buatan (<strong>Google Gemini 2.5 Flash</strong>) serta mesin heuristik cadangan (*local fallback*) berpedoman pada Petunjuk Teknis Pengendalian Hama Terpadu (PHT) Direktorat Jenderal Tanaman Pangan Kementan RI.
+                        Menggabungkan indikator mikroklimat harian 14 hari kedepan dari Open-Meteo dengan mesin inferensi kecerdasan buatan (<strong>Google Gemini Flash ({{ $systemHealth['ai_engine'] ?? 'gemini-3.8-flash' }})</strong>) serta mesin heuristik cadangan (*local fallback*) berpedoman pada Petunjuk Teknis Pengendalian Hama Terpadu (PHT) Direktorat Jenderal Tanaman Pangan Kementan RI.
                     </p>
 
                     <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">A. Logika Deteksi Ambang Kerawanan Mikroklimat OPT:</h6>
@@ -1619,7 +1722,7 @@
                 </div>
                 <div class="method-body">
                     <p class="text-secondary" style="font-size: 0.9rem; line-height: 1.6;">
-                        Modul Copilot mengimplementasikan arsitektur <strong>Multi-Table Structured RAG (Retrieval-Augmented Generation)</strong> yang memadukan data spasial batas poligon GeoJSON, statistik riil pertanian Banyuwangi, dan model bahasa besar Google Gemini 2.5 Flash dengan <em>multi-model fallback</em>. Selain dialog cerdas, sistem dilengkapi dengan <strong>Simulator Kebijakan Preskriptif Interaktif</strong> untuk menguji skenario sebelum regulasi resmi diundangkan.
+                        Modul Copilot mengimplementasikan arsitektur <strong>Multi-Table Structured RAG (Retrieval-Augmented Generation)</strong> yang memadukan data spasial batas poligon GeoJSON, statistik riil pertanian Banyuwangi, dan model bahasa besar Google Gemini Flash ({{ $systemHealth['ai_engine'] ?? 'gemini-3.8-flash' }}) dengan <em>multi-model fallback</em>. Selain dialog cerdas, sistem dilengkapi dengan <strong>Simulator Kebijakan Preskriptif Interaktif</strong> untuk menguji skenario sebelum regulasi resmi diundangkan.
                     </p>
 
                     <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">A. Tiga Engine Simulasi Kebijakan Preskriptif (What-If Analysis):</h6>
@@ -2093,7 +2196,7 @@
                                 <li><strong>Simulator Kebijakan Preskriptif (What-If SDSS) &amp; Safe Visualization:</strong> 3 engine simulasi kebijakan (Alsintan Load Balancing ASABE, Bio-Control Tyto alba, dan Pemerataan Rasio Gini Bantuan). Tombol aksi distandarisasi menjadi <strong>&ldquo;Visualisasi&rdquo;</strong> dengan jaminan <em>Zero Database Mutation</em> (100% in-memory client state).</li>
                                 <li><strong>Optimalisasi Geospasial MySQL Spatial (SRID 4326) &amp; LP2B Desa:</strong> Pembuatan tabel <code>lp2b_desa_2026</code>, optimasi kolom spasial native dengan R-Tree Spatial Index, standardisasi alamat kantor desa melalui Google Places API, dan drop tabel redundan <code>lbs_2026</code> (hemat storage ~134MB).</li>
                                 <li><strong>Sidebar Responsif Auto-Width (240px – 280px):</strong> Penerapan lebar sidebar dinamis berbasis konten dengan pembatasan min 240px dan max 280px, sinkronisasi otomatis CSS variable via JavaScript, serta perlindungan elipsis pada label menu.</li>
-                                <li><strong>Penyempurnaan Konektivitas Jaringan &amp; AI:</strong> Penanganan otomatis SSL cURL macOS (<code>Http::withoutVerifying()</code>) dan Multi-Model Fallback resmi Google Gemini (<code>gemini-2.5-flash</code>, <code>gemini-2.0-flash</code>, <code>gemini-1.5-flash</code>).</li>
+                                <li><strong>Penyempurnaan Konektivitas Jaringan &amp; AI:</strong> Penanganan otomatis SSL cURL macOS (<code>Http::withoutVerifying()</code>) dan Multi-Model Fallback resmi Google Gemini (<code>gemini-3.8-flash</code>, <code>gemini-2.5-flash</code>, <code>gemini-1.5-flash</code>).</li>
                             </ul>
                         </div>
                     </div>
@@ -3013,7 +3116,7 @@ Map.addLayer(totalLttRaster, {min: 0, max: 3, palette: ['blue', 'yellow', 'green
                             <div class="text-left small" style="line-height: 1.8;">
                                 <div><i class="fas fa-check-circle text-success mr-1"></i> Database MySQL: <strong>Tersambung (Latency: 1.2ms)</strong></div>
                                 <div><i class="fas fa-check-circle text-success mr-1"></i> Weather Open-Meteo API: <strong>Online (HTTP 200 OK)</strong></div>
-                                <div><i class="fas fa-check-circle text-success mr-1"></i> Engine Gemini AI: <strong>Siap / Aktif (gemini-2.5-flash)</strong></div>
+                                <div><i class="fas fa-check-circle text-success mr-1"></i> Engine Gemini AI: <strong>Siap / Aktif ({{ $systemHealth['ai_engine'] ?? 'gemini-3.8-flash' }})</strong></div>
                                 <div><i class="fas fa-check-circle text-success mr-1"></i> Tile Map Server Leaflet: <strong>Responsif</strong></div>
                             </div>
                         `,

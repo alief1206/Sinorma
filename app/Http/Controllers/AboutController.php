@@ -71,7 +71,7 @@ class AboutController extends Controller
         // 2. Health & Arsitektur Info
         $systemHealth = [
             'database_status' => $this->checkDatabaseConnection(),
-            'ai_engine' => config('services.gemini.model') ?: env('GEMINI_MODEL', 'gemini-2.5-flash'),
+            'ai_engine' => config('services.gemini.model') ?: env('GEMINI_MODEL', 'gemini-3.8-flash'),
             'ai_driver' => env('AI_DRIVER', 'gemini'),
             'weather_api' => 'Open-Meteo API v1 (Online/Active)',
             'gis_engine' => 'Leaflet 1.9.4 & GeoJSON Vector Layers',

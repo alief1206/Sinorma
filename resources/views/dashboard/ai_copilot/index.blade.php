@@ -2724,6 +2724,11 @@
         cleaned = cleaned.replace(/\bDTSEN\b/g, 'D T S E N');
         cleaned = cleaned.replace(/\bEWS\b/g, 'E W S');
         cleaned = cleaned.replace(/\bAPBD\b/g, 'A P B D');
+        cleaned = cleaned.replace(/\be-?RDKK\b/gi, 'e R D K K');
+        cleaned = cleaned.replace(/\be-?VerVal\b/gi, 'e VerVal');
+        cleaned = cleaned.replace(/\bi-?Pubers\b/gi, 'i-Pubers');
+        cleaned = cleaned.replace(/\bPIHC\b/gi, 'P I H C');
+        cleaned = cleaned.replace(/\bNIK\b/gi, 'N I K');
 
         // 4. Ubah angka desimal berkoma menjadi kata "koma" yang alami (misal: 248,55 -> 248 koma 5)
         cleaned = cleaned.replace(/(\d+),(\d{2,})/g, function (m, intPart, decPart) {

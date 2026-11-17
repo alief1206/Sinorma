@@ -18,6 +18,7 @@ use App\Http\Controllers\LttReportController;
 use App\Http\Controllers\LttValidationController;
 use App\Http\Controllers\OptReportController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\ServiceOfficeController;
 use App\Http\Controllers\SpatialCommodityController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Response;
@@ -73,6 +74,16 @@ Route::middleware('check.token')->group(function () {
 
         Route::post('data-support/update-location/{id}', [DataHelpController::class, 'updateLocation'])
             ->name('dashboard.data-support.update-location');
+
+        // Modul Basis Data: Kantor Pelayanan (BPP, Puskeswan, RPH Banyuwangi)
+        Route::get('kantor-pelayanan', [ServiceOfficeController::class, 'index'])->name('dashboard.service-offices.index');
+        Route::get('kantor-pelayanan/bpp-data', [ServiceOfficeController::class, 'getBppData'])->name('dashboard.service-offices.bpp-data');
+        Route::get('kantor-pelayanan/facilities-data', [ServiceOfficeController::class, 'getFacilitiesData'])->name('dashboard.service-offices.facilities-data');
+        Route::get('kantor-pelayanan/geojson', [ServiceOfficeController::class, 'getGeojson'])->name('dashboard.service-offices.geojson');
+        Route::get('kantor-pelayanan/bpp-officers/{id}', [ServiceOfficeController::class, 'getBppOfficers'])->name('dashboard.service-offices.bpp-officers');
+        Route::post('kantor-pelayanan/update-bpp/{id}', [ServiceOfficeController::class, 'updateBpp'])->name('dashboard.service-offices.update-bpp');
+        Route::post('kantor-pelayanan/update-facility/{id}', [ServiceOfficeController::class, 'updateFacility'])->name('dashboard.service-offices.update-facility');
+
         // Route Laporan Alsintan
         // Modul Produksi & Komoditas Pertanian: LTT Terpadu (3 Tab)
         Route::get('ltt-reports', [LttReportController::class, 'index'])->name('dashboard.ltt.index');

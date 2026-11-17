@@ -1693,7 +1693,7 @@
                 </div>
                 <div class="mt-2 mt-md-0 d-flex align-items-center gap-3">
                     <span>Sistem Informasi Monitoring Bantuan Pertanian (SINORMATANI)</span>
-                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">v2.4 Production</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">v2.7 Production</span>
                 </div>
             </div>
 

@@ -359,6 +359,13 @@
                     <span>Data Bantuan</span>
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/kantor-pelayanan*') ? 'active' : '' }}" href="{{ route('dashboard.service-offices.index') }}" title="Kantor Pelayanan: Balai Penyuluhan Pertanian (BPP), Puskeswan & RPH">
+                    <i class="material-icons">corporate_fare</i>
+                    <span>Kantor Pelayanan</span>
+                    <span class="sidebar-badge-pill" style="background: #e0e7ff; color: #3730a3;">BPP</span>
+                </a>
+            </li>
 
             <!-- GROUP 3: PRODUKSI & KOMODITAS -->
             <li class="nav-section-header">Produksi &amp; Komoditas</li>
@@ -485,6 +492,13 @@
                 <a class="nav-link {{ request()->segment(2) == 'data-support' ? 'active' : '' }}" href="{{ route('dashboard.data-support') }}">
                     <i class="material-icons">volunteer_activism</i>
                     <span>Data Bantuan</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/kantor-pelayanan*') ? 'active' : '' }}" href="{{ route('dashboard.service-offices.index') }}" title="Kantor Pelayanan: Balai Penyuluhan Pertanian (BPP), Puskeswan & RPH">
+                    <i class="material-icons">corporate_fare</i>
+                    <span>Kantor Pelayanan</span>
+                    <span class="sidebar-badge-pill" style="background: #e0e7ff; color: #3730a3;">BPP</span>
                 </a>
             </li>
 
