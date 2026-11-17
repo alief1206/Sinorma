@@ -42,6 +42,11 @@ class AboutController extends Controller
         $stats = [
             'total_farmers' => $this->safeCount(Farmer::class),
             'total_farmer_groups' => $this->safeCount(FarmerGroup::class),
+            'total_farmer_allocations' => $this->safeCount(\App\Models\FarmerAllocation::class),
+            'total_fertilizer_redemptions' => $this->safeCount(\App\Models\FertilizerRedemption::class),
+            'total_retail_kiosks' => $this->safeCount(\App\Models\RetailKiosk::class),
+            'total_district_allocations' => DB::table('district_fertilizer_allocations')->count(),
+            'total_crop_distribution_villages' => $this->safeCount(\App\Models\CropDistributionVillage::class),
             'total_data_helps' => $this->safeCount(DataHelper::class),
             'total_alsintan_reports' => $this->safeCount(AlsintanReport::class),
             'total_ltt_reports' => $this->safeCount(LttReport::class),

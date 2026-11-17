@@ -435,16 +435,21 @@
                             class: 'text-center',
                             render: function(res) {
                                 let btn_ubah = `
-                                    <a class="btn btn-sm btn-primary mb-1 btn-ubah" data-farmer="${encodeData(res)}" data-toggle="modal" data-target="#modalCRUD">
+                                    <a class="btn btn-sm btn-primary mb-1 btn-ubah" data-farmer="${encodeData(res)}" data-toggle="modal" data-target="#modalCRUD" title="Edit Data Petani">
                                         <i class="fa fa-pencil"></i>
                                     </a>
                                 `;
+                                let btn_pupuk = `
+                                    <a class="btn btn-sm btn-success mb-1" href="{{ route('dashboard.fertilizer.index') }}?nik=${res.nik}" target="_blank" title="Buku Kontrol Pupuk Bersubsidi (e-RDKK & iPubers)">
+                                        <i class="fa fa-leaf"></i>
+                                    </a>
+                                `;
                                 let btn_hapus = `
-                                    <a class="btn btn-sm btn-danger mb-1 btn-hapus" data-farmer="${encodeData(res)}" href="javascript:void(0)">
+                                    <a class="btn btn-sm btn-danger mb-1 btn-hapus" data-farmer="${encodeData(res)}" href="javascript:void(0)" title="Hapus Petani">
                                         <i class="fa fa-trash"></i>
                                     </a>
                                 `;
-                                return `${btn_ubah} ${btn_hapus}`;
+                                return `${btn_ubah} ${btn_pupuk} ${btn_hapus}`;
                             }
                         }
                     ]

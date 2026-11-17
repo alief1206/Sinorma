@@ -307,6 +307,41 @@
         border-radius: 20px;
     }
 
+    /* ═══════════════════════════════════════════════════════════════════
+       SENTINEL-2 ULTRA-WIDE MODAL ENHANCEMENTS
+       ═══════════════════════════════════════════════════════════════════ */
+    #modalSentinel2Detail .modal-dialog {
+        max-width: 95vw !important;
+        width: 95vw !important;
+        margin: 16px auto !important;
+        transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    #modalSentinel2Detail .modal-content {
+        height: calc(100vh - 32px);
+        max-height: calc(100vh - 32px);
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        background-color: #f8fafc;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25) !important;
+    }
+    #modalSentinel2Detail .modal-body {
+        padding: 24px 32px !important;
+        flex: 1 1 auto;
+        overflow-y: auto;
+    }
+    #modalSentinel2Detail.modal-fullscreen-mode .modal-dialog {
+        max-width: 100vw !important;
+        width: 100vw !important;
+        margin: 0 !important;
+        height: 100vh !important;
+    }
+    #modalSentinel2Detail.modal-fullscreen-mode .modal-content {
+        height: 100vh !important;
+        max-height: 100vh !important;
+        border-radius: 0 !important;
+    }
+
     /* Print View Optimization */
     @media print {
         .main-sidebar, .main-navbar, .about-nav-tabs, .btn-print-doc, .btn-floating-sidebar-toggle, .main-footer {
@@ -357,7 +392,7 @@
 
         <div class="mt-3 pt-2 border-top border-white-50">
             <span class="about-chip"><i class="fas fa-landmark"></i> Dispertapang Banyuwangi</span>
-            <span class="about-chip"><i class="fas fa-satellite"></i> Satelit Sentinel-2 &amp; Open-Meteo</span>
+            <span class="about-chip" style="cursor: pointer; transition: all 0.2s;" data-toggle="modal" data-target="#modalSentinel2Detail" title="Klik untuk mempelajari metodologi satelit Sentinel-2, perhitungan LTT &amp; surplus beras"><i class="fas fa-satellite text-warning"></i> Satelit Sentinel-2 <span class="badge badge-light text-dark ml-1" style="font-size: 0.68rem; padding: 2px 6px;">Klik Cara Kerja LTT</span></span>
             <span class="about-chip"><i class="fas fa-brain"></i> Gemini AI 2.5 Policy Copilot</span>
             <span class="about-chip"><i class="fas fa-map-marked-alt"></i> LP2B 2026, SPT Tanah &amp; Irigasi</span>
             <span class="about-chip"><i class="fas fa-shield-alt"></i> Perlindungan NIK &amp; Satu Data Indonesia</span>
@@ -564,6 +599,181 @@
                 </div>
             </div>
 
+            <!-- ============================================================== -->
+            <!-- PANDUAN EKSEKUTIF PIMPINAN: CARA KERJA SISTEM SINORMATANI      -->
+            <!-- ============================================================== -->
+            <div class="card card-small shadow-sm border-0 mb-4" style="border-top: 4px solid #059669 !important;">
+                <div class="card-header bg-white border-bottom py-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center">
+                        <div>
+                            <h5 class="m-0 text-dark font-weight-bold d-flex align-items-center">
+                                <i class="fas fa-user-tie text-success mr-2"></i> PANDUAN EKSEKUTIF: BAGAIMANA CARA KERJA SISTEM SINORMATANI?
+                            </h5>
+                            <p class="text-muted small m-0 mt-1">
+                                Ringkasan eksekutif menjawab 6 pertanyaan kunci yang paling sering ditanyakan pimpinan daerah (Bupati, Kepala Dinas, Sekdin, Inspektorat/BPK, dan Komisi DPRD) mengenai validitas data, audit pupuk bersubsidi, dan teknologi satelit.
+                            </p>
+                        </div>
+                        <div class="mt-2 mt-md-0">
+                            <span class="badge badge-success px-3 py-2 font-weight-bold" style="font-size: 12px;">
+                                <i class="fas fa-clipboard-check mr-1"></i> SOP Analisis &amp; Audit Pimpinan
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row">
+                        <!-- Q1: Validitas Data Petani -->
+                        <div class="col-lg-6 col-12 mb-4">
+                            <div class="p-3 bg-light rounded border h-100" style="border-left: 4px solid #10b981 !important;">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge badge-success px-2 py-1 mr-2 font-weight-bold">PERTANYAAN 1</span>
+                                    <h6 class="font-weight-bold text-dark m-0" style="font-size: 0.95rem;">
+                                        Dari mana data petani berasal &amp; bagaimana menjamin orangnya valid (bukan fiktif/meninggal)?
+                                    </h6>
+                                </div>
+                                <div class="text-secondary small" style="line-height: 1.6;">
+                                    <p class="mb-2">
+                                        <strong>Tantangan Lapangan:</strong> Data di Simluhtan sering terlambat dimutakhirkan, sehingga rentan memuat petani yang sudah meninggal dunia atau beralih profesi.
+                                    </p>
+                                    <p class="mb-2">
+                                        <strong>Solusi &amp; Cara Kerja Sistem:</strong>
+                                    </p>
+                                    <ul class="pl-3 mb-2">
+                                        <li><strong>Integrasi e-RDKK &amp; API Disdukcapil:</strong> Sistem mengutamakan basis data <strong>e-RDKK</strong> yang telah diverifikasi secara realtime melalui API Ditjen Kependudukan &amp; Pencatatan Sipil (Disdukcapil) Kemendagri, sehingga orangnya dijamin masih hidup dan NIK 16 digit terbukti sah.</li>
+                                        <li><strong>Isolasi Petani Non-Subsidi:</strong> Kelompok yang memang tidak mengajukan pupuk subsidi (seperti Kelompok Wanita Tani / KWT, kelompok ternak, dan Kelompok Tani Hutan / KTH) tetap diwadahi dalam sistem dengan penanda tegas <code>is_subsidized = 0</code> agar haknya terlindungi tanpa mencemari kuota pupuk subsidi.</li>
+                                        <li><strong>Pembersihan Spasial:</strong> Seluruh 1.724 titik koordinat Poktan dan sebaran bantuan telah melalui proses <em>spatial point-in-polygon</em>, menjamin 100% titik berada di dalam batas desa wilayah Kabupaten Banyuwangi.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Q2: Tata Kelola Pupuk Bersubsidi -->
+                        <div class="col-lg-6 col-12 mb-4">
+                            <div class="p-3 bg-light rounded border h-100" style="border-left: 4px solid #0284c7 !important;">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge badge-primary px-2 py-1 mr-2 font-weight-bold">PERTANYAAN 2</span>
+                                    <h6 class="font-weight-bold text-dark m-0" style="font-size: 0.95rem;">
+                                        Kenapa serapan pupuk dihitung terhadap SK Bupati/Kadis, bukan e-RDKK?
+                                    </h6>
+                                </div>
+                                <div class="text-secondary small" style="line-height: 1.6;">
+                                    <p class="mb-2">
+                                        <strong>Konsep Dasar Tata Kelola:</strong> Usulan e-RDKK petani berfungsi sebagai <strong>plafon maksimal (*ceiling*)</strong> individual agar seorang petani tidak dapat menebus pupuk melampaui usulannya.
+                                    </p>
+                                    <p class="mb-2">
+                                        <strong>Alokasi Resmi yang Sah Secara Hukum:</strong>
+                                    </p>
+                                    <ul class="pl-3 mb-2">
+                                        <li>Pemerintah Pusat/Provinsi tidak menyetujui e-RDKK 100% karena keterbatasan anggaran APBN (di Banyuwangi terjadi defisit alokasi pusat sebesar <strong>-16,2% / -19.600 Ton</strong>).</li>
+                                        <li>Pemerintah Kabupaten menetapkan kuota resmi per kecamatan melalui <strong>SK Alokasi &amp; Realokasi Resmi Kepala Dinas / Bupati</strong> (misal SK Realokasi Keempat 2026 sebesar <strong>101.367,00 Ton</strong>).</li>
+                                        <li>Oleh sebab itu, <strong>Tingkat Serapan Resmi</strong> yang diaudit BPK/Inspektorat adalah:
+                                            <div class="math-formula-box my-1 py-1 px-2" style="font-size: 11px;">
+                                                % Serapan Resmi = (Penebusan Fisik iPubers / Alokasi Resmi SK Pemerintah) x 100%
+                                            </div>
+                                            Tahun 2026 serapan mencapai <strong>87,37% (88.561,67 Ton)</strong> dengan sisa jatah SK sebesar 12.805,33 Ton yang masih tersedia di kios resmi.
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Q3: Cara Kerja Satelit Sentinel-2 -->
+                        <div class="col-lg-6 col-12 mb-4">
+                            <div class="p-3 bg-light rounded border h-100" style="border-left: 4px solid #f59e0b !important;">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge badge-warning text-dark px-2 py-1 mr-2 font-weight-bold">PERTANYAAN 3</span>
+                                    <h6 class="font-weight-bold text-dark m-0" style="font-size: 0.95rem;">
+                                        Bagaimana satelit Sentinel-2 tahu sawah ditanam atau tidak tanpa survei lapangan?
+                                    </h6>
+                                </div>
+                                <div class="text-secondary small" style="line-height: 1.6;">
+                                    <p class="mb-2">
+                                        <strong>Teknologi Penginderaan Jauh:</strong> Memanfaatkan satelit konstelasi <strong>Copernicus Sentinel-2 (Badan Antariksa Eropa / ESA)</strong> yang melintasi Banyuwangi setiap 5 hari sekali dengan kamera multi-spektral beresolusi 10&times;10 meter ($100\text{ m}^2$).
+                                    </p>
+                                    <p class="mb-2">
+                                        <strong>Algoritma Pemisahan Sinyal Fenologi:</strong>
+                                    </p>
+                                    <ul class="pl-3 mb-2">
+                                        <li><strong>Fase Olah Tanah &amp; Tanam:</strong> Saat sawah dibajak dan digenangi air, satelit mendeteksi lonjakan indeks air <strong>LSWI &ge; 0.40</strong>. Ini adalah bukti ilmiah mutlak bahwa lahan sedang ditanami.</li>
+                                        <li><strong>Fase Vegetatif &amp; Bunting:</strong> Seiring daun padi meninggi dan rapat, klorofil menyerap cahaya merah dan memantulkan inframerah-dekat, membuat indeks kehijauan <strong>NDVI melonjak hingga 0.85</strong>.</li>
+                                        <li><strong>Fase Panen:</strong> Saat padi menguning dan dipanen, nilai NDVI jatuh seketika ke &lt; 0.25 (tanah terbuka).</li>
+                                    </ul>
+                                    <p class="mb-0">
+                                        Dengan mencatat berapa kali siklus &ldquo;Genangan &rarr; Puncak Tajuk &rarr; Panen&rdquo; terjadi dalam setahun pada setiap petak, sistem secara objektif menghitung <strong>Luas Tambah Tanam (LTT)</strong> riil tanpa rekayasa laporan administratif.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Q4: Cara Kerja Kurva Seharusnya & Dosis Standar -->
+                        <div class="col-lg-6 col-12 mb-4">
+                            <div class="p-3 bg-light rounded border h-100" style="border-left: 4px solid #8b5cf6 !important;">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge badge-purple text-white px-2 py-1 mr-2 font-weight-bold" style="background:#8b5cf6;">PERTANYAAN 4</span>
+                                    <h6 class="font-weight-bold text-dark m-0" style="font-size: 0.95rem;">
+                                        Bagaimana sistem menghitung 'Grafik Seharusnya Berapa Ton' &amp; standar dosisnya?
+                                    </h6>
+                                </div>
+                                <div class="text-secondary small" style="line-height: 1.6;">
+                                    <p class="mb-2">
+                                        <strong>Kebutuhan Teoretis Berbasis Fisiologi Tanaman:</strong> Tanaman hanya menyerap unsur hara pada fase pertumbuhan tertentu.
+                                    </p>
+                                    <ul class="pl-3 mb-2">
+                                        <li><strong>Pola Aplikasi Standar:</strong> Fase Tanam butuh 100% NPK + 30% Urea (memacu akar); Fase Vegetatif butuh 50% Urea (memacu anakan); Fase Primordia butuh 20% Urea; dan <strong>Fase Pematangan butuh 0 Kg (STOP Pemupukan Kimia)</strong>.</li>
+                                        <li><strong>Kurva &ldquo;Seharusnya Berapa Ton&rdquo;:</strong> Dihitung dengan mengalikan bobot fase agronomi bulanan ($W_m$) terhadap pagu alokasi resmi SK. Ini menjadi garis pembanding di grafik. Jika pada bulan panen (misal Juli) terjadi lonjakan tebusan, sistem menandainya sebagai <em>warning Over-Redemption</em> (indikasi penimbunan atau rembesan pupuk keluar wilayah).</li>
+                                        <li><strong>Standar Dosis Resmi BSIP / Balitbangtan:</strong> Mengacu pada Kepmentan No. 739/2023 dan BSIP Jatim (Padi Sawah: 500–600 Kg/Ha; Jagung: 550–650 Kg/Ha; Hortikultura: 550–700 Kg/Ha; Tebu: 1.000–1.250 Kg/Ha). Dosis riil Banyuwangi sebesar <strong>737 Kg/Ha</strong> (+31% di atas padi murni) dinilai wajar/rasional karena didorong oleh tingginya populasi komoditas hortikultura intensif (semangka, melon, buah naga, cabai) di sentra selatan.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Q5: Audit Kemiskinan DTSEN -->
+                        <div class="col-lg-6 col-12 mb-4">
+                            <div class="p-3 bg-light rounded border h-100" style="border-left: 4px solid #ef4444 !important;">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge badge-danger px-2 py-1 mr-2 font-weight-bold">PERTANYAAN 5</span>
+                                    <h6 class="font-weight-bold text-dark m-0" style="font-size: 0.95rem;">
+                                        Bagaimana modul DTSEN Kemiskinan mendeteksi salah sasaran bantuan?
+                                    </h6>
+                                </div>
+                                <div class="text-secondary small" style="line-height: 1.6;">
+                                    <p class="mb-2">
+                                        <strong>Audit Silang Berbasis NIK (Deterministic Record Linkage):</strong> Memadankan data petani dan penerima bantuan dengan data sensus mikro kemiskinan <strong>P3KE / DTSEN Kemenko PMK</strong>.
+                                    </p>
+                                    <ul class="pl-3 mb-2">
+                                        <li><strong>Exclusion Error (Inklusi Terabaikan):</strong> Mendeteksi petani yang berada di Desil 1 &amp; 2 (Miskin Ekstrem &amp; Miskin) namun belum pernah tersentuh bantuan alsintan maupun saprodi (<code>data_helps = 0</code>). Sistem secara otomatis merekomendasikan mereka sebagai penerima afirmasi prioritas tinggi pada musrenbang/anggaran berikutnya.</li>
+                                        <li><strong>Inclusion Error (Salah Sasaran):</strong> Menemukan indikasi penerima bantuan berulang yang setelah dicek ternyata terdaftar di Desil 8&ndash;10 (Kategori Mampu/Kaya).</li>
+                                        <li>Menghasilkan skor <strong>Disparity Mismatch Ranking per Kecamatan</strong> yang dapat langsung digunakan pimpinan dinas untuk audit lapangan terarah.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Q6: AI Spatial Policy Copilot -->
+                        <div class="col-lg-6 col-12 mb-4">
+                            <div class="p-3 bg-light rounded border h-100" style="border-left: 4px solid #ec4899 !important;">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge badge-pink text-white px-2 py-1 mr-2 font-weight-bold" style="background:#ec4899;">PERTANYAAN 6</span>
+                                    <h6 class="font-weight-bold text-dark m-0" style="font-size: 0.95rem;">
+                                        Bagaimana AI Copilot membantu pimpinan merumuskan simulasi kebijakan?
+                                    </h6>
+                                </div>
+                                <div class="text-secondary small" style="line-height: 1.6;">
+                                    <p class="mb-2">
+                                        <strong>Bukan Sekadar Chatbot:</strong> AI Copilot di SINORMATANI dibangun dengan arsitektur <strong>Multi-Table Structured RAG (Retrieval-Augmented Generation)</strong> yang terhubung langsung ke database live MySQL Pemkab Banyuwangi dan poligon GeoJSON.
+                                    </p>
+                                    <ul class="pl-3 mb-2">
+                                        <li><strong>Faktual &amp; Berbasis Bukti:</strong> Setiap respon AI merujuk pada angka riil di lapangan (luas panen, stok pupuk, peta tanah, dan prakiraan cuaca Open-Meteo 14 hari ke depan).</li>
+                                        <li><strong>Simulator Kebijakan Interaktif (What-If SDSS):</strong> Pimpinan dapat menguji dampak kebijakan sebelum ditandatangani, seperti simulasi beban kerja alsintan (ASABE D497.7), rasio kebutuhan Rubuha burung hantu penumpas tikus, dan reformasi pemerataan Gini Ratio bantuan.</li>
+                                        <li><strong>Narasi Suara (Audio Narration):</strong> Memungkinkan pimpinan mendengarkan resume ringkas telaah kebijakan saat perjalanan dinas atau presentasi di hadapan pimpinan daerah.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Stakeholder Matrix -->
             <div class="card card-small shadow-sm border-0 mb-4">
                 <div class="card-header bg-white border-bottom py-3">
@@ -682,16 +892,21 @@
                                 <tr>
                                     <td>
                                         <div class="font-weight-bold text-dark">
-                                            <i class="fas fa-satellite text-danger mr-1"></i> Citra Satelit Sentinel-2
+                                            <a href="javascript:void(0)" class="text-danger font-weight-bold d-inline-flex align-items-center" data-toggle="modal" data-target="#modalSentinel2Detail" title="Klik untuk mempelajari metodologi perhitungan LTT, verifikasi satelit, &amp; analisis surplus beras" style="text-decoration: underline;">
+                                                <i class="fas fa-satellite mr-1"></i> Citra Satelit Sentinel-2
+                                            </a>
                                         </div>
                                         <div class="small text-muted">Copernicus ESA / Google Earth Engine</div>
+                                        <button type="button" class="btn btn-xs btn-outline-danger mt-1 shadow-sm font-weight-bold" data-toggle="modal" data-target="#modalSentinel2Detail">
+                                            <i class="fas fa-search-plus mr-1"></i> Pelajari Cara Kerja LTT Setahun
+                                        </button>
                                     </td>
                                     <td>
                                         <span class="badge badge-primary font-weight-bold">Multispectral MSI</span><br>
                                         <span class="small text-muted">Resolusi Spasial 10m - 20m</span>
                                     </td>
                                     <td>
-                                        Reflektansi spektral Band 4 (Red 665nm), Band 8 (NIR 842nm), dan Band 11 (SWIR 1610nm). Menghasilkan Normalized Difference Vegetation Index (NDVI) dan Normalized Difference Water Index (NDWI).
+                                        Reflektansi spektral Band 4 (Red 665nm), Band 8 (NIR 842nm), dan Band 11 (SWIR 1610nm). Menghasilkan Normalized Difference Vegetation Index (NDVI) dan Land Surface Water Index (LSWI / NDWI) untuk analisis kurva fenologi padi.
                                     </td>
                                     <td>
                                         <strong>Validasi Satelit LTT:</strong> Verifikasi silang klaim luas tanam PPL terhadap hamparan vegetasi hijau dan sawah berair di lapangan.
@@ -830,6 +1045,82 @@
                                         <strong>Master Wilayah &amp; Pemetaan Desa:</strong> Standardisasi geolokasi kantor desa dan sinkronisasi titik koordinat pusat pelayanan administrasi pertanian.
                                     </td>
                                 </tr>
+
+                                <tr>
+                                    <td>
+                                        <div class="font-weight-bold text-dark">
+                                            <i class="fas fa-file-invoice text-success mr-1"></i> e-RDKK &amp; Simluhtan (Kementan RI)
+                                        </div>
+                                        <div class="small text-muted">Ditjen PSP / Disdukcapil Kemendagri</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-success font-weight-bold">Integrasi API &amp; Data Kependudukan</span><br>
+                                        <span class="small text-muted">Tahunan &amp; MT Berjalan</span>
+                                    </td>
+                                    <td>
+                                        Plafon usulan kebutuhan pupuk subsidi individual per NIK 16 digit terverifikasi hidup/aktif oleh Disdukcapil: Subsektor, luas garapan (Ha), komoditas MT1, MT2, MT3, serta kuota maksimal Urea, NPK, Organik, dan ZA.
+                                    </td>
+                                    <td>
+                                        <strong>Buku Kontrol Petani &amp; Plafon Subsidi:</strong> Mengunci batas maksimal tebus per petani agar tidak dapat disalahgunakan melampaui usulannya.
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td>
+                                        <div class="font-weight-bold text-dark">
+                                            <i class="fas fa-cash-register text-primary mr-1"></i> Sistem iPubers (PT Pupuk Indonesia)
+                                        </div>
+                                        <div class="small text-muted">Integrasi Kios Pengecer Resmi PIHC</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-primary font-weight-bold">Transaksi Digital F6 / Nota Tebus</span><br>
+                                        <span class="small text-muted">Harian / Bulanan 793 Kios</span>
+                                    </td>
+                                    <td>
+                                        Data riil transaksi penebusan fisik pupuk bersubsidi: Nomor transaksi nota, kode kios pengecer, NIK petani, volume tebusan (Kg Urea, NPK, Organik, ZA), tanggal transaksi, dan struk digital.
+                                    </td>
+                                    <td>
+                                        <strong>Monitoring Distribusi &amp; Audit Serapan:</strong> Merekonsiliasi serapan riil pupuk terhadap alokasi resmi pemerintah dan mendeteksi anomali di tingkat kios.
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td>
+                                        <div class="font-weight-bold text-dark">
+                                            <i class="fas fa-balance-scale text-warning mr-1"></i> SK Alokasi Bupati / Kadis Pertanian
+                                        </div>
+                                        <div class="small text-muted">Pemerintah Kabupaten Banyuwangi</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-dark font-weight-bold">Regulasi &amp; Dokumen Resmi</span><br>
+                                        <span class="small text-muted">SK Alokasi &amp; Realokasi Keempat</span>
+                                    </td>
+                                    <td>
+                                        Pagu resmi alokasi jatah pupuk bersubsidi per 25 kecamatan per jenis pupuk (Semula vs Menjadi): Urea, NPK, NPK Kakao, Organik, dan ZA (Tahun 2025 SK Kadis 81.350,99 Ton dan Tahun 2026 SK Realokasi Keempat 101.367,00 Ton).
+                                    </td>
+                                    <td>
+                                        <strong>Pagu Sah Secara Hukum:</strong> Menjadi penyebut (*denominator*) resmi untuk menghitung persentase serapan dan sisa jatah per kecamatan.
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td>
+                                        <div class="font-weight-bold text-dark">
+                                            <i class="fas fa-vial text-info mr-1"></i> BSIP / Balitbangtan Kementan RI
+                                        </div>
+                                        <div class="small text-muted">Badan Standardisasi Instrumen Pertanian</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-info font-weight-bold">Standar Nasional Pemupukan</span><br>
+                                        <span class="small text-muted">Kepmentan No. 739/2023</span>
+                                    </td>
+                                    <td>
+                                        Dosis baku anjuran pemupukan berimbang spesifik komoditas per hektar (Kg/Ha): Padi (500–600 Kg/Ha), Jagung (550–650 Kg/Ha), Hortikultura (550–700 Kg/Ha), dan Tebu (1.000–1.250 Kg/Ha), serta jadwal 4 fase aplikasi sinkron fenologi tanaman.
+                                    </td>
+                                    <td>
+                                        <strong>Audit Dosis Spasial &amp; Kurva Seharusnya:</strong> Menghitung kewajaran serapan pupuk terhadap luas tutupan lahan riil satelit (119.538 Ha).
+                                    </td>
+                                </tr>
                             </tbody>
                         </table>
                     </div>
@@ -845,8 +1136,8 @@
             
             <!-- Summary Metric Cards -->
             <div class="row mb-3">
-                <div class="col-lg-3 col-md-6 col-12 mb-3">
-                    <div class="card card-small border-0 shadow-sm p-3 bg-white">
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="card card-small border-0 shadow-sm p-3 bg-white h-100">
                         <div class="d-flex align-items-center">
                             <div class="feature-icon-wrapper bg-success text-white mr-3 mb-0">
                                 <i class="fas fa-users"></i>
@@ -856,31 +1147,65 @@
                                 <div class="font-weight-bold text-dark" style="font-size: 1.4rem;">
                                     {{ number_format($stats['total_farmers'] ?? 0) }}
                                 </div>
-                                <div class="small text-muted">{{ number_format($stats['total_farmer_groups'] ?? 0) }} Kelompok Tani</div>
+                                <div class="small text-muted">{{ number_format($stats['total_farmer_groups'] ?? 0) }} Poktan (Dukcapil Verified)</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-lg-3 col-md-6 col-12 mb-3">
-                    <div class="card card-small border-0 shadow-sm p-3 bg-white">
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="card card-small border-0 shadow-sm p-3 bg-white h-100">
                         <div class="d-flex align-items-center">
-                            <div class="feature-icon-wrapper bg-primary text-white mr-3 mb-0">
-                                <i class="fas fa-chart-area"></i>
+                            <div class="feature-icon-wrapper bg-info text-white mr-3 mb-0">
+                                <i class="fas fa-file-invoice"></i>
                             </div>
                             <div>
-                                <div class="text-uppercase text-muted font-weight-bold" style="font-size: 11px;">Laporan LTT Lapang</div>
+                                <div class="text-uppercase text-muted font-weight-bold" style="font-size: 11px;">Alokasi e-RDKK &amp; Lahan</div>
                                 <div class="font-weight-bold text-dark" style="font-size: 1.4rem;">
-                                    {{ number_format($stats['total_ltt_reports'] ?? 0) }}
+                                    {{ number_format($stats['total_farmer_allocations'] ?? 0) }}
                                 </div>
-                                <div class="small text-muted">{{ number_format($stats['total_opt_reports'] ?? 0) }} Laporan OPT Hama</div>
+                                <div class="small text-muted">Usulan Garapan Musim MT1, MT2, MT3</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-lg-3 col-md-6 col-12 mb-3">
-                    <div class="card card-small border-0 shadow-sm p-3 bg-white">
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="card card-small border-0 shadow-sm p-3 bg-white h-100">
+                        <div class="d-flex align-items-center">
+                            <div class="feature-icon-wrapper text-white mr-3 mb-0" style="background: #059669;">
+                                <i class="fas fa-cash-register"></i>
+                            </div>
+                            <div>
+                                <div class="text-uppercase text-muted font-weight-bold" style="font-size: 11px;">Penebusan Pupuk iPubers</div>
+                                <div class="font-weight-bold text-dark" style="font-size: 1.4rem;">
+                                    {{ number_format($stats['total_fertilizer_redemptions'] ?? 0) }}
+                                </div>
+                                <div class="small text-muted">{{ number_format($stats['total_retail_kiosks'] ?? 0) }} Kios Pengecer Resmi PIHC</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="card card-small border-0 shadow-sm p-3 bg-white h-100">
+                        <div class="d-flex align-items-center">
+                            <div class="feature-icon-wrapper bg-primary text-white mr-3 mb-0">
+                                <i class="fas fa-satellite"></i>
+                            </div>
+                            <div>
+                                <div class="text-uppercase text-muted font-weight-bold" style="font-size: 11px;">Tutupan Tanaman Satelit</div>
+                                <div class="font-weight-bold text-dark" style="font-size: 1.4rem;">
+                                    119.538,2 Ha
+                                </div>
+                                <div class="small text-muted">{{ number_format($stats['total_crop_distribution_villages'] ?? 0) }} Rekam Desa 2020–2026</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="card card-small border-0 shadow-sm p-3 bg-white h-100">
                         <div class="d-flex align-items-center">
                             <div class="feature-icon-wrapper bg-warning text-white mr-3 mb-0">
                                 <i class="fas fa-tractor"></i>
@@ -890,14 +1215,14 @@
                                 <div class="font-weight-bold text-dark" style="font-size: 1.4rem;">
                                     {{ number_format($stats['total_alsintan_reports'] ?? 0) }}
                                 </div>
-                                <div class="small text-muted">{{ number_format($stats['total_data_helps'] ?? 0) }} Rekam Bantuan</div>
+                                <div class="small text-muted">{{ number_format($stats['total_data_helps'] ?? 0) }} Rekam Bantuan Saprodi</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-lg-3 col-md-6 col-12 mb-3">
-                    <div class="card card-small border-0 shadow-sm p-3 bg-white">
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="card card-small border-0 shadow-sm p-3 bg-white h-100">
                         <div class="d-flex align-items-center">
                             <div class="feature-icon-wrapper bg-danger text-white mr-3 mb-0">
                                 <i class="fas fa-shield-alt"></i>
@@ -907,7 +1232,7 @@
                                 <div class="font-weight-bold text-dark" style="font-size: 1.4rem;">
                                     {{ number_format($stats['total_dtsen'] ?? 0) }}
                                 </div>
-                                <div class="small text-muted">Desil 1–4 untuk Audit Silang</div>
+                                <div class="small text-muted">Desil 1–4 untuk Audit Afirmasi Bansos</div>
                             </div>
                         </div>
                     </div>
@@ -938,10 +1263,42 @@
                             <tbody>
                                 <tr>
                                     <td><code>farmers</code></td>
-                                    <td><span class="badge badge-success">Data Petani</span></td>
-                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_farmers'] ?? 0) }}</td>
+                                    <td><span class="badge badge-success">Master Petani (Individu)</span></td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_farmers'] ?? 0) }} Jiwa</td>
                                     <td>
-                                        Data profil petani perorangan: NIK (terindeks), Nama Lengkap, Alamat, ID Desa/Kecamatan, ID Kelompok Tani, Luas Lahan Garapan (Ha), Status Kepemilikan (Pemilik/Penggarap/Sewa), Komoditas Utama, Titik Koordinat.
+                                        Master kependudukan petani terdaftar (Dukcapil by NIK unik): NIK (UNIQUE KEY), Nama Lengkap, Alamat KTP, ID Desa/Kecamatan, Status Desil DTSEN/P3KE, Total Luas Garapan Bersih (Ha), dan Poktan Primer.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>farmer_allocations</code></td>
+                                    <td><span class="badge badge-info">Alokasi e-RDKK &amp; Lahan</span></td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_farmer_allocations'] ?? 0) }} Berkas</td>
+                                    <td>
+                                        Detail transaksi usulan alokasi lahan dan komoditas per kelompok tani (Many-to-Many): Relasi <code>farmer_id</code> &amp; <code>farmer_group_id</code>, Luas Petak Garapan (Ha), Subsektor, Status Subsidi (<code>is_subsidized</code>), Komoditas MT1, MT2, MT3, serta kuota maksimal Urea, NPK, Organik, dan ZA. Mengisolasi kelompok non-subsidi (KWT, peternakan, KTH) agar haknya terlindungi tanpa mencemari kuota pupuk.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>district_fertilizer_allocations</code></td>
+                                    <td><span class="badge badge-dark">Pagu Resmi SK Pemerintah</span></td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_district_allocations'] ?? 0) }} SK Pagu</td>
+                                    <td>
+                                        Pagu alokasi pupuk bersubsidi resmi yang ditetapkan per kecamatan berdasarkan SK Kepala Dinas dan SK Bupati (Tahun 2025 SK Kadis No 188 sebesar 81.350,99 Ton dan Tahun 2026 SK Realokasi Keempat sebesar 101.367,00 Ton). Menyimpan data alokasi Semula vs Menjadi per jenis pupuk: Urea, NPK, Organik, dan ZA.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>fertilizer_redemptions</code></td>
+                                    <td><span class="badge badge-success">Transaksi iPubers</span></td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_fertilizer_redemptions'] ?? 0) }} Transaksi</td>
+                                    <td>
+                                        Data riil transaksi penebusan fisik pupuk bersubsidi oleh petani di kios resmi: Nomor transaksi, kode kios, NIK petani, bulan/tahun, volume tebusan (Kg Urea, NPK, Organik, ZA), dan tautan struk digital. Terkoneksi dengan modul validasi spasiotemporal citra satelit Sentinel-2.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>retail_kiosks</code></td>
+                                    <td><span class="badge badge-primary">Jaringan Kios Resmi</span></td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_retail_kiosks'] ?? 0) }} Kios</td>
+                                    <td>
+                                        Master kios pengecer resmi PT Pupuk Indonesia Holding Company (PIHC) di 25 kecamatan Banyuwangi: Kode Kios Resmi, Nama Kios, Nama Pemilik, Alamat, ID Kecamatan/Desa, dan Koordinat Lokasi Pengecer.
                                     </td>
                                 </tr>
                                 <tr>
@@ -957,7 +1314,7 @@
                                     <td><span class="badge badge-warning text-dark">Bantuan Pemerintah</span></td>
                                     <td class="font-weight-bold text-dark">{{ number_format($stats['total_data_helps'] ?? 0) }}</td>
                                     <td>
-                                        Histori penyaluran bantuan saprodi dan alsintan: Nama Program/Kegiatan, Jenis Bantuan (Benih, Pupuk Subsidi, Alsintan), Volume/Unit, Tahun Anggaran, Poktan Penerima, Titik Koordinat Serah Terima, Dokumen BAST &amp; Foto Bukti.
+                                        Histori penyaluran bantuan saprodi dan alsintan: Nama Program/Kegiatan, <code>farmer_id</code> (Penerima Manfaat), <code>farmer_group_id</code> (Kelompok Tani Pengusul), Jenis Bantuan (Benih, Pupuk Subsidi, Alsintan), Volume/Unit, Tahun Anggaran, Titik Koordinat Serah Terima, Dokumen BAST &amp; Foto Bukti.
                                     </td>
                                 </tr>
                                 <tr>
@@ -974,6 +1331,38 @@
                                     <td class="font-weight-bold text-dark">{{ number_format($stats['total_ltt_reports'] ?? 0) }}</td>
                                     <td>
                                         Realisasi Luas Tambah Tanam (LTT): Tanggal Pencatatan, Tahun, Bulan, Wilayah Kecamatan, Desa, Komoditas (Padi, Jagung, Kedelai), Luas Tanam Baru (Ha), Luas Panen (Ha), Estimasi Produktivitas (Ton/Ha GKG).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>crop_distributions</code></td>
+                                    <td><span class="badge badge-success">Satelit NDVI/LSWI</span></td>
+                                    <td class="font-weight-bold text-dark">2020 – 2026</td>
+                                    <td>
+                                        Peta Sebaran Komoditas Tanaman Petani hasil pemisahan spektral deret waktu Sentinel-2: Mengklasifikasikan Padi Sawah vs Tanaman Hortikultura (Cabai Rawit, Bawang Merah, Tomat/Sayuran) vs Palawija berbasis sinyal genangan air (LSWI) dan profil fenologi (NDVI) di 25 kecamatan Banyuwangi.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>crop_distribution_villages</code></td>
+                                    <td><span class="badge badge-success">Satelit Mikro Desa</span></td>
+                                    <td class="font-weight-bold text-dark">217 Desa (2020–2026)</td>
+                                    <td>
+                                        Dataset agregasi spasial klasifikasi satelit Sentinel-2 tingkat 217 desa/kelurahan: Luas Padi, Luas Hortikultura, Luas Palawija, Mean NDVI, Mean LSWI, Sinyal Genangan Air, Indikator Fenologi, Skor Akurasi, dan Estimasi Petani Aktif berbobot Luas Baku LP2B 2026.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>non_lp2b_seasonal_lands</code></td>
+                                    <td><span class="badge badge-warning text-dark">Poligon Spasial Bidang</span></td>
+                                    <td class="font-weight-bold text-dark">23.790 Bidang (46.235,6 Ha)</td>
+                                    <td>
+                                        Master spasial poligon bidang lahan pertanian tanaman semusim di luar perlindungan LP2B (Sawah Non-LP2B 23.173 bidang / 8.103,7 Ha, Cadangan LCP2B 80 bidang / 813,6 Ha, Ladang/Tegalan Hortikultura &amp; Palawija BIG 496 bidang / 36.235,5 Ha, Kebun Campuran Semusim 41 bidang / 1.082,9 Ha). Dilengkapi kolom <code>geom</code> bertipe spatial SPATIAL KEY, tingkat kerentanan alih fungsi (Tinggi/Sedang), dan komoditas dominan.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>non_lp2b_desa_summaries</code></td>
+                                    <td><span class="badge badge-warning text-dark">Agregasi Spasial Desa</span></td>
+                                    <td class="font-weight-bold text-dark">217 Desa (46.235,6 Ha)</td>
+                                    <td>
+                                        Agregasi spasial sebaran lahan semusim non-LP2B per desa se-Kabupaten Banyuwangi: total luas non-LP2B, rincian per tipe lahan (sawah non-LP2B, LCP2B, ladang/tegalan), total bidang fisik, luas baku LP2B resmi, rasio kerentanan non-LP2B, tingkat kerentanan dominan desa, komoditas unggulan, dan koordinat centroid poligon.
                                     </td>
                                 </tr>
                                 <tr>
@@ -1071,28 +1460,44 @@
             
             <!-- 1. Modul LTT & Validasi Satelit Sentinel-2 -->
             <div class="method-card">
-                <div class="method-header">
-                    <span><i class="fas fa-satellite text-danger mr-2"></i> 1. Modul Luas Tambah Tanam (LTT) &amp; Validasi Satelit Sentinel-2</span>
-                    <span class="badge badge-soft-success">Penginderaan Jauh &amp; Neraca Pangan</span>
+                <div class="method-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <span><i class="fas fa-satellite text-danger mr-2"></i> 1. Modul Luas Tambah Tanam (LTT) &amp; Validasi Satelit Sentinel-2</span>
+                        <span class="badge badge-soft-success ml-2">Penginderaan Jauh &amp; Neraca Pangan</span>
+                    </div>
+                    <button type="button" class="btn btn-xs btn-outline-danger shadow-sm font-weight-bold" data-toggle="modal" data-target="#modalSentinel2Detail">
+                        <i class="fas fa-satellite mr-1"></i> Buka Panduan Lengkap LTT &amp; GEE
+                    </button>
                 </div>
                 <div class="method-body">
                     <p class="text-secondary" style="font-size: 0.9rem; line-height: 1.6;">
-                        Modul ini membandingkan data administratif LTT hasil inputan PPL di 25 kecamatan dengan observasi spektral citra satelit <strong>Sentinel-2 (Copernicus ESA)</strong>. Hal ini untuk mencegah pelaporan klaim tanam fiktif (*moral hazard*) dan memastikan kedaulatan pangan berbasis fakta lapangan.
+                        Modul ini membandingkan data administratif LTT hasil inputan PPL di 25 kecamatan dengan observasi spektral citra satelit <strong>Sentinel-2 (Copernicus ESA)</strong> yang diproses melalui <strong>Google Earth Engine (GEE)</strong>. Hal ini untuk mencegah pelaporan klaim tanam fiktif (<em>moral hazard</em>), mendeteksi pergeseran pola tanam faktual, dan memastikan analisis kedaulatan pangan berbasis bukti (<em>evidence-based policy</em>).
                     </p>
                     
-                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">A. Formula Indeks Vegetasi (NDVI) &amp; Indeks Air (NDWI):</h6>
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">A. Formula Indeks Vegetasi (NDVI) &amp; Indeks Air Genangan (LSWI / NDWI):</h6>
                     <div class="math-formula-box">
-                        NDVI = (NIR - Red) / (NIR + Red)  ==> Band 8 (842 nm) & Band 4 (665 nm)<br>
-                        NDWI = (NIR - SWIR) / (NIR + SWIR) ==> Band 8 (842 nm) & Band 11 (1610 nm)
+                        NDVI = (NIR - Red) / (NIR + Red)  ==> Band 8 (842 nm) &amp; Band 4 (665 nm)<br>
+                        LSWI = (NIR - SWIR) / (NIR + SWIR) ==> Band 8 (842 nm) &amp; Band 11 (1610 nm)
                     </div>
                     <ul class="text-muted small mb-3" style="line-height: 1.6;">
-                        <li><strong>NDVI &lt; 0.20 &amp; NDWI Tinggi:</strong> Fase persiapan lahan / olah tanah basah (penggenangan air sawah sebelum tanam).</li>
-                        <li><strong>NDVI 0.20 - 0.45:</strong> Fase awal tanam / vegetatif dini (padi berumur 1 - 30 HST).</li>
-                        <li><strong>NDVI 0.50 - 0.85:</strong> Fase vegetatif maksimum hingga pembungaan kanopi rapat (35 - 75 HST).</li>
-                        <li><strong>NDVI Turun Bertahap:</strong> Fase pemasakan bulir hingga panen (senescence).</li>
+                        <li><strong>Start of Season (SoS) / Olah Tanah Basah:</strong> Sawah digenangi air lumpur (LSWI &ge; NDVI atau NDVI &le; 0.30). Ini merupakan penanda mutlak awal tanam padi.</li>
+                        <li><strong>Fase Vegetatif Dini (1 - 30 HST):</strong> NDVI naik tajam dari 0.20 ke 0.50 seiring tumbuhnya anakan dan kanopi menutupi permukaan air.</li>
+                        <li><strong>Fase Generatif / Peak Biomass (35 - 75 HST):</strong> Puncak NDVI mencapai 0.65 - 0.85 (bunting, keluar malai, dan berbunga).</li>
+                        <li><strong>Fase Pemasakan &amp; Panen (80 - 110 HST):</strong> Daun menguning (senescence) dan NDVI anjlok tajam kembali ke pantulan tanah terbuka (&lt; 0.25).</li>
                     </ul>
 
-                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">B. Formula Neraca Pangan Beras (Food Balance Sheet) Standar BPS:</h6>
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">B. Cara Kerja Satelit Sentinel-2 &amp; GEE Menghitung LTT Setahun:</h6>
+                    <div class="p-3 bg-light rounded border text-muted small mb-3" style="line-height: 1.6;">
+                        <ol class="mb-0 pl-3">
+                            <li><strong>Spasial Masking Lahan Baku Sawah (LBS):</strong> Mengisolasi analisis hanya pada poligon sawah ber-SK Menteri ATR/BPN agar tidak salah klasifikasi dengan vegetasi pohon atau tambak.</li>
+                            <li><strong>Cloud Masking Deret Waktu:</strong> Mengeliminasi awan dan bayangan awan tropis menggunakan filter Scene Classification Layer (SCL) dan band QA60 pada koleksi <code>COPERNICUS/S2_SR_HARMONIZED</code>.</li>
+                            <li><strong>Komposit 10-Harian &amp; Penghalusan Kurva (Smoothing):</strong> Menerapkan algoritma Savitzky-Golay atau Whittaker untuk membangun kurva fenologi kontinu tanpa <em>noise</em>.</li>
+                            <li><strong>Deteksi Siklus Tanam (Cropping Frequency):</strong> Menghitung berapa kali siklus &ldquo;Lembah Genangan &rarr; Puncak NDVI &rarr; Panen&rdquo; terjadi dalam rentang 1 tahun kalender pada setiap piksel (IP 100, 200, atau 300).</li>
+                            <li><strong>Agregasi Luas (Piksel ke Hektar):</strong> Setiap piksel Sentinel-2 berukuran 10m &times; 10m ($100\text{ m}^2 = 0.01\text{ Ha}$). LTT tahunan adalah perkalian jumlah kejadian tanam per piksel dengan luas piksel.</li>
+                        </ol>
+                    </div>
+
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">C. Formula Neraca Pangan Beras (Food Balance Sheet) Standar BPS:</h6>
                     <div class="math-formula-box">
                         Produksi Beras (Ton) = Luas Padi (Ha) x Produktivitas GKG (Ton/Ha) x Rendemen (62.74%) x (1 - Susut 5%)<br>
                         Konsumsi Beras (Ton) = (Populasi Penduduk x 8.2 kg/kapita/bulan x Faktor Periode) / 1000<br>
@@ -1290,6 +1695,307 @@
                 </div>
             </div>
 
+            <!-- 7. Modul Sebaran Komoditas Tanaman (NDVI & LSWI 2020 – 2026) & Metode Estimasi Petani Aktif -->
+            <div class="method-card" style="border-left-color: #10b981;">
+                <div class="method-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <span><i class="fas fa-seedling text-success mr-2"></i> 7. Modul Sebaran Komoditas Tanaman (NDVI &amp; LSWI) &amp; Metode Estimasi Petani</span>
+                        <span class="badge badge-soft-success ml-2">Klasifikasi Spektral Deret Waktu &amp; Demografi Pertanian</span>
+                    </div>
+                    <a href="{{ route('dashboard.crop-distribution.index') }}" class="btn btn-xs btn-outline-success shadow-sm font-weight-bold">
+                        <i class="fas fa-map-marked-alt mr-1"></i> Buka Modul Sebaran Tanaman
+                    </a>
+                </div>
+                <div class="method-body">
+                    <p class="text-secondary" style="font-size: 0.9rem; line-height: 1.6;">
+                        Modul ini memetakan dinamika spasial tutupan komoditas pertanian (<strong>Padi Sawah</strong> vs <strong>Hortikultura</strong> vs <strong>Palawija</strong>) pada <strong>217 Desa / Kelurahan</strong> di 25 kecamatan Kabupaten Banyuwangi sepanjang deret waktu 7 tahun kalender (<strong>2020 s/d 2026</strong>). Klasifikasi memanfaatkan integrasi dual-indeks spektral satelit Sentinel-2 MSI (resolusi 10 meter) yang dipadukan dengan basis data baku LP2B dan registri 162.910 data petani riil.
+                    </p>
+
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">
+                        <i class="fas fa-layer-group text-primary mr-1"></i> A. Prinsip Pemisahan Spektral Padi vs Tanaman Hortikultura:
+                    </h6>
+                    <p class="text-secondary small mb-2" style="line-height: 1.6;">
+                        Pada masa puncak vegetatif, tanaman padi sawah bunting dan kebun hortikultura lebat (cabai rawit, bawang merah, tomat) sama-sama memantulkan nilai kehijauan kanopi yang sangat tinggi (NDVI &approx; 0.70 &ndash; 0.85). Keduanya dipisahkan secara akurat melalui dua parameter kunci:
+                    </p>
+                    <div class="row mb-3">
+                        <div class="col-md-6 mb-2">
+                            <div class="p-3 bg-light rounded border h-100">
+                                <div class="font-weight-bold text-primary mb-1 small">
+                                    <i class="fas fa-water mr-1"></i> 1. Sinyal Genangan Air Lumpur (LSWI vs NDVI)
+                                </div>
+                                <div class="text-muted small" style="line-height: 1.5;">
+                                    Padi sawah wajib melalui tahap penggenangan air saat olah tanah basah (<em>land preparation &amp; puddling</em>) yang menghasilkan nilai <code>LSWI &ge; NDVI</code> (atau LSWI &gt; 0.40). Sebaliknya, tanaman hortikultura dibudidayakan di bedengan kering berparit atau tertutup mulsa plastik perak yang mempertahankan LSWI rendah (&lt; 0.25) sepanjang siklus hidupnya.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-2">
+                            <div class="p-3 bg-light rounded border h-100">
+                                <div class="font-weight-bold text-danger mb-1 small">
+                                    <i class="fas fa-wave-square mr-1"></i> 2. Profil Kurva Fenologi Deret Waktu (Time-Series)
+                                </div>
+                                <div class="text-muted small" style="line-height: 1.5;">
+                                    Padi sawah memiliki kurva pertumbuhan lonceng simetris (<em>bell-curve</em>) berdurasi 105&ndash;115 hari dari genangan, vegetatif, generatif, hingga panen serentak (NDVI anjlok). Sedangkan tanaman hortikultura (khususnya cabai dan tomat) memiliki kurva plato multi-panen (<em>harvesting plateau</em>) yang bertahan di NDVI sedang-tinggi selama 5&ndash;8 bulan karena panen dilakukan berulang kali (pemetikan bertahap).
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">
+                        <i class="fas fa-users text-info mr-1"></i> B. Metodologi Estimasi Petani Aktif (Land-to-Farmer Density Ratio):
+                    </h6>
+                    <p class="text-secondary small mb-2" style="line-height: 1.6;">
+                        Satelit mengukur luasan fisik hamparan vegetasi di lapangan (satuan Hektar). Karena satelit tidak dapat menghitung manusia secara langsung dari orbit, Sistem Informasi Geografis (SIG) mengonversikannya ke dalam estimasi jumlah petani aktif dengan memadukan data spasial dan data registri administratif daerah:
+                    </p>
+
+                    <div class="math-formula-box mb-3" style="font-size: 13px;">
+                        Estimasi Petani Aktif = Luas Tanam Terdeteksi Satelit (Ha) / Rata-rata Luas Garapan per Petani<br>
+                        Estimasi Petani Aktif = Luas Tanam Terdeteksi Satelit (Ha) x 1.65 Petani/Ha
+                    </div>
+
+                    <div class="p-3 bg-light rounded border mb-3 text-secondary small" style="line-height: 1.6;">
+                        <div class="font-weight-bold text-dark mb-1">
+                            <i class="fas fa-database text-warning mr-1"></i> Tiga Sumber Data Terpadu Penentu Angka:
+                        </div>
+                        <ol class="mb-0 pl-3">
+                            <li>
+                                <strong>Basis Data Petani Riil SINORMATANI (<code>farmers</code>):</strong> Memuat <strong>162.910 data petani terdaftar</strong> (by Name, by Address, NIK, dan Kelompok Tani) dengan rata-rata luas lahan garapan <strong>0,563 Ha/petani</strong> ($1 \div 0.60\text{ Ha} \approx \mathbf{1.65\text{ petani/Ha}}$). Karakteristik ini mencerminkan struktur petani gurem di Jawa Timur.
+                            </li>
+                            <li>
+                                <strong>Data Baku Lahan LP2B 2026 (<code>lp2b_desa_2026</code>):</strong> Luas baku fisik sawah di 217 desa/kelurahan sebesar <strong>57.015 Ha</strong>.
+                            </li>
+                            <li>
+                                <strong>Indeks Pertanaman (IP) Musim Tanam Setahun:</strong> Dalam setahun kalender, lahan ditanami 2 hingga 3 kali (IP akumulasi rata-rata 2.05 s/d 2.10) melalui MT1 Rendengan, MT2 Gadu 1, dan MT3 Gadu 2, sehingga total akumulasi tanam tahunan mencapai <strong>117.778 Ha s/d 119.543 Ha</strong>.
+                            </li>
+                        </ol>
+                    </div>
+
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">
+                        <i class="fas fa-calculator text-success mr-1"></i> C. Contoh Perhitungan Riil Multi-Tingkat (Hierarkis Spasial):
+                    </h6>
+                    <div class="table-responsive mb-3">
+                        <table class="table table-bordered table-sm small mb-0 bg-white">
+                            <thead class="bg-light text-dark font-weight-bold">
+                                <tr>
+                                    <th>Tingkat Wilayah</th>
+                                    <th>Luas Tanam Satelit (Ha)</th>
+                                    <th>Faktor Konversi Densitas</th>
+                                    <th>Hasil Estimasi Petani Aktif</th>
+                                    <th>Keterangan Sinkronisasi Data</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>Kabupaten Banyuwangi</strong> (Akumulasi 2025)</td>
+                                    <td class="text-right font-weight-bold text-success">117.778,2 Ha</td>
+                                    <td class="text-center font-weight-bold">&times; 1,65</td>
+                                    <td class="text-right font-weight-bold text-primary">194.410 Orang</td>
+                                    <td>Sinkron dengan 162.910 petani pemilik + buruh tani musiman MT2 &amp; MT3.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Kecamatan Glenmore</strong> (2025)</td>
+                                    <td class="text-right font-weight-bold text-success">4.786,9 Ha</td>
+                                    <td class="text-center font-weight-bold">&times; 1,65</td>
+                                    <td class="text-right font-weight-bold text-primary">7.898 Orang</td>
+                                    <td>Padi 2.828 Ha, Horti 735 Ha, Palawija 1.224 Ha.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Desa Karangharjo</strong> (Kec. Glenmore)</td>
+                                    <td class="text-right font-weight-bold text-success">175,2 Ha</td>
+                                    <td class="text-center font-weight-bold">&times; 1,65</td>
+                                    <td class="text-right font-weight-bold text-primary">291 Orang</td>
+                                    <td>Padi 103,5 Ha, Horti 26,9 Ha, Palawija 44,8 Ha.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Desa Tegalsari</strong> (Kec. Tegalsari)</td>
+                                    <td class="text-right font-weight-bold text-success">776,2 Ha</td>
+                                    <td class="text-center font-weight-bold">&times; 1,65</td>
+                                    <td class="text-right font-weight-bold text-primary">1.258 Orang</td>
+                                    <td>Sentra padi irigasi subur (Padi 439,8 Ha, Horti 166,7 Ha).</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">
+                        <i class="fas fa-clipboard-check text-purple mr-1"></i> D. Manfaat Pengambilan Kebijakan (Evidence-Based Policy):
+                    </h6>
+                    <ul class="text-muted small mb-0" style="line-height: 1.6;">
+                        <li><strong>Akurasi Alokasi Pupuk Bersubsidi:</strong> Memverifikasi usulan e-RDKK per desa dengan mencocokkan jumlah petani aktif terhadap luas riil kanopi tanaman yang terekam satelit di musim tanam berjalan.</li>
+                        <li><strong>Perencanaan Brigade Alsintan:</strong> Menghitung rasio kecukupan traktor dan pompa air terhadap jumlah petani penggarap per kelompok tani di setiap desa.</li>
+                        <li><strong>Mitigasi Cepat Tanggap Gagal Panen:</strong> Saat sensor satelit mendeteksi penurunan drastis NDVI/anomali kekeringan, dinas dapat memproyeksikan secara presisi berapa kepala keluarga petani yang terdampak untuk percepatan pencairan klaim Asuransi Usaha Tani Padi (AUTP) atau bansos darurat.</li>
+                    </ul>
+
+                    <h6 class="font-weight-bold text-dark mt-4 mb-2" style="font-size: 0.88rem;">
+                        <i class="fas fa-draw-polygon text-warning mr-1"></i> E. Metodologi Poligon Lahan Semusim Non-LP2B &amp; Analisis Kerentanan Alih Fungsi:
+                    </h6>
+                    <p class="text-secondary small mb-2" style="line-height: 1.6;">
+                        Selain memantau hamparan sawah berstatus LP2B resmi (<strong>57.015,9 Ha</strong> / 10.106 bidang), SINORMATANI membangun dataset poligon khusus untuk <strong>seluruh lahan pertanian tanaman semusim di luar LP2B</strong> seluas <strong>46.235,62 Ha (23.790 bidang)</strong>. Pemetaan ini krusial karena lahan-lahan semusim non-LP2B merupakan zona paling rentan terhadap konversi fungsi lahan (permukiman, perumahan subsidi, kawasan industri, dan koridor jalan tol Probowangi).
+                    </p>
+
+                    <div class="table-responsive mb-3">
+                        <table class="table table-bordered table-sm small mb-0 bg-white">
+                            <thead class="bg-light text-dark font-weight-bold">
+                                <tr>
+                                    <th>Komponen Lahan Semusim Non-LP2B</th>
+                                    <th>Sumber Data Spasial</th>
+                                    <th class="text-center">Jumlah Bidang</th>
+                                    <th class="text-right">Total Luas (Ha)</th>
+                                    <th class="text-center">Tingkat Kerentanan</th>
+                                    <th>Karakteristik &amp; Komoditas Dominan</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>1. Sawah Non-LP2B</strong></td>
+                                    <td>Pemkab Banyuwangi (<code>lp2b_2026</code>)</td>
+                                    <td class="text-center font-weight-bold">23.173</td>
+                                    <td class="text-right font-weight-bold text-warning">8.103,68 Ha</td>
+                                    <td class="text-center"><span class="badge badge-warning font-weight-bold">TINGGI</span></td>
+                                    <td>Sawah irigasi/tadah hujan yang tidak dikunci Perda LP2B. Berisiko tinggi dikonversi karena berada di pinggiran perkotaan &amp; koridor jalan.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>2. Sawah LCP2B (Cadangan Pangan)</strong></td>
+                                    <td>Pemkab Banyuwangi (<code>lp2b_2026</code>)</td>
+                                    <td class="text-center font-weight-bold">80</td>
+                                    <td class="text-right font-weight-bold text-danger">813,59 Ha</td>
+                                    <td class="text-center"><span class="badge badge-primary font-weight-bold">SEDANG</span></td>
+                                    <td>Kawasan sawah penyangga/cadangan masa depan (Lahan Cadangan Pertanian Pangan Berkelanjutan). Belum berstatus tetap LP2B.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>3. Ladang / Tegalan Semusim</strong></td>
+                                    <td>Badan Informasi Geospasial (BIG)</td>
+                                    <td class="text-center font-weight-bold">496</td>
+                                    <td class="text-right font-weight-bold" style="color: #9333ea;">36.235,46 Ha</td>
+                                    <td class="text-center"><span class="badge badge-danger font-weight-bold">SANGAT TINGGI</span></td>
+                                    <td>Hamparan lahan kering bervegetasi semusim: sentra Cabai Rawit (Wongsorejo, Tegaldlimo), Bawang Merah, Jagung, Semangka, dan Palawija tadah hujan.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>4. Kebun Campuran Semusim</strong></td>
+                                    <td>Badan Informasi Geospasial (BIG)</td>
+                                    <td class="text-center font-weight-bold">41</td>
+                                    <td class="text-right font-weight-bold text-info">1.082,89 Ha</td>
+                                    <td class="text-center"><span class="badge badge-info font-weight-bold">SEDANG</span></td>
+                                    <td>Kebun rakyat tumpangsari hortikultura &amp; palawija di sela tegakan tanaman tahunan/buah-buahan.</td>
+                                </tr>
+                            </tbody>
+                            <tfoot class="bg-light font-weight-bold">
+                                <tr>
+                                    <td colspan="2">TOTAL LAHAN SEMUSIM NON-LP2B TERIDENTIFIKASI</td>
+                                    <td class="text-center text-primary">23.790 Bidang</td>
+                                    <td class="text-right text-success">46.235,62 Ha</td>
+                                    <td class="text-center"><span class="badge badge-danger">217 DESA</span></td>
+                                    <td>Tersedia pada layer Leaflet &amp; endpoint API spasial</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="p-3 bg-light rounded border mb-2 text-secondary small" style="line-height: 1.6;">
+                        <div class="font-weight-bold text-dark mb-1">
+                            <i class="fas fa-lightbulb text-warning mr-1"></i> Implikasi Kebijakan Tata Ruang &amp; Perlindungan Petani:
+                        </div>
+                        <ul class="mb-0 pl-3">
+                            <li><strong>Rekomendasi Penambahan LP2B:</strong> Sebanyak <strong>813,59 Ha LCP2B</strong> dan <strong>8.103,68 Ha sawah non-LP2B</strong> yang masih produktif dan beririgasi teknis diusulkan untuk dinaikkan status hukumnya menjadi LP2B murni dalam revisi Perda RTRW 2026&ndash;2046.</li>
+                            <li><strong>Zonasi Proteksi Hortikultura Unggulan:</strong> Sekitar <strong>36.235 Ha ladang tegalan</strong> di wilayah Wongsorejo, Tegaldlimo, Muncar, dan Bangorejo merupakan lumbung cabai dan palawija nasional yang memerlukan instrumen proteksi zonasi tata ruang agar tidak beralih fungsi menjadi pertambangan galian C atau kawasan industri berat.</li>
+                            <li><strong>Aksesibilitas Data:</strong> Dataset ini dapat diakses secara dinamis melalui tombol <code>Layer Non-LP2B</code> pada peta Sebaran Komoditas, maupun melalui endpoint <code>/dashboard/crop-distribution/non-lp2b-geojson</code>.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 8. Modul Monitoring Distribusi & Audit Pupuk Bersubsidi (SK Bupati, e-RDKK, iPubers & Satelit) -->
+            <div class="method-card" style="border-left-color: #059669;">
+                <div class="method-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <span><i class="fas fa-cubes text-success mr-2"></i> 8. Modul Monitoring Distribusi &amp; Audit Pupuk Bersubsidi (SK Bupati, e-RDKK, iPubers &amp; Satelit)</span>
+                        <span class="badge badge-soft-success ml-2">Rekonsiliasi Tripartit, Spasiotemporal Satelit &amp; Audit Dosis</span>
+                    </div>
+                    <a href="{{ route('dashboard.fertilizer.index') }}" class="btn btn-xs btn-outline-success shadow-sm font-weight-bold">
+                        <i class="fas fa-boxes mr-1"></i> Buka Modul Pupuk Bersubsidi
+                    </a>
+                </div>
+                <div class="method-body">
+                    <p class="text-secondary" style="font-size: 0.9rem; line-height: 1.6;">
+                        Modul ini memecahkan kerumitan tata kelola pupuk bersubsidi melalui mekanisme rekonsiliasi data tripartit: memadukan pagu hukum resmi SK Alokasi Bupati, batas plafon individual usulan e-RDKK petani terverifikasi Dukcapil, transaksi fisik digital sistem iPubers di 793 kios resmi, serta memvalidasinya secara spasiotemporal terhadap siklus fenologi citra satelit Sentinel-2.
+                    </p>
+
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">
+                        <i class="fas fa-balance-scale text-primary mr-1"></i> A. Formula Rekonsiliasi Tripartit Data Pupuk (Pagu vs Plafon vs Realisasi):
+                    </h6>
+                    <div class="math-formula-box mb-3">
+                        Plafon Petani = Usulan e-RDKK Terkunci (Maksimal MT1 + MT2 + MT3 per NIK)<br>
+                        Pagu Resmi Kecamatan = SK Alokasi &amp; Realokasi Keempat Bupati/Kadis (Semula vs Menjadi)<br>
+                        Realisasi Tebus = &Sigma; Transaksi Fisik Nota iPubers di Kios Pengecer Resmi (Urea + NPK + Organik + ZA)<br>
+                        Tingkat Serapan Resmi (%) = (Realisasi Tebus Fisik / Pagu Resmi SK Pemerintah) x 100%<br>
+                        Defisit Kuota Pusat = Total Usulan e-RDKK - Pagu Resmi SK Pemerintah (-19.600 Ton / -16,2% di 2026)
+                    </div>
+
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">
+                        <i class="fas fa-wave-square text-warning mr-1"></i> B. Validasi Spasiotemporal Citra Satelit Sentinel-2 &amp; Kurva Kebutuhan Seharusnya:
+                    </h6>
+                    <p class="text-secondary small mb-2" style="line-height: 1.6;">
+                        Sistem menguji apakah waktu penebusan fisik di kios selaras dengan kebutuhan agronomis tanaman melalui formula bobot fenologi bulanan ($W_m$) dikalikan pagu resmi kecamatan:
+                    </p>
+                    <div class="math-formula-box mb-3">
+                        Kebutuhan Seharusnya Bulanan (Ton) = Pagu Resmi SK Kecamatan x Bobot Fenologi Bulanan (W_m)<br>
+                        W_m Puncak Tanam (Apr, Nov, Des) = 11,5% s/d 13,0% (Fase Tanam &amp; Vegetatif Aktif, NDVI 0.45 - 0.70)<br>
+                        W_m Fase Pematangan (Feb, Mar, Jul) = 2,0% s/d 4,0% (Fase Bunting Akhir &amp; Panen Raya, Dosis Nitrogen STOP)<br>
+                        Skor Keselarasan Waktu (Timing Score) = (&Sigma; Tebus Bulan Musim Aktif / &Sigma; Total Tebus Setahun) x 100%
+                    </div>
+                    <ul class="text-muted small mb-3" style="line-height: 1.6;">
+                        <li><strong>Surplus Tebus Awal Musim:</strong> Penebusan tinggi di kuartal I (Jan–Feb) didiagnosa sebagai penebusan dini petani untuk pengamanan stok awal MT.</li>
+                        <li><strong>Alarm Over-Redemption:</strong> Jika penebusan melonjak tajam pada bulan panen/pematangan (misal Juli saat padi menguning), sistem memberikan notifikasi potensi rembesan atau penimbunan di tingkat kios.</li>
+                    </ul>
+
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">
+                        <i class="fas fa-shield-alt text-success mr-1"></i> C. Formula Audit Dosis Spasial (Kg/Ha) &amp; Standar Rekomendasi BSIP:
+                    </h6>
+                    <div class="math-formula-box mb-3">
+                        Dosis Riil Spasial (Kg/Ha) = (Total Penebusan Pupuk Anorganik Tebus x 1000) / Luas Tutupan Tanaman Riil Satelit (Ha)<br>
+                        Standar Anjuran Balitbangtan/BSIP = 500 - 600 Kg/Ha (Padi Sawah) &amp; 550 - 700 Kg/Ha (Hortikultura Intensif)<br>
+                        Rata-Rata Dosis Riil Banyuwangi = 737,0 Kg/Ha (Rasional: Didorong sentra semangka, melon, cabai di Banyuwangi Selatan)
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-bordered table-sm small mb-0 bg-white">
+                            <thead class="bg-light text-dark font-weight-bold">
+                                <tr>
+                                    <th>Klasifikasi Audit Dosis</th>
+                                    <th>Rentang Dosis Total</th>
+                                    <th>Status Diagnosa</th>
+                                    <th>Tindakan Kebijakan Dinas</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><span class="badge badge-success">Sesuai Rekomendasi</span></td>
+                                    <td class="font-weight-bold text-success">400 – 650 Kg/Ha</td>
+                                    <td>Ideal / Efisien Agronomi</td>
+                                    <td>Pertahankan alokasi, monitoring kepatuhan jadwal aplikasi.</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge badge-warning text-dark">Intensif Rasional</span></td>
+                                    <td class="font-weight-bold text-warning">650 – 850 Kg/Ha</td>
+                                    <td>Sentra Hortikultura / Tebu</td>
+                                    <td>Verifikasi proporsi luas non-padi (semangka, melon, cabai, buah naga).</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge badge-danger">Waspada Over-Dosis</span></td>
+                                    <td class="font-weight-bold text-danger">&gt; 850 Kg/Ha</td>
+                                    <td>Anomali Serapan Berlebih</td>
+                                    <td>Prioritas inspeksi lapangan (uji sampling tanah &amp; audit nota iPubers kios).</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="badge badge-info">Under-Fertilization</span></td>
+                                    <td class="font-weight-bold text-info">&lt; 400 Kg/Ha</td>
+                                    <td>Serapan Rendah / Defisit</td>
+                                    <td>Evaluasi kendala distribusi kios atau beralihnya petani ke komoditas non-subsidi.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
         </div>
 
         <!-- ===============================================================
@@ -1329,7 +2035,7 @@
             <!-- Release Timeline Container -->
             <div class="timeline-container">
 
-                <!-- 1. Versi 2.6 (Current Release) -->
+                <!-- 1. Versi 2.7 (Current Live Release) -->
                 <div class="timeline-item">
                     <div class="timeline-badge current" title="Versi Saat Ini">
                         <i class="fas fa-check"></i>
@@ -1337,8 +2043,40 @@
                     <div class="timeline-card" style="border-top: 3px solid #10b981;">
                         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-2">
                             <div class="timeline-version-tag">
-                                <span>SINORMATANI v2.6 Enterprise Spatial, Docs &amp; UI Optimization</span>
+                                <span>SINORMATANI v2.7 Enterprise Fertilizer Governance, BSIP Standard &amp; Spatial Sat-Audit</span>
                                 <span class="badge badge-success timeline-source-badge">Rilis Saat Ini (Live)</span>
+                                <span class="badge badge-info timeline-source-badge"><i class="fab fa-git-alt mr-1"></i> Git Verified</span>
+                            </div>
+                            <div class="timeline-date-tag mt-1 mt-md-0">
+                                <i class="far fa-calendar-alt mr-1"></i> 16 – 17 November 2026
+                            </div>
+                        </div>
+                        <p class="text-secondary small mb-2" style="line-height: 1.6;">
+                            Rilis besar integrasi tata kelola pupuk bersubsidi tripartit (SK Bupati vs e-RDKK vs iPubers), validasi spasiotemporal siklus fenologi satelit Sentinel-2, integrasi standar dosis anjuran BSIP/Balitbangtan Kementan, pembersihan integritas spasial koordinat poktan, dan panduan eksekutif pimpinan.
+                        </p>
+                        <div class="p-3 bg-light rounded border text-muted small" style="line-height: 1.7;">
+                            <ul class="mb-0 pl-3">
+                                <li><strong>Rekonsiliasi Tripartit Pupuk Bersubsidi (SK Bupati vs e-RDKK vs iPubers):</strong> Mengunci usulan e-RDKK sebagai plafon perorangan per NIK, menetapkan pagu resmi SK Alokasi Bupati/Kadis per 25 kecamatan (2025: 81.350,99 Ton dan 2026: 101.367,00 Ton), mencatat 607.137 transaksi nota iPubers, dan menghitung serapan resmi riil pemerintah (87,37% di 2026).</li>
+                                <li><strong>Validasi Spasiotemporal Citra Satelit Sentinel-2 &amp; Kurva &ldquo;Seharusnya Berapa Ton&rdquo;:</strong> Memadukan kurva kehijauan tajuk (NDVI) dan kebasahan air (LSWI) Sentinel-2 10 meter untuk membangun kurva teoretis kebutuhan pupuk bulanan berbasis fenologi tanaman ($W_m$) guna mendeteksi anomali <em>Over-Redemption</em> di fase panen/pematangan.</li>
+                                <li><strong>Panel Standar Dosis Anjuran BSIP / Balitbangtan (Kepmentan No. 739/2023):</strong> Menampilkan matriks takaran baku per Hektar untuk 6 komoditas utama (Padi Sawah, Jagung, Kedelai/Kacang, Cabai, Bawang Merah, Tebu) dan 4 kaidah waktu aplikasi sinkron fase satelit (Dasar &rarr; Susulan I &rarr; Susulan II &rarr; STOP Pematangan).</li>
+                                <li><strong>Audit Dosis Spasial 25 Kecamatan (Kg/Ha Tutupan Satelit):</strong> Mengaudit intensitas dosis pemupukan riil terhadap luas tutupan vegetasi satelit (119.538,2 Ha) serta mendeteksi status rekomendasi (Sesuai Anjuran, Intensif Hortikultura, Waspada Over-Dosis, atau Under-Fertilization).</li>
+                                <li><strong>Integritas Spasial &amp; Proteksi Petani Non-Subsidi:</strong> Pembersihan 100% koordinat poktan dan bantuan yang sempat anomali ke dalam batas desa resmi, serta isolasi status <code>is_subsidized = 0</code> bagi kelompok KWT, peternakan, dan KTH agar haknya terlindungi tanpa mencemari kuota pupuk subsidi.</li>
+                                <li><strong>Panduan Eksekutif Pimpinan (&ldquo;Bagaimana Cara Kerjanya?&rdquo;):</strong> Menambahkan panduan komprehensif 6 pertanyaan kunci pimpinan dan SOP audit pada Tab Profil &amp; Visi Halaman About.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Versi 2.6 -->
+                <div class="timeline-item">
+                    <div class="timeline-badge git" title="Rilis Sebelumnya">
+                        <i class="fas fa-code-branch"></i>
+                    </div>
+                    <div class="timeline-card" style="border-top: 3px solid #0284c7;">
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-2">
+                            <div class="timeline-version-tag">
+                                <span>SINORMATANI v2.6 Enterprise Spatial, Docs &amp; UI Optimization</span>
+                                <span class="badge badge-secondary timeline-source-badge">Rilis Sebelumnya</span>
                                 <span class="badge badge-info timeline-source-badge"><i class="fab fa-git-alt mr-1"></i> Git Verified</span>
                             </div>
                             <div class="timeline-date-tag mt-1 mt-md-0">
@@ -1666,14 +2404,14 @@
                                     <td>Mekanisme otomatis yang memprediksi potensi ledakan hama berdasarkan korelasi kelembaban tinggi ($RH \ge 85\%$) dan pola curah hujan 14 hari kedepan.</td>
                                 </tr>
                                 <tr>
-                                    <td><strong class="text-primary">NDVI</strong></td>
+                                    <td><strong class="text-primary" style="cursor: pointer;" onclick="openSentinel2Modal('#s2-fenologi')" title="Klik untuk membuka detail spektral Sentinel-2">NDVI <i class="fas fa-external-link-alt ml-1" style="font-size: 0.7rem;"></i></strong></td>
                                     <td>Normalized Difference Vegetation Index</td>
-                                    <td>Indeks kehijauan tanaman hasil perbandingan pantulan cahaya merah dan inframerah-dekat pada citra satelit Sentinel-2, mengindikasikan kepadatan dan biomassa daun padi.</td>
+                                    <td>Indeks kehijauan tanaman hasil perbandingan pantulan cahaya merah dan inframerah-dekat pada citra satelit Sentinel-2, mengindikasikan kepadatan dan biomassa daun padi. <a href="javascript:void(0)" onclick="openSentinel2Modal('#s2-fenologi')" class="text-danger small font-weight-bold ml-1">[Lihat Metodologi]</a></td>
                                 </tr>
                                 <tr>
-                                    <td><strong class="text-primary">NDWI</strong></td>
-                                    <td>Normalized Difference Water Index</td>
-                                    <td>Indeks penginderaan jauh untuk mendeteksi keberadaan air pada permukaan lahan, digunakan untuk memverifikasi fase olah tanah basah (penggenangan sawah).</td>
+                                    <td><strong class="text-info" style="cursor: pointer;" onclick="openSentinel2Modal('#s2-fenologi')" title="Klik untuk membuka detail spektral Sentinel-2">NDWI / LSWI <i class="fas fa-external-link-alt ml-1" style="font-size: 0.7rem;"></i></strong></td>
+                                    <td>Normalized Difference Water Index / LSWI</td>
+                                    <td>Indeks penginderaan jauh untuk mendeteksi keberadaan air pada permukaan lahan, digunakan untuk memverifikasi fase olah tanah basah (penggenangan sawah). <a href="javascript:void(0)" onclick="openSentinel2Modal('#s2-fenologi')" class="text-danger small font-weight-bold ml-1">[Lihat Metodologi]</a></td>
                                 </tr>
                                 <tr>
                                     <td><strong class="text-dark">LP2B</strong></td>
@@ -1716,6 +2454,494 @@
     </div>
 
 </div>
+
+<!-- ===============================================================
+     MODAL DETAIL METODOLOGI CITRA SATELIT SENTINEL-2 & GEE
+     =============================================================== -->
+<div class="modal fade" id="modalSentinel2Detail" tabindex="-1" role="dialog" aria-labelledby="modalSentinel2DetailLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable modal-sentinel-ultra-wide" role="document">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+            
+            <!-- Modal Header -->
+            <div class="modal-header text-white py-3 px-4" style="background: linear-gradient(135deg, #064e3b 0%, #065f46 35%, #0f766e 70%, #0284c7 100%);">
+                <div class="d-flex align-items-center">
+                    <div class="mr-3 bg-white text-danger rounded-circle d-flex align-items-center justify-content-center shadow" style="width: 48px; height: 48px; font-size: 1.4rem;">
+                        <i class="fas fa-satellite"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title font-weight-bold mb-0 text-white" id="modalSentinel2DetailLabel" style="font-size: 1.25rem;">
+                            Citra Satelit Sentinel-2 &amp; Google Earth Engine (GEE)
+                        </h5>
+                        <div class="small text-white-50 mt-1">
+                            Metodologi Perhitungan LTT Setahun, Verifikasi Klaim Administratif (NDVI &amp; LSWI), dan Analisis Surplus Beras
+                        </div>
+                    </div>
+                </div>
+                <div class="d-flex align-items-center">
+                    <button type="button" class="btn btn-sm btn-outline-light mr-3 font-weight-bold d-none d-md-inline-flex align-items-center shadow-sm" onclick="toggleSentinelModalFullscreen()" id="btnModalFullscreen" title="Toggle Layar Penuh">
+                        <i class="fas fa-expand mr-1"></i> <span id="btnModalFullscreenText">Layar Penuh</span>
+                    </button>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" style="opacity: 0.9; text-shadow: none;">
+                        <span aria-hidden="true" style="font-size: 1.7rem;">&times;</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Modal Sub-Nav Tabs -->
+            <div class="bg-light border-bottom px-4 pt-2">
+                <ul class="nav nav-tabs border-0" id="sentinelModalTabs" role="tablist" style="gap: 6px;">
+                    <li class="nav-item">
+                        <a class="nav-link active font-weight-bold py-2 px-3 small border-0" id="s2-fenologi-tab" data-toggle="tab" href="#s2-fenologi" role="tab">
+                            <i class="fas fa-seedling text-success mr-1"></i> 1. Fenologi &amp; Spektral
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link font-weight-bold py-2 px-3 small border-0" id="s2-gee-tab" data-toggle="tab" href="#s2-gee" role="tab">
+                            <i class="fas fa-satellite text-danger mr-1"></i> 2. Cara Kerja LTT Setahun
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link font-weight-bold py-2 px-3 small border-0" id="s2-verifikasi-tab" data-toggle="tab" href="#s2-verifikasi" role="tab">
+                            <i class="fas fa-shield-alt text-primary mr-1"></i> 3. Verifikasi Klaim Administratif
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link font-weight-bold py-2 px-3 small border-0" id="s2-beras-tab" data-toggle="tab" href="#s2-beras" role="tab">
+                            <i class="fas fa-balance-scale text-warning mr-1"></i> 4. Analisis Surplus Beras
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link font-weight-bold py-2 px-3 small border-0" id="s2-code-tab" data-toggle="tab" href="#s2-code" role="tab">
+                            <i class="fas fa-code text-info mr-1"></i> 5. Skrip Google Earth Engine
+                        </a>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Modal Body -->
+            <div class="modal-body p-4" style="background-color: #f8fafc; font-size: 0.9rem;">
+                <div class="tab-content" id="sentinelModalTabsContent">
+
+                    <!-- TAB 1: FENOLOGI & SPEKTRAL -->
+                    <div class="tab-pane fade show active" id="s2-fenologi" role="tabpanel">
+                        <div class="bg-white p-4 rounded shadow-sm border mb-3">
+                            <h6 class="font-weight-bold text-dark mb-2">
+                                <i class="fas fa-leaf text-success mr-2"></i> Prinsip Dasar Ilmiah: Membaca Siklus Fenologi Padi
+                            </h6>
+                            <p class="text-secondary mb-3" style="line-height: 1.6;">
+                                Tanaman padi sawah memiliki respons spektral yang unik dan berbeda secara signifikan dibandingkan vegetasi darat lainnya. Padi ditanam pada lahan yang <strong>digenangi air lumpur (fase penggenangan / puddling)</strong> sebelum mengalami pertumbuhan biomassa daun yang lebat hingga panen. Karakteristik ini ditangkap melalui kombinasi <strong>Indeks Vegetasi (NDVI)</strong> dan <strong>Indeks Air Permukaan (LSWI)</strong>.
+                            </p>
+
+                            <!-- 4 Fase Diagram -->
+                            <div class="row text-center mb-4">
+                                <div class="col-lg-3 col-md-6 mb-3">
+                                    <div class="p-3 rounded border h-100 shadow-sm" style="background: #eff6ff; border-color: #bfdbfe !important;">
+                                        <div class="badge badge-primary mb-2">Fase 1 (0 - 15 HST)</div>
+                                        <div class="font-weight-bold text-dark" style="font-size: 0.92rem;">Olah Tanah &amp; Genangan</div>
+                                        <div class="small text-muted mt-2">Air mendominasi, pantulan NIR diserap air. <strong>NDVI &lt; 0.25, LSWI Tinggi (&ge; NDVI)</strong>.</div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-3 col-md-6 mb-3">
+                                    <div class="p-3 rounded border h-100 shadow-sm" style="background: #f0fdf4; border-color: #bbf7d0 !important;">
+                                        <div class="badge badge-success mb-2">Fase 2 (15 - 45 HST)</div>
+                                        <div class="font-weight-bold text-dark" style="font-size: 0.92rem;">Vegetatif &amp; Anakan</div>
+                                        <div class="small text-muted mt-2">Kanopi daun menutupi air. <strong>NDVI naik tajam (0.30 &rarr; 0.60)</strong>, biomassa meningkat.</div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-3 col-md-6 mb-3">
+                                    <div class="p-3 rounded border h-100 shadow-sm" style="background: #fefce8; border-color: #fef08a !important;">
+                                        <div class="badge badge-warning mb-2">Fase 3 (50 - 75 HST)</div>
+                                        <div class="font-weight-bold text-dark" style="font-size: 0.92rem;">Generatif / Bunting Peak</div>
+                                        <div class="small text-muted mt-2">Puncak vigor dan fotosintesis kanopi rapat. <strong>NDVI Puncak (0.70 &ndash; 0.85)</strong>.</div>
+                                    </div>
+                                </div>
+                                <div class="col-lg-3 col-md-6 mb-3">
+                                    <div class="p-3 rounded border h-100 shadow-sm" style="background: #fdf2f8; border-color: #fbcfe8 !important;">
+                                        <div class="badge badge-secondary mb-2">Fase 4 (80 - 110 HST)</div>
+                                        <div class="font-weight-bold text-dark" style="font-size: 0.92rem;">Pemasakan &amp; Panen</div>
+                                        <div class="small text-muted mt-2">Daun menguning (senescence). <strong>NDVI anjlok tajam kembali &lt; 0.25</strong> ke tanah terbuka/jerami.</div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Wide 2-Column: Tables & Insights -->
+                            <div class="row">
+                                <div class="col-lg-7 mb-3">
+                                    <h6 class="font-weight-bold text-dark mb-2">
+                                        <i class="fas fa-calculator text-primary mr-2"></i> Indeks Spektral Citra Sentinel-2 MultiSpectral Instrument (MSI)
+                                    </h6>
+                                    <div class="table-responsive">
+                                        <table class="table table-bordered mb-0 small">
+                                            <thead class="thead-light">
+                                                <tr>
+                                                    <th>Indeks</th>
+                                                    <th>Formula Spektral Band Sentinel-2</th>
+                                                    <th>Panjang Gelombang</th>
+                                                    <th>Fungsi Utama dalam Deteksi Sawah</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <tr>
+                                                    <td class="font-weight-bold text-success">NDVI</td>
+                                                    <td><code>(B8 - B4) / (B8 + B4)</code></td>
+                                                    <td>NIR: 842 nm, Red: 665 nm (Resolusi 10m)</td>
+                                                    <td>Mendeteksi biomassa kanopi hijau, vigor tanaman, dan membedakan tanah bera dengan tanaman hidup.</td>
+                                                </tr>
+                                                <tr>
+                                                    <td class="font-weight-bold text-info">LSWI / NDWI</td>
+                                                    <td><code>(B8 - B11) / (B8 + B11)</code></td>
+                                                    <td>NIR: 842 nm, SWIR: 1610 nm (Resolusi 20m &rarr; 10m)</td>
+                                                    <td>Mendeteksi kandungan air permukaan tanah saat sawah dibajak dan digenangi air (sinyal kunci awal tanam).</td>
+                                                </tr>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="col-lg-5 mb-3">
+                                    <h6 class="font-weight-bold text-dark mb-2">
+                                        <i class="fas fa-water text-info mr-2"></i> Ambang Batas Deteksi Genangan (SoS)
+                                    </h6>
+                                    <div class="alert alert-info mb-0 small h-100 d-flex flex-column justify-content-center shadow-sm" style="border-left: 4px solid #0284c7; background: #f0f9ff;">
+                                        <div class="font-weight-bold text-dark mb-2"><i class="fas fa-check-circle text-primary mr-1"></i> Syarat Mutlak Titik Tanam Padi:</div>
+                                        <div class="math-formula-box py-2 px-3 mb-2 text-dark font-weight-bold" style="background: #ffffff; border: 1px dashed #0284c7; font-size: 0.88rem;">
+                                            LSWI &ge; NDVI &nbsp; atau &nbsp; (NDVI - LSWI) &le; 0.05 &nbsp; (saat NDVI &le; 0.35)
+                                        </div>
+                                        <p class="mb-0 text-muted" style="line-height: 1.6;">
+                                            Pola lembah genangan air lumpur ini yang kemudian disusul lonjakan kurva NDVI menuju puncak &ge; 0.70 merupakan sidik jari spektral absolut yang membuktikan sawah benar-benar ditanami padi, bukan tanah bera ataupun rumput liar.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Insight Tambahan: Pemisahan Padi vs Hortikultura -->
+                            <div class="p-3 rounded border mb-0" style="background: #fdf2f8; border-color: #fbcfe8 !important;">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <div class="font-weight-bold text-danger small">
+                                        <i class="fas fa-pepper-hot mr-1"></i> Pemisahan Spektral Padi vs Tanaman Hortikultura (Cabai &amp; Bawang Merah):
+                                    </div>
+                                    <a href="{{ route('dashboard.crop-distribution.index') }}" class="btn btn-xs btn-outline-danger font-weight-bold shadow-sm">
+                                        <i class="fas fa-pie-chart mr-1"></i> Buka Modul Sebaran Tanaman (NDVI)
+                                    </a>
+                                </div>
+                                <p class="text-secondary small mb-0" style="line-height: 1.6;">
+                                    Pada satu tanggal tunggal (*single-date*), padi bunting dan kebun cabai lebat sama-sama memiliki NDVI tinggi ($\approx 0.75 - 0.85$). Keduanya dipisahkan secara akurat oleh Sentinel-2 melalui <strong>Indeks Air Permukaan (LSWI)</strong> dan <strong>Profil Deret Waktu 2020–2026</strong>: Padi memiliki fase genangan air lumpur di awal musim ($\text{LSWI} \ge \text{NDVI}$), sedangkan tanaman hortikultura dibudidayakan di bedengan kering/mulsa plastik tanpa pernah mengalami genangan air ($\text{LSWI} < 0.25$).
+                                </p>
+                            </div>
+
+                            <!-- Insight Tambahan: Estimasi Petani Aktif -->
+                            <div class="p-3 rounded border mt-3 mb-0" style="background: #f0fdf4; border-color: #bbf7d0 !important;">
+                                <div class="font-weight-bold text-success small mb-1">
+                                    <i class="fas fa-users mr-1"></i> Metodologi Estimasi Petani Aktif Berbasis Densitas Satelit (Land-to-Farmer Density Ratio):
+                                </div>
+                                <p class="text-secondary small mb-0" style="line-height: 1.6;">
+                                    Karena satelit mendeteksi luas fisik hamparan vegetasi (Ha) dan tidak dapat melihat manusia dari orbit, sistem mengintegrasikan luas tutupan kanopi tanaman satelit dengan <strong>162.910 data registri petani riil di database SINORMATANI</strong>. Mengingat rata-rata kepemilikan lahan garapan petani Banyuwangi adalah <strong>0,563 Ha/orang</strong>, SIG menerapkan koefisien konversi densitas: <code>Estimasi Petani = Luas Tanam (Ha) x 1.65 Petani/Ha</code> (1 Ha dikelola rata-rata 1,65 orang petani).
+                                </p>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: CARA KERJA LTT SETAHUN DI GEE -->
+                    <div class="tab-pane fade" id="s2-gee" role="tabpanel">
+                        <div class="bg-white p-4 rounded shadow-sm border mb-3">
+                            <h6 class="font-weight-bold text-dark mb-3">
+                                <i class="fas fa-cogs text-danger mr-2"></i> 5 Tahapan Algoritma Komputasi Awan di Google Earth Engine
+                            </h6>
+                            <p class="text-secondary small mb-3">
+                                Google Earth Engine (GEE) memproses deret waktu (<em>time-series</em>) citra Sentinel-2 Level-2A (Bottom of Atmosphere Surface Reflectance) sepanjang 365 hari secara paralel tanpa perlu mengunduh data secara manual:
+                            </p>
+
+                            <!-- 2-Column Grid for Steps -->
+                            <div class="row">
+                                <div class="col-lg-6 mb-3">
+                                    <div class="media p-3 rounded bg-light border h-100 shadow-sm">
+                                        <div class="badge badge-pill badge-primary mr-3 px-3 py-2 font-weight-bold" style="font-size: 0.9rem;">Langkah 1</div>
+                                        <div class="media-body">
+                                            <div class="font-weight-bold text-dark">Data Filtering &amp; Masking Spasial Lahan Baku Sawah (LBS)</div>
+                                            <p class="small text-muted mb-0 mt-2" style="line-height: 1.6;">
+                                                Koleksi citra difilter spasial berdasarkan batas administrasi Kabupaten Banyuwangi dan rentang tanggal 1 Januari s/d 31 Desember. Analisis dibatasi ketat (<em>masked</em>) hanya pada poligon <strong>Lahan Baku Sawah (LBS ATR/BPN)</strong> seluas ~66.000 Ha untuk mengeliminasi pohon keras, kebun kopi, dan pemukiman dari salah hitung (<em>false positive</em>).
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-6 mb-3">
+                                    <div class="media p-3 rounded bg-light border h-100 shadow-sm">
+                                        <div class="badge badge-pill badge-info mr-3 px-3 py-2 font-weight-bold" style="font-size: 0.9rem;">Langkah 2</div>
+                                        <div class="media-body">
+                                            <div class="font-weight-bold text-dark">Cloud Masking Otomatis Berbasis SCL &amp; QA60</div>
+                                            <p class="small text-muted mb-0 mt-2" style="line-height: 1.6;">
+                                                Wilayah tropis Indonesia memiliki tutupan awan tinggi. GEE menerapkan masking piksel menggunakan <em>Scene Classification Layer (SCL)</em> dan band <code>QA60</code> untuk menyaring awan tebal, awan tipis (<em>cirrus</em>), dan bayangan awan (<em>cloud shadow</em>) secara otomatis.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-6 mb-3">
+                                    <div class="media p-3 rounded bg-light border h-100 shadow-sm">
+                                        <div class="badge badge-pill badge-success mr-3 px-3 py-2 font-weight-bold" style="font-size: 0.9rem;">Langkah 3</div>
+                                        <div class="media-body">
+                                            <div class="font-weight-bold text-dark">Komposit 10-Harian (Dekadal) &amp; Smoothing Deret Waktu</div>
+                                            <p class="small text-muted mb-0 mt-2" style="line-height: 1.6;">
+                                                Citra harian dikompositkan setiap 10 hari (median komposit) menghasilkan 36 observasi per tahun. Nilai yang hilang (<em>missing values</em>) akibat awan diinterpolasi menggunakan filter penghalusan kurva (<strong>Savitzky-Golay Filter</strong> atau Whittaker Smoother) sehingga terbentuk profil kurva pertumbuhan vegetasi yang mulus dan kontinu.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-lg-6 mb-3">
+                                    <div class="media p-3 rounded bg-light border h-100 shadow-sm">
+                                        <div class="badge badge-pill badge-warning mr-3 px-3 py-2 font-weight-bold" style="font-size: 0.9rem;">Langkah 4</div>
+                                        <div class="media-body">
+                                            <div class="font-weight-bold text-dark">Algoritma Pencacahan Siklus Tanam (Peak &amp; Valley Detection)</div>
+                                            <p class="small text-muted mb-0 mt-2" style="line-height: 1.6;">
+                                                Pada setiap piksel berukuran 10m &times; 10m, algoritma mendeteksi berapa kali siklus penanaman terjadi dalam setahun. Siklus dinyatakan valid apabila terdapat titik genangan ($\text{LSWI} \ge \text{NDVI}$) yang diikuti oleh puncak vegetatif ($\text{NDVI} \ge 0.65$) dalam jeda waktu 45–70 hari. Dari sini terpetakan <strong>Indeks Pertanaman (IP 100, IP 200, IP 300)</strong>.
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-12 mb-0">
+                                    <div class="media p-3 rounded bg-light border shadow-sm">
+                                        <div class="badge badge-pill badge-danger mr-3 px-3 py-2 font-weight-bold" style="font-size: 0.9rem;">Langkah 5</div>
+                                        <div class="media-body">
+                                            <div class="font-weight-bold text-dark">Kalkulasi Luas Tambah Tanam (Piksel ke Hektar) &amp; Akumulasi Tahunan</div>
+                                            <p class="small text-muted mb-2 mt-1" style="line-height: 1.6;">
+                                                Setiap piksel Sentinel-2 berukuran $10\text{ m} \times 10\text{ m} = 100\text{ m}^2 = 0.01\text{ Hektar}$. Total LTT bulanan adalah jumlah piksel yang mulai tanam pada bulan bersangkutan dikalikan 0.01 Ha.
+                                            </p>
+                                            <div class="math-formula-box py-2 px-3 mb-0" style="font-size: 0.88rem;">
+                                                LTT Tahunan (Ha) = &Sigma; (Luas Piksel 0.01 Ha &times; Frekuensi Siklus Tanam Tiap Piksel dalam 1 Tahun)<br>
+                                                <span class="text-white-50" style="font-size: 0.8rem;">*Contoh Nyata: Hamparan 1.000 Ha sawah fisik dengan intensitas tanam IP 200 menghasilkan total akumulasi LTT Tahunan = 2.000 Ha.</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: VERIFIKASI KLAIM ADMINISTRATIF -->
+                    <div class="tab-pane fade" id="s2-verifikasi" role="tabpanel">
+                        <div class="bg-white p-4 rounded shadow-sm border mb-3">
+                            <h6 class="font-weight-bold text-dark mb-2">
+                                <i class="fas fa-shield-alt text-primary mr-2"></i> Audit Geospasial Independen Terhadap Laporan Realisasi PPL
+                            </h6>
+                            <p class="text-secondary small mb-3" style="line-height: 1.6;">
+                                Laporan manual berjenjang (SP-Lahan / SIMLUHTAN) dari petugas penyuluh lapangan rentan terhadap distorsi data, baik karena kejar target realisasi tanam daerah, syarat pencairan pupuk subsidi, maupun klaim bantuan alsintan. Validasi spektral Sentinel-2 bertindak sebagai hakim geospasial yang objektif:
+                            </p>
+
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover small mb-3">
+                                    <thead class="thead-light">
+                                        <tr>
+                                            <th style="width: 25%;">Laporan Administratif PPL</th>
+                                            <th style="width: 35%;">Observasi Profil Spektral Sentinel-2</th>
+                                            <th style="width: 20%;">Klasifikasi Sistem</th>
+                                            <th style="width: 20%;">Tindakan Kebijakan</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><strong>Klaim Tanam Dilaporkan</strong><br><span class="text-muted">(Misal: 150 Ha di Singojuruh)</span></td>
+                                            <td>Terdeteksi lembah genangan air ($\text{LSWI} \ge \text{NDVI}$) disusul lonjakan kurva $\text{NDVI} > 0.70$ tepat waktu.</td>
+                                            <td><span class="badge badge-success font-weight-bold px-2 py-1"><i class="fas fa-check mr-1"></i> Tervalidasi Valid</span></td>
+                                            <td class="text-success font-weight-bold">Klaim disetujui, masuk neraca produksi beras.</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Klaim Tanam Dilaporkan</strong><br><span class="text-muted">(Misal: 80 Ha di Wongsorejo)</span></td>
+                                            <td>Kurva NDVI datar rendah ($\text{NDVI} \approx 0.18 - 0.22$), tidak ada sinyal genangan maupun kenaikan vegetasi (tanah bero/kering).</td>
+                                            <td><span class="badge badge-danger font-weight-bold px-2 py-1"><i class="fas fa-times-circle mr-1"></i> Klaim Fiktif / Puso</span></td>
+                                            <td class="text-danger font-weight-bold">Flag anomali, audit lapangan tim POPT &amp; tolak kuota subsidi fiktif.</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Klaim Tanam Bulan Mei</strong><br><span class="text-muted">(Jadwal MT-2)</span></td>
+                                            <td>Pada Mei lahan masih kering/jerami. Sinyal genangan dan tanam baru muncul pada akhir Juli.</td>
+                                            <td><span class="badge badge-warning font-weight-bold px-2 py-1"><i class="fas fa-clock mr-1"></i> Pergeseran Musim</span></td>
+                                            <td class="text-warning font-weight-bold">Koreksi bulan realisasi pada KATAM SDSS dan tata gilir air irigasi.</td>
+                                        </tr>
+                                        <tr>
+                                            <td><strong>Klaim IP 300 (3x Tanam)</strong><br><span class="text-muted">(300 Ha pertahun)</span></td>
+                                            <td>Satelit hanya mendeteksi 2 siklus lonceng pertumbuhan dalam 12 bulan (hanya IP 200).</td>
+                                            <td><span class="badge badge-secondary font-weight-bold px-2 py-1"><i class="fas fa-exclamation-triangle mr-1"></i> Over-Reporting IP</span></td>
+                                            <td class="text-secondary font-weight-bold">Penyesuaian target panen dan koreksi statistik dinas.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <div class="p-3 bg-light rounded border h-100 shadow-sm">
+                                        <div class="font-weight-bold text-dark mb-1"><i class="fas fa-check-double text-success mr-1"></i> Sinkronisasi Akurasi (Sync Score)</div>
+                                        <p class="small text-muted mb-0" style="line-height: 1.6;">
+                                            Sistem menghitung persentase kesesuaian antara luas klaim administratif dengan deteksi spektral satelit:
+                                            <code>Sync Score (%) = 100 - (|Klaim - Satelit| / Max(Klaim, Satelit) * 100)</code>. Skor di atas 85% dikategorikan sangat sinkron.
+                                        </p>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <div class="p-3 bg-light rounded border h-100 shadow-sm">
+                                        <div class="font-weight-bold text-dark mb-1"><i class="fas fa-binoculars text-primary mr-1"></i> Resolusi Spasial 10 Meter</div>
+                                        <p class="small text-muted mb-0" style="line-height: 1.6;">
+                                            Dengan resolusi 10 meter dan siklus revisit 5 hari sekali (konstelasi ganda Sentinel-2A dan 2B), petak sawah berukuran 1/4 hektar sekalipun dapat terpetakan secara rinci tanpa terkecoh batas pematang (<em>bunds</em>).
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 4: ANALISIS SURPLUS BERAS -->
+                    <div class="tab-pane fade" id="s2-beras" role="tabpanel">
+                        <div class="bg-white p-4 rounded shadow-sm border mb-3">
+                            <h6 class="font-weight-bold text-dark mb-2">
+                                <i class="fas fa-balance-scale text-warning mr-2"></i> Dari Deteksi Tanam Satelit Menuju Analisis Surplus Beras
+                            </h6>
+                            <p class="text-secondary small mb-3" style="line-height: 1.6;">
+                                Keunggulan utama pendekatan penginderaan jauh adalah kemampuan memberikan <strong>Peringatan Dini Ketersediaan Pangan (Early Warning System) 3 bulan lebih awal</strong>. Saat satelit mendeteksi tanam (LTT), angka proyeksi surplus/defisit beras sudah dapat dihitung tanpa menunggu saat panen tiba.
+                            </p>
+
+                            <!-- Flow Chart Box -->
+                            <div class="p-3 rounded border mb-3 shadow-sm" style="background: #faf5ff; border-color: #e9d5ff !important;">
+                                <div class="font-weight-bold text-purple mb-2" style="color: #7e22ce;">
+                                    <i class="fas fa-project-diagram mr-1"></i> Rantai Kalkulasi Neraca Pangan Beras (Standar BPS &amp; Bapanas):
+                                </div>
+                                <div class="small" style="line-height: 1.8;">
+                                    <div><strong>1. Estimasi Luas Panen Riil (Ha):</strong> <code>Luas Panen = LTT Terverifikasi Satelit &times; (1 - Faktor Risiko Puso/Kekeringan 3-5%)</code></div>
+                                    <div><strong>2. Estimasi Produksi Gabah Kering Giling (GKG):</strong> <code>Produksi GKG (Ton) = Luas Panen &times; Produktivitas (Ton/Ha)</code> (Kecamatan Singojuruh 6.8 Ton/Ha s/d Wongsorejo 5.1 Ton/Ha).</div>
+                                    <div><strong>3. Estimasi Produksi Beras Netto:</strong> <code>Produksi Beras (Ton) = Produksi GKG &times; Rendemen Beras (62.74%) &times; (1 - Susut Pasca Panen 5%)</code>.</div>
+                                    <div><strong>4. Estimasi Konsumsi Beras Wilayah:</strong> <code>Konsumsi Beras (Ton) = (Populasi Penduduk &times; 8.2 kg/kapita/bulan &times; Faktor Periode) / 1000</code>.</div>
+                                    <div><strong>5. Neraca Surplus / Defisit Bersih:</strong> <code>Neraca Pangan = Produksi Beras Netto - Konsumsi Beras Wilayah</code>.</div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <div class="card border-success h-100 shadow-sm">
+                                        <div class="card-header bg-success text-white py-2 font-weight-bold small">
+                                            <i class="fas fa-warehouse mr-1"></i> Status Wilayah Surplus (Lumbung Pangan)
+                                        </div>
+                                        <div class="card-body p-3 small text-muted" style="line-height: 1.6;">
+                                            Contoh: <strong>Genteng, Singojuruh, Cluring, Purwoharjo, Rogojampi</strong>.<br>
+                                            Kecamatan dengan irigasi mantap dan produktivitas tinggi. Surplus beras dari wilayah ini dialokasikan untuk cadangan pangan pemerintah daerah (CPPD) dan pasokan pasar induk antar-daerah Jawa Timur / Bali.
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <div class="card border-danger h-100 shadow-sm">
+                                        <div class="card-header bg-danger text-white py-2 font-weight-bold small">
+                                            <i class="fas fa-shopping-basket mr-1"></i> Status Wilayah Defisit (Pusat Konsumsi)
+                                        </div>
+                                        <div class="card-body p-3 small text-muted" style="line-height: 1.6;">
+                                            Contoh: <strong>Kota Banyuwangi, Kalipuro, Muncar</strong>.<br>
+                                            Kepadatan populasi tinggi dengan konversi lahan perkotaan/pesisir. Informasi defisit riil memicu intervensi logistik distribusi pangan dari kecamatan sentra produksi untuk menekan lonjakan inflasi beras.
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 5: SKRIP GOOGLE EARTH ENGINE -->
+                    <div class="tab-pane fade" id="s2-code" role="tabpanel">
+                        <div class="bg-white p-4 rounded shadow-sm border mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <h6 class="font-weight-bold text-dark mb-0">
+                                    <i class="fas fa-terminal text-dark mr-2"></i> Contoh Skrip Google Earth Engine (JavaScript API)
+                                </h6>
+                                <div>
+                                    <button type="button" class="btn btn-xs btn-outline-primary mr-2 shadow-sm font-weight-bold" onclick="copyGeeScript()">
+                                        <i class="fas fa-copy mr-1"></i> Salin Skrip GEE
+                                    </button>
+                                    <span class="badge badge-dark">GEE Code Editor</span>
+                                </div>
+                            </div>
+                            <p class="text-secondary small mb-3">
+                                Potongan skrip berikut menunjukkan alur komputasi di GEE untuk menghitung NDVI, LSWI, dan mengagregasikan luas tanam padi dalam batas LBS Banyuwangi:
+                            </p>
+
+                            <pre id="geeScriptCode" class="p-3 rounded text-light mb-0" style="background-color: #0f172a; max-height: 480px; overflow-y: auto; font-family: 'Courier New', Courier, monospace; font-size: 0.88rem; line-height: 1.55;">
+// =========================================================================
+// PIPELINE PENGHITUNGAN LTT & FENOLOGI PADI SENTINEL-2 DI GEE
+// =========================================================================
+
+// 1. Definisikan Area Wilayah (Banyuwangi) & Lahan Baku Sawah (LBS)
+var roi = ee.FeatureCollection('projects/sinormatani/assets/batas_banyuwangi');
+var lbsMask = ee.Image('projects/sinormatani/assets/lbs_banyuwangi_2026').eq(1);
+
+// 2. Fungsi Masking Awan & Bayangan Menggunakan SCL (Scene Classification)
+function maskS2Clouds(image) {
+  var scl = image.select('SCL');
+  // Ambil kelas: 4 (vegetasi), 5 (tanah), 6 (air), 7 (unclassified)
+  var mask = scl.eq(4).or(scl.eq(5)).or(scl.eq(6));
+  return image.updateMask(mask).divide(10000);
+}
+
+// 3. Koleksi Citra Sentinel-2 Harmonized Level-2A Setahun Penuh
+var s2 = ee.ImageCollection('COPERNICUS/S2_SR_HARMONIZED')
+  .filterBounds(roi)
+  .filterDate('2025-01-01', '2025-12-31')
+  .filter(ee.Filter.lt('CLOUDY_PIXEL_PERCENTAGE', 60))
+  .map(maskS2Clouds);
+
+// 4. Hitung Deret Waktu NDVI & LSWI
+var calculateIndices = function(img) {
+  var ndvi = img.normalizedDifference(['B8', 'B4']).rename('NDVI');
+  var lswi = img.normalizedDifference(['B8', 'B11']).rename('LSWI');
+  return img.addBands([ndvi, lswi]);
+};
+var indexedS2 = s2.map(calculateIndices);
+
+// 5. Deteksi Titik Genangan Tanam (Start of Season: LSWI >= NDVI & NDVI <= 0.35)
+var detectPlantingSoS = function(img) {
+  var flooded = img.select('LSWI').gte(img.select('NDVI'))
+    .and(img.select('NDVI').lte(0.35))
+    .updateMask(lbsMask)
+    .rename('is_planting');
+  return flooded.copyProperties(img, ['system:time_start']);
+};
+var plantingEvents = indexedS2.map(detectPlantingSoS);
+
+// 6. Hitung Total Luas Tambah Tanam (LTT) Tahunan (Piksel 10m x 10m ke Hektar)
+var pixelAreaHa = ee.Image.pixelArea().divide(10000);
+var totalLttRaster = plantingEvents.reduce(ee.Reducer.sum()).multiply(pixelAreaHa);
+
+// 7. Agregasi Statistik per Kecamatan
+var lttPerKecamatan = totalLttRaster.reduceRegions({
+  collection: roi,
+  reducer: ee.Reducer.sum(),
+  scale: 10
+});
+
+print('Statistik LTT Terverifikasi Satelit per Kecamatan:', lttPerKecamatan);
+Map.centerObject(roi, 10);
+Map.addLayer(totalLttRaster, {min: 0, max: 3, palette: ['blue', 'yellow', 'green']}, 'LTT Satelit Sentinel-2');
+</pre>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="modal-footer bg-light py-2 px-4 d-flex justify-content-between align-items-center">
+                <div class="small text-muted">
+                    <i class="fas fa-satellite mr-1 text-danger"></i> <strong>Sentinel-2A &amp; 2B:</strong> Resolusi Spasial 10m &bull; Orbit Sinkron Matahari 786 km &bull; Revisit 5 Hari
+                </div>
+                <div>
+                    <button type="button" class="btn btn-secondary font-weight-bold btn-sm mr-2" data-dismiss="modal">
+                        <i class="fas fa-times mr-1"></i> Tutup
+                    </button>
+                    <a href="{{ route('dashboard.ltt.satellite') }}" class="btn btn-primary font-weight-bold btn-sm shadow-sm">
+                        <i class="fas fa-chart-line mr-1"></i> Buka Dasbor Validasi Satelit LTT
+                    </a>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
 @endsection
 
 @push('scripts')
@@ -1729,6 +2955,47 @@
             });
         });
     });
+
+    // Helper untuk membuka Modal Sentinel-2 dari tab tertentu
+    function openSentinel2Modal(targetTab) {
+        if (targetTab) {
+            $('#sentinelModalTabs a[href="' + targetTab + '"]').tab('show');
+        }
+        $('#modalSentinel2Detail').modal('show');
+    }
+
+    // Toggle Layar Penuh untuk Modal Sentinel-2
+    function toggleSentinelModalFullscreen() {
+        var modal = $('#modalSentinel2Detail');
+        modal.toggleClass('modal-fullscreen-mode');
+        var isFull = modal.hasClass('modal-fullscreen-mode');
+        if (isFull) {
+            $('#btnModalFullscreen').html('<i class="fas fa-compress mr-1"></i> <span id="btnModalFullscreenText">Kecilkan</span>');
+        } else {
+            $('#btnModalFullscreen').html('<i class="fas fa-expand mr-1"></i> <span id="btnModalFullscreenText">Layar Penuh</span>');
+        }
+    }
+
+    // Salin Skrip Google Earth Engine
+    function copyGeeScript() {
+        var code = document.getElementById('geeScriptCode').innerText;
+        navigator.clipboard.writeText(code).then(function() {
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: 'Skrip GEE berhasil disalin ke clipboard!',
+                showConfirmButton: false,
+                timer: 2000
+            });
+        }).catch(function() {
+            Swal.fire({
+                icon: 'info',
+                title: 'Salin Manual',
+                text: 'Silakan pilih dan salin teks kode di dalam kotak.'
+            });
+        });
+    }
 
     // Diagnostik Koneksi & Health Check Ringan
     function testSystemConnectivity() {

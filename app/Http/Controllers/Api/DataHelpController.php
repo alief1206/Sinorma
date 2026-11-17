@@ -48,6 +48,7 @@ class DataHelpController extends Controller
             'farmer.subdistrict.user',
             'farmer.subdistrict.district',
             'farmer.farmerGroup',
+            'farmerGroup',
             'program'
         ]);
 
@@ -75,8 +76,11 @@ class DataHelpController extends Controller
         }
 
         if (!empty($selectedFarmerGroups)) {
-            $query->whereHas('farmer.farmerGroup', function ($q) use ($selectedFarmerGroups) {
-                $q->whereIn('id', $selectedFarmerGroups);
+            $query->where(function ($q) use ($selectedFarmerGroups) {
+                $q->whereIn('data_helps.farmer_group_id', $selectedFarmerGroups)
+                  ->orWhereHas('farmer.farmerGroup', function ($q2) use ($selectedFarmerGroups) {
+                      $q2->whereIn('id', $selectedFarmerGroups);
+                  });
             });
         }
 
@@ -144,7 +148,7 @@ class DataHelpController extends Controller
                     'program_id'              => $item->program_id ?? '',
                     'farmer_name'             => optional($item->farmer)->name ?? '',
                     'farmer_nik'              => optional($item->farmer)->nik ?? '',
-                    'farmer_group'            => optional(optional($item->farmer)->farmerGroup)->name ?? (optional($item->farmer)->farmer_group ?? ''),
+                    'farmer_group'            => optional($item->farmerGroup)->name ?? (optional(optional($item->farmer)->farmerGroup)->name ?? (optional($item->farmer)->farmer_group ?? '')),
                     'district'                => optional(optional(optional($item->farmer)->subdistrict)->district)->name ?? '',
                     'subdistrict'             => optional(optional($item->farmer)->subdistrict)->name ?? '',
                     'subdistrict_id'          => optional(optional($item->farmer)->subdistrict)->id ?? null,
@@ -156,8 +160,10 @@ class DataHelpController extends Controller
                     'status'                  => $item->status,
                     'satuan'                  => $item->satuan,
                     'koordinat'               => $item->koordinat,
-                    'farmer_group_coordinate' => optional(optional($item->farmer)->farmerGroup)->coordinate ?: (
-                        optional(FarmerGroup::where('name', optional($item->farmer)->farmer_group)->first())->coordinate ?? ''
+                    'farmer_group_coordinate' => optional($item->farmerGroup)->coordinate ?: (
+                        optional(optional($item->farmer)->farmerGroup)->coordinate ?: (
+                            optional(FarmerGroup::where('name', optional($item->farmer)->farmer_group)->first())->coordinate ?? ''
+                        )
                     ),
                     'subdistrict_coordinate'  => optional(optional($item->farmer)->subdistrict)->coordinate ?? '',
                     'picture'                 => $item->picture,
@@ -183,7 +189,9 @@ class DataHelpController extends Controller
 
         $aggregate = DataHelper::query()
             ->leftJoin('farmers', 'farmers.id', '=', 'data_helps.farmer_id')
-            ->leftJoin('farmer_groups', 'farmer_groups.id', '=', 'farmers.farmer_group_id')
+            ->leftJoin('farmer_groups', function ($join) {
+                $join->on('farmer_groups.id', '=', DB::raw('COALESCE(data_helps.farmer_group_id, farmers.farmer_group_id)'));
+            })
             ->leftJoin('subdistricts', 'subdistricts.id', '=', 'farmers.id_subdistrict')
             ->leftJoin('districts', 'districts.id', '=', 'subdistricts.id_district')
             ->leftJoin('users as officers', 'officers.id', '=', 'subdistricts.user_id')

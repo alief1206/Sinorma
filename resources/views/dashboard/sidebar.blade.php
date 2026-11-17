@@ -123,6 +123,13 @@
                 </a>
             </li>
             <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/crop-distribution*') ? 'active' : '' }}" href="{{ route('dashboard.crop-distribution.index') }}" title="Sebaran Komoditas Padi vs Hortikultura (NDVI &amp; LSWI 2020-2026)">
+                    <i class="material-icons" style="color: #10b981;">pie_chart</i>
+                    <span>Sebaran Tanaman (NDVI)</span>
+                    <span class="sidebar-badge-pill" style="background: #d1fae5; color: #047857;">Satelit</span>
+                </a>
+            </li>
+            <li class="nav-item">
                 <a class="nav-link {{ Request::is('dashboard/opt-reports*') ? 'active' : '' }}" href="{{ route('dashboard.opt.index') }}">
                     <i class="material-icons">health_and_safety</i>
                     <span>Pengendalian OPT &amp; EWS</span>
@@ -144,6 +151,13 @@
                     <i class="material-icons">build_circle</i>
                     <span>Laporan Alsintan</span>
                     <span class="sidebar-badge-pill badge-soft-success">Form</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/fertilizer*') ? 'active' : '' }}" href="{{ route('dashboard.fertilizer.index') }}" title="Monitoring Usulan e-RDKK & Realisasi Penebusan Pupuk Subsidi">
+                    <i class="material-icons" style="color: #059669;">inventory_2</i>
+                    <span>Pupuk Bersubsidi</span>
+                    <span class="sidebar-badge-pill" style="background: #d1fae5; color: #065f46;">e-RDKK</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -226,6 +240,13 @@
                 </a>
             </li>
             <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/crop-distribution*') ? 'active' : '' }}" href="{{ route('dashboard.crop-distribution.index') }}" title="Sebaran Komoditas Padi vs Hortikultura (NDVI &amp; LSWI 2020-2026)">
+                    <i class="material-icons" style="color: #10b981;">pie_chart</i>
+                    <span>Sebaran Tanaman (NDVI)</span>
+                    <span class="sidebar-badge-pill" style="background: #d1fae5; color: #047857;">Satelit</span>
+                </a>
+            </li>
+            <li class="nav-item">
                 <a class="nav-link {{ Request::is('dashboard/opt-reports*') ? 'active' : '' }}" href="{{ route('dashboard.opt.index') }}">
                     <i class="material-icons">health_and_safety</i>
                     <span>Pengendalian OPT &amp; EWS</span>
@@ -246,6 +267,13 @@
                     <i class="material-icons">build_circle</i>
                     <span>Laporan Alsintan</span>
                     <span class="sidebar-badge-pill badge-soft-success">Form</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/fertilizer*') ? 'active' : '' }}" href="{{ route('dashboard.fertilizer.index') }}" title="Monitoring Usulan e-RDKK & Realisasi Penebusan Pupuk Subsidi">
+                    <i class="material-icons" style="color: #059669;">inventory_2</i>
+                    <span>Pupuk Bersubsidi</span>
+                    <span class="sidebar-badge-pill" style="background: #d1fae5; color: #065f46;">e-RDKK</span>
                 </a>
             </li>
             <li class="nav-item">
