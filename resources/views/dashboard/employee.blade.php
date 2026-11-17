@@ -3,39 +3,37 @@
 @include('dashboard.js.employee')
 
 @section('content')
-<div class="main-content-container container-fluid px-4 m-2">
-    <!-- Page Header -->
-    <div class="page-header row no-gutters py-4">
-        <div class="col-12 col-sm-4 text-sm-left mb-0">
-            <span class="text-uppercase page-subtitle">Dashboard</span>
-            <h3 class="page-title">DATA PEGAWAI</h3>
+<div class="main-content-container container-fluid px-4 py-3">
+    <!-- Page Header & Action Buttons -->
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 mt-2">
+        <div>
+            <span class="text-uppercase page-subtitle font-weight-bold" style="color: #64748b; font-size: 11px; letter-spacing: 1px;">DASHBOARD</span>
+            <h3 class="page-title font-weight-bold m-0" style="color: #0f172a; font-size: 1.65rem; letter-spacing: 0.5px;">DATA PEGAWAI</h3>
+        </div>
+        <div class="d-flex align-items-center flex-wrap gap-2 mt-3 mt-md-0">
+            <button type="button" class="btn btn-action-green btn-tambah mr-2" data-toggle="modal" data-target="#modalCRUD">
+                <i class="fas fa-plus mr-1.5"></i> Tambah Data
+            </button>
+            <button type="button" class="btn btn-action-green" data-toggle="modal" data-target="#modalImportEmployee">
+                <i class="fas fa-file-excel mr-1.5"></i> Import Data
+            </button>
         </div>
     </div>
 
     <div class="row">
-        <div class="col">
-            <div class="card card-small mb-4">
-                <div class="card-header border-bottom text-right">
-                    <!-- SUNTIKAN TOMBOL IMPORT DATA GREEN ELEGAN -->
-                    <button type="button" class="btn btn-success mr-2" data-toggle="modal" data-target="#modalImportEmployee">
-                        <i class="fas fa-file-excel"></i> Import Data
-                    </button>
-                    
-                    <button type="button" class="btn btn-primary btn-tambah" data-toggle="modal" data-target="#modalCRUD">
-                        <i class="fas fa-plus"></i> Tambah Data
-                    </button>
-                </div>
-                <div class="card-body p-3 text-center table-responsive table-main">
-                    <table class="table table-striped" id="table-1">
+        <div class="col-12">
+            <div class="card card-table-clean mb-4">
+                <div class="card-body p-3 table-responsive table-responsive-modern table-main">
+                    <table class="table table-farmers-clean" id="table-1" style="width: 100%; white-space: nowrap;">
                         <thead>
                             <tr>
-                                <th class="text-center">No</th>
-                                <th class="text-center">Nama</th>
-                                <th class="text-center">Email</th>
+                                <th class="text-center col-no" style="width: 45px;">No</th>
+                                <th>Nama</th>
+                                <th>Email</th>
                                 <th class="text-center">Role</th>
-                                <th class="text-center">Kecamatan</th>
-                                <th class="text-center">Wilayah Desa</th>
-                                <th class="text-center">#</th>
+                                <th>Kecamatan</th>
+                                <th>Wilayah Desa</th>
+                                <th class="text-center col-action" style="width: 90px;">#</th>
                             </tr>
                         </thead>
                     </table>

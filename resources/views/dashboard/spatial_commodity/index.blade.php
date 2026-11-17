@@ -100,6 +100,20 @@
     .suitability-badge-s2 { background: #3b82f6; color: #fff; }
     .suitability-badge-s3 { background: #f59e0b; color: #fff; }
     .suitability-badge-n  { background: #ef4444; color: #fff; }
+
+    /* Tombol Aksi Utama Tema Emerald SINORMATANI */
+    #btn-apply-analysis {
+        background-color: #047857 !important;
+        border-color: #047857 !important;
+        color: #ffffff !important;
+        transition: all 0.2s ease;
+    }
+    #btn-apply-analysis:hover {
+        background-color: #065f46 !important;
+        border-color: #065f46 !important;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 12px rgba(4, 120, 87, 0.28);
+    }
 </style>
 @endpush
 
@@ -116,7 +130,7 @@
         </div>
         <div class="col-12 col-md-4 text-md-right mt-2 mt-md-0">
             <span class="text-muted" style="font-size: 0.8rem;">
-                <i class="fas fa-database text-primary mr-1"></i> 15 SPT Tanah &bull; {{ number_format($kpi['total_poligon_lp2b'] ?? $kpi['total_poligon_lbs'] ?? 33359, 0, ',', '.') }} LP2B &bull; 1.751 Irigasi
+                <i class="fas fa-database text-success mr-1"></i> 15 SPT Tanah &bull; {{ number_format($kpi['total_poligon_lp2b'] ?? $kpi['total_poligon_lbs'] ?? 33359, 0, ',', '.') }} LP2B &bull; 1.751 Irigasi
             </span>
         </div>
     </div>
@@ -189,7 +203,7 @@
             <!-- Musim Tanam (MT) -->
             <div class="col-12 col-md-3 mb-2 mb-md-0">
                 <label class="text-muted font-weight-bold mb-1" style="font-size: 0.78rem;">
-                    <i class="fas fa-calendar-alt text-primary mr-1"></i> Musim Tanam (MT)
+                    <i class="fas fa-calendar-alt text-success mr-1"></i> Musim Tanam (MT)
                 </label>
                 <select id="filter-mt" class="form-control select2">
                     @foreach($seasons as $s)
@@ -219,7 +233,7 @@
                 <button type="button" class="btn btn-outline-secondary btn-sm mr-1" id="btn-reset-filter" title="Reset Filter">
                     <i class="fas fa-sync-alt mr-1"></i> Reset
                 </button>
-                <button type="button" class="btn btn-primary btn-sm font-weight-bold" id="btn-apply-analysis">
+                <button type="button" class="btn text-white btn-sm font-weight-bold shadow-sm" id="btn-apply-analysis" style="background-color: #047857; border-color: #047857;">
                     <i class="fas fa-search-location mr-1"></i> Muat Analisis
                 </button>
             </div>
@@ -252,7 +266,7 @@
                 <!-- Indikator Loading Overlay Peta -->
                 <div id="map-loading" class="position-absolute d-none" style="top:0; left:0; right:0; bottom:0; background:rgba(255,255,255,0.7); z-index:999; display:flex; align-items:center; justify-content:center;">
                     <div class="text-center">
-                        <div class="spinner-border text-primary" role="status"></div>
+                        <div class="spinner-border text-success" role="status"></div>
                         <div class="font-weight-bold text-dark mt-2" style="font-size:0.85rem;">Memuat Lapisan Spasial...</div>
                     </div>
                 </div>
@@ -263,7 +277,7 @@
         <div class="col-12 col-xl-4 mb-4">
             <div class="card gis-card p-3 agronomic-drawer">
                 <h6 class="font-weight-bold text-dark d-flex align-items-center mb-2" style="font-size: 0.95rem;">
-                    <i class="fas fa-microscope text-primary mr-2"></i>
+                    <i class="fas fa-microscope text-success mr-2"></i>
                     <span>Analisis Efek Lahan ke Tanaman</span>
                 </h6>
                 <p class="text-muted mb-3" style="font-size: 0.78rem; line-height: 1.4;">
@@ -276,7 +290,7 @@
                         <span class="font-weight-bold text-dark" style="font-size: 0.8rem;">
                             <i class="fas fa-cloud-sun-rain text-info mr-1"></i> Agroklimat Wilayah
                         </span>
-                        <span class="badge badge-soft-info" id="agro-location-badge">Banyuwangi</span>
+                        <span class="badge badge-success" id="agro-location-badge" style="background-color: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">Banyuwangi</span>
                     </div>
                     <div class="row no-gutters mt-2 text-center" style="font-size: 0.75rem;">
                         <div class="col-4 border-right">
@@ -309,7 +323,7 @@
                         </div>
                         <div class="d-flex justify-content-between mb-1">
                             <span class="text-muted">Pendaftar Komoditas Ini:</span>
-                            <strong id="stat-petani-komoditas" class="text-primary">0 Orang (0%)</strong>
+                            <strong id="stat-petani-komoditas" class="text-success">0 Orang (0%)</strong>
                         </div>
                         <div class="d-flex justify-content-between mb-1">
                             <span class="text-muted">Pembanding Padi Sawah:</span>
@@ -458,7 +472,7 @@
             legend.onAdd = function() {
                 const div = L.DomUtil.create('div', 'leaflet-gis-legend');
                 div.innerHTML = `
-                    <div class="font-weight-bold mb-1" style="font-size:0.8rem;"><i class="fas fa-layer-group text-primary mr-1"></i> Legenda Layer</div>
+                    <div class="font-weight-bold mb-1" style="font-size:0.8rem;"><i class="fas fa-layer-group text-success mr-1"></i> Legenda Layer</div>
                     <div class="legend-item"><span class="color-box" style="background:#10b981;"></span> S1: Sangat Sesuai (Lahan Ideal)</div>
                     <div class="legend-item"><span class="color-box" style="background:#3b82f6;"></span> S2: Cukup Sesuai (Syarat Ringan)</div>
                     <div class="legend-item"><span class="color-box" style="background:#f59e0b;"></span> S3: Sesuai Marginal (Perlu Input)</div>
@@ -932,7 +946,7 @@
                         </div>
                         <div id="spt-collapse-${idx}" class="collapse ${idx === 0 ? 'show' : ''}">
                             <div class="card-body p-2 bg-light" style="font-size:0.75rem; border-top:1px solid #e2e8f0;">
-                                <div class="mb-1"><b class="text-primary"><i class="fas fa-info-circle mr-1"></i> Efek ke Tanaman:</b> ${s.agronomic_impact}</div>
+                                <div class="mb-1"><b class="text-success"><i class="fas fa-info-circle mr-1"></i> Efek ke Tanaman:</b> ${s.agronomic_impact}</div>
                                 <div class="mb-1"><b class="text-success"><i class="fas fa-tools mr-1"></i> Rekomendasi Agronomi:</b> ${s.rekomendasi_teknis}</div>
                                 <div class="text-muted"><i class="fas fa-map mr-1"></i> Sebaran: ${s.sebaran} (${s.luas_ha.toLocaleString('id-ID')} Ha)</div>
                             </div>

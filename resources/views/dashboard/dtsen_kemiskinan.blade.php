@@ -10,21 +10,17 @@
 <div class="main-content-container container-fluid px-4 py-3">
 
     <!-- 1. PAGE HEADER & BREADCRUMB -->
-    <div class="page-header row no-gutters py-3 align-items-center border-bottom mb-3">
-        <div class="col-12 col-md-8">
-            <span class="text-uppercase page-subtitle text-muted font-weight-bold">
-                <i class="fas fa-shield-alt text-primary mr-1"></i> Validasi Sosial Ekonomi
-            </span>
-            <h4 class="page-title font-weight-bold text-dark m-0">
-                DTSEN KEMISKINAN &amp; CEK NIK PETANI
-            </h4>
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 mt-2">
+        <div>
+            <span class="text-uppercase page-subtitle font-weight-bold" style="color: #64748b; font-size: 11px; letter-spacing: 1px;">DASHBOARD</span>
+            <h3 class="page-title font-weight-bold m-0" style="color: #0f172a; font-size: 1.65rem; letter-spacing: 0.5px;">DTSEN KEMISKINAN &amp; CEK NIK PETANI</h3>
             <p class="text-muted small m-0 mt-1">
                 Sinkronisasi Basis Data Terpadu Kemiskinan (DTSEN) dengan Data Petani Terdaftar Kabupaten Banyuwangi.
             </p>
         </div>
-        <div class="col-12 col-md-4 text-md-right mt-2 mt-md-0">
-            <span class="badge-soft-info px-3 py-2 bg-white text-dark shadow-sm">
-                <i class="fas fa-database text-info mr-1"></i> Mode Komparasi Ganda
+        <div class="mt-2 mt-md-0">
+            <span class="badge px-3 py-2 font-weight-bold shadow-sm" style="background-color: #ecfdf5; color: #047857; border: 1.5px solid #a7f3d0; border-radius: 8px;">
+                <i class="fas fa-database text-success mr-1"></i> Mode Komparasi Ganda
             </span>
         </div>
     </div>
@@ -149,8 +145,8 @@
                         </div>
                         <input type="text" id="nik" class="form-control border-left-0 font-weight-bold" maxlength="16" placeholder="Masukkan 16 Digit NIK..." style="height: 46px; font-size: 1rem; letter-spacing: 1px;" required>
                     </div>
-                    <button type="submit" class="btn btn-primary px-4 font-weight-bold shadow-sm" style="height: 46px;">
-                        <i class="fas fa-search mr-1"></i> Periksa NIK
+                    <button type="submit" class="btn btn-action-green px-4 font-weight-bold shadow-sm" style="height: 46px;">
+                        <i class="fas fa-search mr-1.5"></i> Periksa NIK
                     </button>
                 </form>
             </div>
@@ -205,8 +201,8 @@
                 <i class="fas fa-hand-holding-heart text-success mr-2"></i> Riwayat Penerimaan Bantuan Pertanian
             </h6>
         </div>
-        <div class="card-body p-0 table-responsive">
-            <table class="table-modern">
+        <div class="card-body p-0 table-responsive table-responsive-modern">
+            <table class="table-farmers-clean w-100" style="white-space: nowrap;">
                 <thead>
                     <tr>
                         <th style="width: 10%;">Tahun</th>
@@ -236,13 +232,13 @@
                 <i class="fas fa-info-circle mr-1"></i> Audit Data
             </span>
         </div>
-        <div class="card-body p-0 table-responsive">
+        <div class="card-body p-0 table-responsive table-responsive-modern">
             <div class="p-3 bg-light border-bottom">
                 <small class="text-muted d-block">
                     <i class="fas fa-info-circle text-info mr-1"></i> <b>Catatan Analisis:</b> Kategori <i>Farmers Only (Belum Teridentifikasi di DTSEN)</i> menandakan petani tercatat di database dinas pertanian namun belum masuk dalam basis data kesejahteraan sosial, yang memerlukan pengecekan faktual administrasi kependudukan di lapangan.
                 </small>
             </div>
-            <table class="table-modern">
+            <table class="table-farmers-clean w-100" style="white-space: nowrap;">
                 <thead>
                     <tr>
                         <th style="width: 30%;">Nama Kecamatan</th>

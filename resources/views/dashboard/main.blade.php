@@ -1,71 +1,170 @@
 @extends('dashboard.template')
 @section('title', 'Dashboard')
 
-@include('dashboard.js.main')
-
-@section('content')
-
-<!-- GAYA CSS KHUSUS DASHBOARD REVAMP -->
+@push('styles')
+<!-- GAYA CSS KHUSUS DASHBOARD REVAMP: MODERN, BERSIH, INDAH & ELEGAN -->
 <style>
-    /* 1. Header Sambutan Modern */
+    /* 0. Latar Belakang Area Konten Utama: Soft Sage / Earthy Mint Green Lembut */
+    body,
+    .main-content,
+    .main-content-container {
+        background-color: #EDF2EE !important;
+    }
+
+    /* 0.1 Kontainer Kartu Modern Berlatar Putih Bersih (rounded-2xl) */
+    .card-modern {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px !important; /* rounded-2xl */
+        box-shadow: 0 4px 18px -2px rgba(11, 41, 23, 0.05);
+        overflow: hidden;
+    }
+
+    /* 1. Header Sambutan Modern: Emerald Forest Green Mewah & Bersih */
     .dashboard-welcome-banner {
-        background: linear-gradient(135deg, #1e3a8a 0%, #0d9488 100%);
-        border-radius: 14px;
+        background: linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%) !important;
+        border-radius: 1.25rem !important; /* rounded-2xl */
         padding: 24px 28px;
         color: #ffffff;
-        box-shadow: 0 10px 25px -5px rgba(13, 148, 136, 0.25);
+        box-shadow: 0 10px 25px -5px rgba(4, 120, 87, 0.28);
         margin-bottom: 24px;
         position: relative;
         overflow: hidden;
+        border: 1px solid rgba(255, 255, 255, 0.15);
     }
     .dashboard-welcome-banner::after {
         content: '';
         position: absolute;
         top: -40px;
         right: -40px;
-        width: 220px;
-        height: 220px;
-        background: rgba(255, 255, 255, 0.08);
+        width: 240px;
+        height: 240px;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0) 70%);
         border-radius: 50%;
         pointer-events: none;
     }
 
-    /* 2. Modern Program Chip Cards */
-    .stat-card,
-    .program-card-chip {
+    /* 2. Top 4 KPI Hero Metric Cards: Bersih, Rapi & Elegan (Seragam & Tidak Berantakan) */
+    .hero-metric-card {
         background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 12px 14px;
-        transition: all 0.2s ease-in-out;
-        height: 100%;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.03);
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 14px !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+        transition: all 0.22s ease-in-out !important;
     }
-    .stat-card:hover,
-    .program-card-chip:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 10px 18px -4px rgba(0, 0, 0, 0.08);
-        border-color: #cbd5e1;
+    .hero-metric-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px -3px rgba(0, 0, 0, 0.08) !important;
+        border-color: #cbd5e1 !important;
     }
-    .stat-circle,
-    .program-circle-badge {
-        min-width: 44px;
-        height: 44px;
+    .hero-metric-icon {
+        width: 48px;
+        height: 48px;
         border-radius: 12px;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 0 6px;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+    .hero-metric-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        margin-bottom: 2px;
+    }
+    .hero-metric-value {
+        font-size: 1.65rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+    .hero-metric-badge {
+        font-size: 11px;
+        font-weight: 600;
+        padding: 3px 9px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+    }
+    .badge-soft-blue {
+        background-color: #eff6ff !important;
+        color: #1d4ed8 !important;
+        border: 1px solid #dbeafe !important;
+    }
+    .badge-soft-purple {
+        background-color: #f5f3ff !important;
+        color: #6d28d9 !important;
+        border: 1px solid #ede9fe !important;
+    }
+    .badge-soft-success {
+        background-color: #ecfdf5 !important;
+        color: #047857 !important;
+        border: 1px solid #d1fae5 !important;
+    }
+    .badge-soft-warning {
+        background-color: #fffbeb !important;
+        color: #b45309 !important;
+        border: 1px solid #fef3c7 !important;
+    }
+
+    /* 3. Modern Program Chip Cards: Grid 2 Baris (Grid 2x2) Rapi & Compact */
+    .program-grid-2x2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+    @media (max-width: 767.98px) {
+        .program-grid-2x2 {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .program-stat-card-item {
+        cursor: pointer;
+        min-width: 0;
+    }
+    .stat-card,
+    .program-card-chip {
+        background: #ffffff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 11px 16px;
+        transition: all 0.2s ease-in-out;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+        position: relative;
+        user-select: none;
+    }
+    .stat-card:hover,
+    .program-card-chip:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 18px -3px rgba(16, 185, 129, 0.16) !important;
+        border-color: #10b981 !important;
+    }
+    .stat-circle,
+    .program-circle-badge {
+        min-width: 42px;
+        width: 42px;
+        height: 42px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 4px;
         flex-shrink: 0;
         color: #ffffff;
-        font-weight: 700;
-        font-size: 13.5px;
+        font-weight: 800;
+        font-size: 15px;
         line-height: 1;
         text-align: center;
-        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+        box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12);
     }
     .stat-text-wrap,
     .program-text-wrap {
@@ -77,113 +176,53 @@
     .stat-program-title,
     .program-title-text {
         font-weight: 700;
-        font-size: 13px;
+        font-size: 13.5px;
         color: #1e293b;
         line-height: 1.35;
-        word-wrap: break-word;
-        overflow-wrap: break-word;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
     }
     .stat-program-label,
     .program-sub-label {
-        font-size: 11px;
+        font-size: 11.5px;
         color: #64748b;
         font-weight: 500;
         margin-top: 2px;
     }
 
-
-    /* 2.1 Hover-Expand Container Rekapitulasi Program */
-    .program-summary-box {
-        max-height: 86px;
-        overflow: hidden;
-        position: relative;
-        transition: max-height 0.45s cubic-bezier(0.4, 0, 0.2, 1);
-        padding-bottom: 2px;
-    }
-    .program-summary-box:hover,
-    .program-summary-box.is-expanded {
-        max-height: 1200px;
-    }
-    .program-summary-fade {
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        height: 38px;
-        background: linear-gradient(to top, #ffffff 20%, rgba(255, 255, 255, 0.85) 65%, transparent 100%);
-        pointer-events: none;
-        display: flex;
-        align-items: flex-end;
-        justify-content: center;
-        padding-bottom: 4px;
-        transition: opacity 0.3s ease;
-        z-index: 5;
-    }
-    .program-summary-box:hover .program-summary-fade,
-    .program-summary-box.is-expanded .program-summary-fade {
-        opacity: 0;
-        pointer-events: none;
-    }
-    .program-fade-hint {
-        font-size: 11px;
-        font-weight: 600;
-        color: #0d9488;
-        background: #ffffff;
-        padding: 3px 12px;
-        border-radius: 20px;
-        border: 1px solid rgba(13, 148, 136, 0.3);
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-    }
-
-    /* Program Card Chip Interactive & Selected Styles */
-    .program-card-chip,
-    .stat-card {
-        cursor: pointer;
-        position: relative;
-        user-select: none;
-        transition: all 0.2s ease-in-out;
-        border: 1.5px solid #e2e8f0;
-    }
-    .program-card-chip:hover,
-    .stat-card:hover {
-        transform: translateY(-2px);
-        border-color: #0d9488;
-        box-shadow: 0 8px 18px rgba(13, 148, 136, 0.15) !important;
-    }
     .program-stat-card-item.selected-card .program-card-chip,
     .program-stat-card-item.selected-card .stat-card {
-        border-color: #0d9488 !important;
-        background: #f0fdfa !important;
-        box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.25) !important;
+        border-color: #059669 !important;
+        background: #f0fdf4 !important;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22) !important;
     }
     .program-stat-card-item.selected-card .program-title-text,
     .program-stat-card-item.selected-card .stat-program-title {
-        color: #0f766e !important;
+        color: #065f46 !important;
     }
     .program-active-badge {
         position: absolute;
         top: -7px;
         right: -7px;
-        width: 20px;
-        height: 20px;
+        width: 22px;
+        height: 22px;
         border-radius: 50%;
-        background: #0d9488;
+        background: #059669;
         color: #ffffff;
         display: none;
         align-items: center;
         justify-content: center;
-        font-size: 10px;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.2);
-        z-index: 2;
+        font-size: 11px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+        border: 2px solid #ffffff;
+        z-index: 4;
     }
     .program-stat-card-item.selected-card .program-active-badge {
         display: flex !important;
     }
 
-    /* 3. Filter & Form Control Styling */
+    /* 4. Filter & Form Control Styling */
     .filter-peta-bersih {
         height: 38px !important;
         padding: 6px 12px !important;
@@ -196,15 +235,15 @@
         transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
     .filter-peta-bersih:focus {
-        border-color: #0d9488 !important;
-        box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15) !important;
+        border-color: #10b981 !important;
+        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2) !important;
         outline: none !important;
     }
     .filter-peta-bersih[multiple] {
         overflow-y: auto !important;
     }
 
-    /* Tab Pills Mode */
+    /* Tab Pills Mode Interaktif */
     .tab-pills-mode .nav-link {
         font-weight: 700;
         padding: 8px 18px !important;
@@ -213,13 +252,18 @@
         color: #475569;
         transition: all 0.2s ease;
     }
-    .tab-pills-mode .nav-link.active {
-        background: linear-gradient(135deg, #0d9488 0%, #059669 100%) !important;
+    .tab-pills-mode .nav-link#tab-bantuan.active {
+        background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
         color: #ffffff !important;
-        box-shadow: 0 4px 10px rgba(13, 148, 136, 0.25);
+        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.35);
+    }
+    .tab-pills-mode .nav-link#tab-gap.active {
+        background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+        color: #ffffff !important;
+        box-shadow: 0 4px 12px rgba(245, 158, 11, 0.35);
     }
 
-    /* Container Choropleth Legend */
+    /* 5. Legenda Peta Mode Analisis Kesenjangan (Gap Legend) */
     #gap-legend {
         position: absolute;
         bottom: 24px;
@@ -258,24 +302,28 @@
 
     /* Banner info mode gap */
     #gap-info-banner {
-        background-color: #fff7ed;
-        border-left: 4px solid #f97316;
+        background-color: #fffbeb;
+        border-left: 4px solid #f59e0b;
         padding: 10px 14px;
         border-radius: 6px;
         font-size: 12.5px;
         margin-bottom: 14px;
-        color: #7c2d12;
+        color: #92400e;
     }
 </style>
+@endpush
 
+@include('dashboard.js.main')
+
+@section('content')
 <div class="main-content-container container-fluid px-4 py-3">
 
-    <!-- 1. BANNER SAMBUTAN DASHBOARD REVAMP -->
+    <!-- 1. BANNER SAMBUTAN DASHBOARD -->
     <div class="dashboard-welcome-banner d-flex flex-column flex-md-row align-items-md-center justify-content-between position-relative">
         <div class="position-relative" style="z-index: 2;">
             <div class="d-flex align-items-center mb-1">
-                <span class="d-inline-flex align-items-center justify-content-center rounded mr-2" style="width: 28px; height: 28px; background: rgba(255, 255, 255, 0.2);">
-                    <i class="fas fa-seedling text-white" style="font-size: 14px;"></i>
+                <span class="d-inline-flex align-items-center justify-content-center rounded mr-2" style="width: 32px; height: 32px; background: rgba(255, 255, 255, 0.2);">
+                    <i class="fas fa-seedling text-white" style="font-size: 15px;"></i>
                 </span>
                 <h3 class="font-weight-bold text-white mb-0" style="letter-spacing: 0.5px; font-size: 1.55rem;">
                     SINORMATANI BANYUWANGI
@@ -284,91 +332,74 @@
             <p class="mb-3 text-white-50" style="font-size: 13px;">
                 Sistem Informasi Monitoring Bantuan Pertanian &bull; Pemerintah Kabupaten Banyuwangi
             </p>
-            <div class="d-inline-flex align-items-center px-3 py-1 text-white rounded-pill shadow-sm" style="background: rgba(255, 255, 255, 0.18); backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, 0.25); font-size: 12.5px; font-weight: 500;">
+            <div class="d-inline-flex align-items-center px-3 py-1.5 text-white rounded-pill shadow-sm" style="background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(8px); border: 1px solid rgba(255, 255, 255, 0.28); font-size: 12.5px; font-weight: 500;">
                 <span class="mr-1.5">👋</span> Selamat Datang kembali, <strong class="ml-1 text-white font-weight-bold">{{ $user->name ?? 'Admin' }}</strong>!
             </div>
         </div>
         <div class="mt-3 mt-md-0 text-md-right shrink-0 position-relative" style="z-index: 2;">
-            <div class="bg-white text-dark px-3 py-2 shadow-sm d-inline-flex align-items-center" style="border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.4);">
-                <div class="rounded mr-2.5 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: #f0fdfa; color: #0d9488; font-size: 15px;">
+            <div class="bg-white text-dark px-3 py-2 shadow-sm d-inline-flex align-items-center" style="border-radius: 12px; border: 1px solid #e2e8f0;">
+                <div class="rounded mr-2.5 d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; background: #ecfdf5; color: #059669; font-size: 16px;">
                     <i class="far fa-calendar-alt"></i>
                 </div>
                 <div class="text-left leading-tight">
-                    <div class="text-muted text-uppercase font-weight-bold" style="font-size: 10px; letter-spacing: 0.5px;">Tanggal Sistem</div>
-                    <div class="font-weight-bold text-dark" style="font-size: 12.5px;">{{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }}</div>
+                    <div class="text-muted text-uppercase font-weight-bold" style="font-size: 10px; letter-spacing: 0.5px; color: #64748b !important;">Tanggal Sistem</div>
+                    <div class="font-weight-bold" style="font-size: 12.5px; color: #0f172a;">{{ \Carbon\Carbon::now()->translatedFormat('l, d F Y') }}</div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- 2. TOP 4 KPI HERO METRIC CARDS -->
-    <div class="row mb-4">
-        <!-- Card 1: Total Petani -->
-        <div class="col-12 col-sm-6 col-lg-3 mb-3">
+    <!-- 2. 5 METRIK UTAMA DASHBOARD: ELEVATED WHITE CARDS (GRID 2 BARIS: 3 ATAS, 2 BAWAH) -->
+    <!-- BARIS 1: 3 KARTU ATAS -->
+    <div class="row mb-2">
+        <!-- Card 1: Total Kelompok Tani (Poktan) -->
+        <div class="col-12 col-md-4 mb-3">
             <div class="hero-metric-card p-3 h-100">
                 <div class="d-flex align-items-center">
-                    <div class="hero-metric-icon mr-3" style="background: rgba(14, 165, 233, 0.12); color: #0284c7;">
+                    <div class="hero-metric-icon mr-3" style="background: #f5f3ff; color: #7c3aed;">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <div>
+                        <div class="hero-metric-title">Total Poktan</div>
+                        <div class="hero-metric-value">{{ number_format($totalPoktan ?? $jumlahPoktan ?? 0) }}</div>
+                        <span class="hero-metric-badge badge-soft-purple mt-1">
+                            <i class="fas fa-id-badge"></i> Kelompok Tani Terdaftar
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2: Total Petani -->
+        <div class="col-12 col-md-4 mb-3">
+            <div class="hero-metric-card p-3 h-100">
+                <div class="d-flex align-items-center">
+                    <div class="hero-metric-icon mr-3" style="background: #eff6ff; color: #2563eb;">
                         <i class="fas fa-users"></i>
                     </div>
                     <div>
                         <div class="hero-metric-title">Total Petani</div>
-                        <div class="hero-metric-value">{{ number_format($jumlahPetani ?? 0) }}</div>
-                        <span class="hero-metric-badge badge-soft-info mt-1">
-                            <i class="fas fa-check-circle"></i> Terdata
+                        <div class="hero-metric-value">{{ number_format($totalPetani ?? $jumlahPetani ?? 0) }}</div>
+                        <span class="hero-metric-badge badge-soft-blue mt-1">
+                            <i class="fas fa-check-circle"></i> Basis Data Petani
                         </span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Card 2: Kelompok Tani (Poktan) -->
-        <div class="col-12 col-sm-6 col-lg-3 mb-3">
+        <!-- Card 3: Total Gapoktan -->
+        <div class="col-12 col-md-4 mb-3">
             <div class="hero-metric-card p-3 h-100">
                 <div class="d-flex align-items-center">
-                    <div class="hero-metric-icon mr-3" style="background: rgba(139, 92, 246, 0.12); color: #7c3aed;">
-                        <i class="fas fa-layer-group"></i>
+                    <div class="hero-metric-icon mr-3" style="background: #fffbeb; color: #d97706;">
+                        <i class="fas fa-sitemap"></i>
                     </div>
                     <div>
-                        <div class="hero-metric-title">Kelompok Tani</div>
-                        <div class="hero-metric-value">{{ number_format($jumlahPoktan ?? 0) }}</div>
-                        <span class="hero-metric-badge badge-soft-primary mt-1">
-                            <i class="fas fa-id-badge"></i> Poktan / UPJA
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Card 3: Realisasi Bantuan -->
-        <div class="col-12 col-sm-6 col-lg-3 mb-3">
-            <div class="hero-metric-card p-3 h-100">
-                <div class="d-flex align-items-center">
-                    <div class="hero-metric-icon mr-3" style="background: rgba(16, 185, 129, 0.12); color: #059669;">
-                        <i class="fas fa-hand-holding-heart"></i>
-                    </div>
-                    <div>
-                        <div class="hero-metric-title">Bantuan Tersalurkan</div>
-                        <div class="hero-metric-value">{{ number_format($jumlahBantuan ?? 0) }}</div>
-                        <span class="hero-metric-badge badge-soft-success mt-1">
-                            <i class="fas fa-boxes"></i> Unit / Paket
-                        </span>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Card 4: Laporan Alsintan -->
-        <div class="col-12 col-sm-6 col-lg-3 mb-3">
-            <div class="hero-metric-card p-3 h-100">
-                <div class="d-flex align-items-center">
-                    <div class="hero-metric-icon mr-3" style="background: rgba(245, 158, 11, 0.12); color: #d97706;">
-                        <i class="fas fa-cogs"></i>
-                    </div>
-                    <div>
-                        <div class="hero-metric-title">Laporan Alsintan</div>
-                        <div class="hero-metric-value">{{ number_format($jumlahAlsintan ?? 0) }}</div>
+                        <div class="hero-metric-title">Total Gapoktan</div>
+                        <div class="hero-metric-value">{{ number_format($totalGapoktan ?? 0) }}</div>
                         <span class="hero-metric-badge badge-soft-warning mt-1">
-                            <i class="fas fa-clipboard-check"></i> Monitoring
+                            <i class="fas fa-network-wired"></i> Gabungan Poktan
                         </span>
                     </div>
                 </div>
@@ -376,61 +407,88 @@
         </div>
     </div>
 
-    <!-- 3. SEBARAN PROGRAM BANTUAN (HOVER-EXPAND BOX & INTERAKTIF PETA) -->
+    <!-- BARIS 2: 2 KARTU BAWAH (PROPORSIONAL & TIDAK PADAT) -->
+    <div class="row mb-4">
+        <!-- Card 4: Total Subsektor -->
+        <div class="col-12 col-md-6 mb-3">
+            <div class="hero-metric-card p-3 h-100">
+                <div class="d-flex align-items-center">
+                    <div class="hero-metric-icon mr-3" style="background: #ecfdf5; color: #059669;">
+                        <i class="fas fa-seedling"></i>
+                    </div>
+                    <div>
+                        <div class="hero-metric-title">Total Subsektor</div>
+                        <div class="hero-metric-value">{{ number_format($totalSubsektor ?? 5) }} <span style="font-size: 1rem; font-weight: 600; color: #64748b;">Subsektor</span></div>
+                        <span class="hero-metric-badge badge-soft-success mt-1">
+                            <i class="fas fa-leaf"></i> Pangan, Hortikultura, Perkebunan, Peternakan
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 5: Total Luas Lahan -->
+        <div class="col-12 col-md-6 mb-3">
+            <div class="hero-metric-card p-3 h-100">
+                <div class="d-flex align-items-center">
+                    <div class="hero-metric-icon mr-3" style="background: #f0fdfa; color: #0d9488;">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <div>
+                        <div class="hero-metric-title">Total Luas Lahan</div>
+                        <div class="hero-metric-value">{{ number_format($totalLuasLahan ?? 0, 2, ',', '.') }} <span style="font-size: 1.1rem; font-weight: 700; color: #059669;">Ha</span></div>
+                        <span class="hero-metric-badge mt-1" style="background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd;">
+                            <i class="fas fa-vector-square"></i> Luas Hamparan Terverifikasi
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. SEBARAN PROGRAM BANTUAN (GRID 2 BARIS / 2x2 RAPI & COMPACT) -->
     <div class="card-modern mb-4 p-3 position-relative">
-        <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 border-bottom pb-2">
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3 border-bottom pb-2">
             <div>
                 <h6 class="m-0 font-weight-bold text-dark d-inline-flex align-items-center">
-                    <i class="fas fa-th-large text-primary mr-2"></i> Rekapitulasi Program Bantuan Pertanian
-                    <span class="badge badge-pill badge-light border text-muted ml-2 font-weight-normal" style="font-size: 11px;">
+                    <i class="fas fa-th-large mr-2" style="color: #059669;"></i> Rekapitulasi Program Bantuan Pertanian
+                    <span class="badge badge-pill ml-2 font-weight-bold" style="font-size: 11px; background: #fef3c7; color: #b45309; border: 1px solid #fde68a;">
                         {{ count($programs) }} Program
                     </span>
                 </h6>
                 <small class="text-muted d-block mt-0.5">
-                    <i class="fas fa-mouse-pointer text-teal mr-1" style="color: #0d9488;"></i> Klik kartu program untuk memfilter peta secara langsung
+                    <i class="fas fa-mouse-pointer mr-1" style="color: #059669;"></i> Klik kartu program untuk memfilter peta secara langsung
                 </small>
             </div>
             <div class="d-flex align-items-center mt-1 mt-md-0">
-                <button type="button" id="btn-reset-program-filter" class="btn btn-sm btn-outline-secondary mr-2 py-1 px-2" style="font-size: 11px; display: none;">
+                <button type="button" id="btn-reset-program-filter" class="btn btn-sm btn-outline-secondary py-1 px-2.5" style="font-size: 11px; display: none; border-radius: 6px;">
                     <i class="fas fa-undo mr-1"></i> Reset Filter Peta
-                </button>
-                <button type="button" id="btn-toggle-program-expand" class="btn btn-sm btn-light border py-1 px-2 text-secondary" style="font-size: 11px;" title="Buka / Ciutkan Tampilan Penuh">
-                    <span class="expand-text"><i class="fas fa-chevron-down mr-1"></i> Buka Semua</span>
                 </button>
             </div>
         </div>
 
-        <!-- CONTAINER DENGAN FITUR HOVER EXPAND -->
-        <div id="program-summary-box" class="program-summary-box">
-            <div class="row" id="program-summary-container">
-                @foreach ($programs as $program)
-                    <div class="col-12 col-sm-6 col-lg-3 mb-3 program-stat-card-item" data-program-id="{{ $program->id }}">
-                        <div class="program-card-chip position-relative">
-                            <!-- Indikator Checkmark saat Terpilih di Peta -->
-                            <span class="program-active-badge"><i class="fas fa-check"></i></span>
+        <!-- TATA LETAK GRID 2 BARIS (GRID 2x2) -->
+        <div id="program-summary-container" class="program-grid-2x2">
+            @foreach ($programs as $program)
+                <div class="program-stat-card-item" data-program-id="{{ $program->id }}">
+                    <div class="program-card-chip position-relative h-100">
+                        <!-- Indikator Checkmark saat Terpilih di Peta -->
+                        <span class="program-active-badge"><i class="fas fa-check"></i></span>
 
-                            <!-- Bulatan Berisi Angka Jumlah Petani -->
-                            <div class="program-circle-badge" style="background-color: {{ $program->color ?? '#0d9488' }};" title="{{ number_format($program->jumlah_petani ?? 0) }} Penerima">
-                                {{ number_format($program->jumlah_petani ?? 0) }}
-                            </div>
-                            <!-- Judul Program (Wrap) & Label -->
-                            <div class="program-text-wrap">
-                                <div class="program-title-text" title="{{ $program->name }}">{{ $program->name }}</div>
-                                <div class="program-sub-label">
-                                    <i class="fas fa-user-check text-success mr-1"></i> Penerima Bantuan
-                                </div>
+                        <!-- Bulatan Berisi Angka Jumlah Petani -->
+                        <div class="program-circle-badge" style="background-color: {{ $program->color ?? '#059669' }};" title="{{ number_format($program->jumlah_petani ?? 0) }} Penerima">
+                            {{ number_format($program->jumlah_petani ?? 0) }}
+                        </div>
+                        <!-- Judul Program (Wrap) & Label -->
+                        <div class="program-text-wrap">
+                            <div class="program-title-text" title="{{ $program->name }}">{{ $program->name }}</div>
+                            <div class="program-sub-label">
+                                <i class="fas fa-user-check text-success mr-1"></i> Penerima Bantuan
                             </div>
                         </div>
                     </div>
-                @endforeach
-            </div>
-
-            <!-- Fade Overlay di Bagian Bawah Baris Pertama (Membuka / Hilang saat Hover) -->
-            <div class="program-summary-fade">
-                <span class="program-fade-hint">
-                    <i class="fas fa-chevron-down mr-1"></i> Arahkan kursor atau klik untuk melihat semua program ({{ count($programs) }})
-                </span>
-            </div>
+                </div>
+            @endforeach
         </div>
     </div>
 
@@ -441,7 +499,7 @@
                 <div class="card-header border-bottom bg-white d-flex flex-column flex-md-row justify-content-between align-items-md-center py-3">
                     <div class="mb-2 mb-md-0">
                         <h5 class="m-0 font-weight-bold text-dark">
-                            <i class="fas fa-map-marked-alt text-teal mr-2" style="color: #0d9488;"></i> Peta Spasial Geografis Bantuan
+                            <i class="fas fa-map-marked-alt mr-2" style="color: #059669;"></i> Peta Spasial Geografis Bantuan
                         </h5>
                         <small class="text-muted">Pilih mode tampilan untuk melihat sebaran titik bantuan atau analisis gap antar desa.</small>
                     </div>
@@ -468,7 +526,7 @@
                             <div class="row">
                                 <div class="col-md-3 mb-2">
                                     <label class="filter-label-clean">
-                                        <i class="fas fa-hand-holding-heart mr-1 text-teal" style="color: #0d9488;"></i> Program Bantuan
+                                        <i class="fas fa-hand-holding-heart mr-1" style="color: #059669;"></i> Program Bantuan
                                     </label>
                                     <select id="filter" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Semua Program...">
                                         @foreach ($programs as $program)
@@ -478,14 +536,14 @@
                                 </div>
                                 <div class="col-md-3 mb-2">
                                     <label class="filter-label-clean">
-                                        <i class="fas fa-map-marker-alt mr-1 text-teal" style="color: #0d9488;"></i> Kecamatan
+                                        <i class="fas fa-map-marker-alt mr-1" style="color: #059669;"></i> Kecamatan
                                     </label>
                                     <select id="filter-map-district" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Pilih Kecamatan...">
                                     </select>
                                 </div>
                                 <div class="col-md-3 mb-2">
                                     <label class="filter-label-clean">
-                                        <i class="fas fa-calendar mr-1 text-teal" style="color: #0d9488;"></i> Tahun
+                                        <i class="fas fa-calendar mr-1" style="color: #059669;"></i> Tahun
                                     </label>
                                     <select id="filter-map-year" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Semua Tahun...">
                                         @for ($i = date('Y'); $i >= 2020; $i--)
@@ -495,7 +553,7 @@
                                 </div>
                                 <div class="col-md-3 mb-2">
                                     <label class="filter-label-clean">
-                                        <i class="fas fa-user-tie mr-1 text-teal" style="color: #0d9488;"></i> Petugas Lapang
+                                        <i class="fas fa-user-tie mr-1" style="color: #059669;"></i> Petugas Lapang
                                     </label>
                                     <select id="filter-map-officer" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Semua Petugas...">
                                     </select>
@@ -514,7 +572,7 @@
                             <div class="row">
                                 <div class="col-md-4 mb-2">
                                     <label class="filter-label-clean">
-                                        <i class="fas fa-hand-holding-heart mr-1 text-teal" style="color: #0d9488;"></i> Program Bantuan <span class="text-muted small ml-1">(opsional)</span>
+                                        <i class="fas fa-hand-holding-heart mr-1" style="color: #059669;"></i> Program Bantuan <span class="text-muted small ml-1">(opsional)</span>
                                     </label>
                                     <select id="filter-gap-program" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Semua Program...">
                                         @foreach ($programs as $program)
@@ -524,7 +582,7 @@
                                 </div>
                                 <div class="col-md-3 mb-2">
                                     <label class="filter-label-clean">
-                                        <i class="fas fa-calendar mr-1 text-teal" style="color: #0d9488;"></i> Tahun <span class="text-muted small ml-1">(opsional)</span>
+                                        <i class="fas fa-calendar mr-1" style="color: #059669;"></i> Tahun <span class="text-muted small ml-1">(opsional)</span>
                                     </label>
                                     <select id="filter-gap-year" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Semua Tahun...">
                                         @for ($i = date('Y'); $i >= 2020; $i--)
@@ -534,7 +592,7 @@
                                 </div>
                                 <div class="col-md-5 mb-2">
                                     <label class="filter-label-clean d-block">
-                                        <i class="fas fa-users mr-1 text-teal" style="color: #0d9488;"></i> Status Poktan
+                                        <i class="fas fa-users mr-1" style="color: #059669;"></i> Status Poktan
                                     </label>
                                     <div class="btn-group btn-group-sm btn-group-toggle" data-toggle="buttons" id="filter-poktan-status-group" style="margin-top:2px;">
                                         <label class="btn btn-outline-secondary active">
@@ -557,14 +615,14 @@
                             <div class="row mt-2 pt-2 border-top">
                                 <div class="col-md-4 mb-2">
                                     <label class="filter-label-clean">
-                                        <i class="fas fa-map-marker-alt mr-1 text-teal" style="color: #0d9488;"></i> Kecamatan
+                                        <i class="fas fa-map-marker-alt mr-1" style="color: #059669;"></i> Kecamatan
                                     </label>
                                     <select id="filter-gap-district" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Pilih Kecamatan..." disabled>
                                     </select>
                                 </div>
                                 <div class="col-md-6 mb-2">
                                     <label class="filter-label-clean">
-                                        <i class="fas fa-map-pin mr-1 text-teal" style="color: #0d9488;"></i> Desa
+                                        <i class="fas fa-map-pin mr-1" style="color: #059669;"></i> Desa
                                     </label>
                                     <select id="filter-gap-subdistrict" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Pilih kecamatan dulu..." disabled>
                                     </select>

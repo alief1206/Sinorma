@@ -678,8 +678,8 @@
                     const items = res && res.data ? res.data : [];
                     if (items.length === 0) {
                         container.append(`
-                            <div class="col-12">
-                                <div class="alert alert-light border text-muted text-center py-3 mb-3">
+                            <div style="grid-column: 1 / -1;">
+                                <div class="alert alert-light border text-muted text-center py-3 mb-0">
                                     <i class="fa fa-info-circle"></i> Tidak ada data ringkasan untuk filter ini.
                                 </div>
                             </div>
@@ -689,19 +689,21 @@
 
                     items.forEach(function (item) {
                         const safeName  = escapeHtml(item.name || '-');
-                        const safeColor = item.color || '#007bff';
+                        const safeColor = item.color || '#059669';
                         const formatted = formatNumber(item.jumlah_petani || 0);
 
                         container.append(`
-                            <div class="col-12 col-sm-6 col-lg-3 mb-3 program-stat-card-item" data-program-id="${item.id}">
-                                <div class="stat-card shadow-sm position-relative">
+                            <div class="program-stat-card-item" data-program-id="${item.id}">
+                                <div class="program-card-chip position-relative h-100">
                                     <span class="program-active-badge"><i class="fas fa-check"></i></span>
-                                    <div class="stat-circle" style="background-color: ${safeColor};" title="${formatted} Petani">
-                                        <span class="stat-circle-value">${formatted}</span>
+                                    <div class="program-circle-badge" style="background-color: ${safeColor};" title="${formatted} Penerima">
+                                        ${formatted}
                                     </div>
-                                    <div class="stat-text-wrap">
-                                        <span class="stat-program-title" title="${safeName}">${safeName}</span>
-                                        <span class="stat-program-label"><i class="fa fa-user me-1"></i> Petani Penerima</span>
+                                    <div class="program-text-wrap">
+                                        <div class="program-title-text" title="${safeName}">${safeName}</div>
+                                        <div class="program-sub-label">
+                                            <i class="fas fa-user-check text-success mr-1"></i> Penerima Bantuan
+                                        </div>
                                     </div>
                                 </div>
                             </div>
