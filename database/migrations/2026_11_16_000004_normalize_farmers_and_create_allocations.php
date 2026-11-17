@@ -44,12 +44,21 @@ return new class extends Migration
         }
 
         // Update nilai farmer_group_id jika masih ada yang null
-        DB::statement("
-            UPDATE data_helps dh
-            JOIN backup_farmers_pre_norm f ON dh.farmer_id = f.id
-            SET dh.farmer_group_id = f.farmer_group_id
-            WHERE dh.farmer_group_id IS NULL
-        ");
+        if (Schema::hasTable('backup_farmers_pre_norm')) {
+            DB::statement("
+                UPDATE data_helps dh
+                JOIN backup_farmers_pre_norm f ON dh.farmer_id = f.id
+                SET dh.farmer_group_id = f.farmer_group_id
+                WHERE dh.farmer_group_id IS NULL
+            ");
+        } elseif (Schema::hasColumn('farmers', 'farmer_group_id')) {
+            DB::statement("
+                UPDATE data_helps dh
+                JOIN farmers f ON dh.farmer_id = f.id
+                SET dh.farmer_group_id = f.farmer_group_id
+                WHERE dh.farmer_group_id IS NULL
+            ");
+        }
 
         // 3. Buat table mapping persisten berindeks agar eksekusi ultra-cepat
         DB::statement("DROP TABLE IF EXISTS _tmp_farmer_nik_map");
