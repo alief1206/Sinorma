@@ -1,4 +1,4 @@
-    @extends('dashboard.template')
+@extends('dashboard.template')
 @section('title', 'Data Petani')
 
 @push('styles')
