@@ -2,7 +2,73 @@
 @section('title', 'Sebaran Komoditas Tanaman (NDVI & LSWI 2020 - 2026)')
 
 @push('styles')
+<link rel="stylesheet" href="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.14.2/dist/leaflet-geoman.css" />
 <style>
+    /* ═══════════════════════════════════════════════════════════════════
+       DIGITASI & SATELLITE TOOLBAR STYLING
+       ═══════════════════════════════════════════════════════════════════ */
+    .pulse-btn {
+        animation: pulseAnimation 1.8s infinite;
+    }
+    @keyframes pulseAnimation {
+        0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+        70% { box-shadow: 0 0 0 10px rgba(16, 185, 129, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .digitize-toolbar-bar {
+        background: #ffffff;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 8px 14px;
+        position: relative;
+        z-index: 1010;
+    }
+    .engine-dropdown-menu {
+        min-width: 330px;
+        border-radius: 12px;
+        border: 1px solid #cbd5e1;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+        z-index: 1060 !important;
+        animation: fadeInFast 0.15s ease-in-out;
+    }
+    @keyframes fadeInFast {
+        from { opacity: 0; transform: translateY(-4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .engine-opt-card {
+        transition: all 0.18s ease;
+        border: 1.5px solid transparent;
+        text-decoration: none !important;
+    }
+    .engine-opt-card:hover {
+        background-color: #f8fafc !important;
+    }
+    .engine-opt-card.active-default {
+        background-color: #f0fdf4 !important;
+        border-color: #86efac !important;
+    }
+    .engine-opt-card.active-live {
+        background-color: #eff6ff !important;
+        border-color: #93c5fd !important;
+    }
+    .map-cursor-tracker-pill {
+        position: absolute;
+        bottom: 14px;
+        left: 14px;
+        z-index: 1000;
+        background: rgba(255, 255, 255, 0.94);
+        backdrop-filter: blur(6px);
+        border: 1px solid #cbd5e1;
+        border-radius: 20px;
+        padding: 4px 12px;
+        font-size: 11px;
+        font-weight: 600;
+        color: #1e293b;
+        pointer-events: none;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
     /* ═══════════════════════════════════════════════════════════════════
        HERO BANNER ELEGAN & MODERN
        ═══════════════════════════════════════════════════════════════════ */
@@ -405,7 +471,141 @@
                         </button>
                     </div>
                 </div>
-                <div id="mapCropDistribution"></div>
+
+                <!-- ═══════════════════════════════════════════════════════════════════
+                     TOOLBAR DIGITASI LAHAN, JUMP KOORDINAT & SATELLITE ENGINE
+                     ═══════════════════════════════════════════════════════════════════ -->
+                <div class="digitize-toolbar-bar d-flex flex-wrap align-items-center justify-content-between" style="gap: 8px;">
+                    <div class="d-flex flex-wrap align-items-center" style="gap: 6px;">
+                        <!-- Tombol Mulai Digitasi -->
+                        <button type="button" class="btn btn-xs btn-primary font-weight-bold shadow-sm" id="btnToggleDraw" onclick="toggleDrawPolygon()">
+                            <i class="fas fa-pencil-alt mr-1"></i> <span id="lblBtnDraw">Digitasi Lahan Saya</span>
+                        </button>
+
+                        <!-- Tombol Geser Titik / Edit Vertex (Tampil saat ada poligon) -->
+                        <button type="button" class="btn btn-xs btn-outline-warning text-dark font-weight-bold shadow-sm d-none" id="btnToggleEdit" onclick="toggleEditVertices()" title="Geser titik sudut poligon untuk presisi batas pematang">
+                            <i class="fas fa-arrows-alt mr-1"></i> <span id="lblBtnEdit">Geser Titik</span>
+                        </button>
+
+                        <!-- Tombol Jump Koordinat -->
+                        <button type="button" class="btn btn-xs btn-outline-secondary font-weight-bold shadow-sm" id="btnToggleJump" onclick="toggleJumpBar()" title="Ketik koordinat Latitude & Longitude untuk langsung lompat ke sawah Anda">
+                            <i class="fas fa-crosshairs text-danger mr-1"></i> <span>Jump Koordinat</span>
+                        </button>
+
+                        <!-- Tombol Intip Layer Desa/LP2B saat digitasi -->
+                        <button type="button" class="btn btn-xs btn-outline-info font-weight-bold shadow-sm d-none" id="btnToggleOverlays" onclick="toggleOverlayVisibility()" title="Tampilkan / sembunyikan sementara poligon warna desa agar pematang sawah terlihat jelas">
+                            <i class="fas fa-eye-slash mr-1"></i> <span id="lblToggleOverlays">Layer Ditutup</span>
+                        </button>
+
+                        <!-- Tombol Hapus Poligon -->
+                        <button type="button" class="btn btn-xs btn-outline-danger font-weight-bold shadow-sm d-none" id="btnClearDraw" onclick="clearDrawnPolygon()">
+                            <i class="fas fa-trash-alt mr-1"></i> Hapus
+                        </button>
+
+                        <!-- Badge Luas Terukur -->
+                        <span class="badge badge-light border text-dark font-weight-bold py-1 px-2 d-none" id="badgeDrawnArea" style="font-size: 11px;">
+                            <i class="fas fa-ruler-combined text-primary mr-1"></i> <span id="lblDrawnArea">0,00 Ha</span>
+                        </span>
+                    </div>
+
+                    <!-- Sisi Kanan: Split Button Analisis Riwayat Satelit & Dropdown Engine -->
+                    <div class="d-flex align-items-center" style="gap: 8px;">
+                        <div class="btn-group shadow-sm d-none" id="groupRunAnalysis">
+                            <!-- Tombol Utama Eksekusi Analisis -->
+                            <button type="button" class="btn btn-xs btn-success font-weight-bold pulse-btn" id="btnRunAnalysis" onclick="executeParcelAnalysis()">
+                                <i class="fas fa-search-location mr-1" id="iconRunAnalysis"></i> <span id="lblRunAnalysis">Analisis Riwayat Satelit</span>
+                            </button>
+                            
+                            <!-- Tombol Split Dropdown Pemilih Engine -->
+                            <button type="button" class="btn btn-xs btn-success dropdown-toggle dropdown-toggle-split px-2" id="btnDropdownEngine" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" title="Pilih Engine: Database 33k Bidang atau Live Sentinel-2 CDSE" style="border-left: 1px solid rgba(255, 255, 255, 0.35);">
+                                <span class="sr-only">Toggle Dropdown Engine</span>
+                            </button>
+                            
+                            <!-- Dropdown Menu Pilihan Engine -->
+                            <div class="dropdown-menu engine-dropdown-menu p-2" aria-labelledby="btnDropdownEngine">
+                                <div class="px-2 py-1 text-uppercase text-muted font-weight-bold d-flex align-items-center justify-content-between" style="font-size: 10px; letter-spacing: 0.5px;">
+                                    <span><i class="fas fa-satellite text-primary mr-1"></i> Sumber Engine Analisis</span>
+                                    <span class="badge badge-light border text-dark font-weight-bold px-2 py-1" id="badgeEngineStatus" style="font-size: 10px;">⚡ Database Bidang (Default)</span>
+                                </div>
+                                <div class="dropdown-divider my-1"></div>
+
+                                <!-- Opsi 1: Database 33k Bidang (Default Cepat) -->
+                                <a class="dropdown-item rounded p-2 mb-1 cursor-pointer engine-opt-card active-default" href="javascript:void(0)" onclick="setEngineMode('default')" id="optEngineDefault">
+                                    <div class="d-flex align-items-start">
+                                        <div class="mr-2 mt-1 text-success" id="iconOptDefault">
+                                            <i class="fas fa-check-circle" style="font-size: 15px;"></i>
+                                        </div>
+                                        <div>
+                                            <div class="font-weight-bold text-dark d-flex align-items-center">
+                                                <span>⚡ Database 33.896 Bidang</span>
+                                                <span class="badge badge-success ml-1 px-1" style="font-size: 9px;">Instan &lt;0.1s</span>
+                                            </div>
+                                            <div class="text-muted small mt-0" style="font-size: 11px; line-height: 1.35;">
+                                                Mencocokkan poligon LP2B &amp; Non-LP2B Banyuwangi. Cepat, presisi, dan hemat kuota satelit.
+                                            </div>
+                                        </div>
+                                    </div>
+                                </a>
+
+                                <!-- Opsi 2: Live Copernicus CDSE API -->
+                                <a class="dropdown-item rounded p-2 cursor-pointer engine-opt-card" href="javascript:void(0)" onclick="setEngineMode('live')" id="optEngineLive">
+                                    <div class="d-flex align-items-start">
+                                        <div class="mr-2 mt-1 text-muted" id="iconOptLive">
+                                            <i class="far fa-circle" style="font-size: 15px;"></i>
+                                        </div>
+                                        <div>
+                                            <div class="font-weight-bold text-dark d-flex align-items-center">
+                                                <span>🛰️ Live Satelit Copernicus CDSE</span>
+                                                <span class="badge badge-primary ml-1 px-1" style="font-size: 9px;">Live API (~2-4s)</span>
+                                            </div>
+                                            <div class="text-muted small mt-0" style="font-size: 11px; line-height: 1.35;">
+                                                Bypass database lokal. Menghitung kurva spektral NDVI/LSWI langsung dari satelit Sentinel-2 ESA.
+                                            </div>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Input Box Jump Koordinat (Collapsible) -->
+                <div id="jumpCoordinateBar" class="p-2 border-bottom d-none" style="background-color: #f8fafc; color: #1e293b;">
+                    <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 8px;">
+                        <div class="d-flex flex-wrap align-items-center flex-grow-1" style="gap: 8px;">
+                            <span class="small font-weight-bold" style="color: #0f172a;"><i class="fas fa-crosshairs text-danger mr-1"></i> Ketik Koordinat:</span>
+                            <input type="text" id="inputJumpCoords" class="form-control form-control-sm" placeholder="Contoh: -8.351234, 114.254123" style="max-width: 280px; font-weight: 500;" onkeypress="if(event.key==='Enter') jumpToCoordinate()">
+                            <button type="button" class="btn btn-xs btn-primary font-weight-bold shadow-sm" onclick="jumpToCoordinate()">
+                                <i class="fas fa-search-location mr-1"></i> Lompat
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-secondary" onclick="toggleJumpBar()">
+                                Tutup
+                            </button>
+                        </div>
+                        <small style="color: #64748b;"><i class="fas fa-info-circle mr-1"></i> Format: <code>Latitude, Longitude</code> (otomatis switch ke Citra Satelit &amp; zoom detail)</small>
+                    </div>
+                </div>
+
+                <!-- Alert Instruksi Gambar (High-Contrast & Jelas Terbaca) -->
+                <div id="digitizeNotice" class="py-2 px-3 mb-0 d-none" style="font-size: 12px; background-color: #f0fdf4; border-left: 4px solid #10b981; border-bottom: 1px solid #bbf7d0; color: #0f172a; line-height: 1.55;">
+                    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center" style="gap: 6px;">
+                        <div>
+                            <i class="fas fa-satellite text-success mr-1"></i>
+                            <strong style="color: #065f46;">Mode Digitasi Aktif:</strong>
+                            <span style="color: #1e293b;">Layer poligon desa otomatis dinonaktifkan &amp; <strong>Citra Satelit</strong> diaktifkan agar pematang sawah terlihat jelas. Klik titik-titik batas lahan, lalu klik titik awal untuk menutup poligon. Titik sudut bisa digeser sesudah digambar.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Container Peta & Floating Live Coordinate Tracker -->
+                <div style="position: relative;">
+                    <div id="mapCropDistribution"></div>
+                    <div id="mapCursorTracker" class="map-cursor-tracker-pill shadow-sm" title="Koordinat posisi kursor mouse secara langsung di peta">
+                        <i class="fas fa-map-pin text-danger mr-1"></i>
+                        <span class="text-muted mr-1" style="font-size: 10.5px;">Koordinat:</span>
+                        <span id="lblCursorCoords" style="font-family: monospace; font-size: 11px; color: #0f172a; font-weight: bold;">-8.350000, 114.250000</span>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -636,10 +836,179 @@
         </div>
     </div>
 
+    <!-- ═══════════════════════════════════════════════════════════════════
+         MODAL HASIL ANALISIS SPASIAL LAHAN & RIWAYAT FENOLOGI SATELIT
+         ═══════════════════════════════════════════════════════════════════ -->
+    <div class="modal fade" id="modalParcelAnalysis" tabindex="-1" role="dialog" aria-labelledby="modalParcelAnalysisLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-centered" role="document" style="max-width: 1040px;">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 16px; overflow: hidden;">
+                <div class="modal-header py-3 px-4 text-white" style="background: linear-gradient(135deg, #064e3b 0%, #065f46 35%, #0f766e 75%, #0284c7 100%);">
+                    <div class="d-flex align-items-center">
+                        <div class="mr-3 bg-white text-success rounded-circle d-flex align-items-center justify-content-center shadow-sm" style="width: 44px; height: 44px; font-size: 1.3rem;">
+                            <i class="fas fa-satellite"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title font-weight-bold text-white mb-0" id="modalParcelAnalysisLabel">
+                                Diagnosis Spasial Lahan &amp; Riwayat Satelit 5 Tahun
+                            </h5>
+                            <div class="small text-white-50 mt-1">
+                                Deteksi Spektral Deret Waktu (NDVI &amp; LSWI Sentinel-2 MSI) &bull; Resolusi 10m
+                            </div>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <span class="badge badge-light font-weight-bold p-2 mr-3" id="parcelSourceBadge" style="font-size: 11px;">
+                            <!-- Dinamis via AJAX -->
+                        </span>
+                        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" style="opacity: 0.9;">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="modal-body p-4 bg-light" style="max-height: 82vh; overflow-y: auto;">
+                    <!-- Banner Peringatan Guardrail Zonasi Luar Lahan Baku Pertanian -->
+                    <div id="cadastreWarningBox" class="alert alert-warning mb-3 py-2 px-3 d-none shadow-sm" style="background-color: #fffbeb; border: 1.5px solid #f59e0b; border-radius: 10px; color: #92400e;">
+                        <div class="d-flex align-items-start">
+                            <div class="mr-2 mt-1 text-warning" style="font-size: 1.25rem;">
+                                <i class="fas fa-exclamation-triangle"></i>
+                            </div>
+                            <div>
+                                <div class="font-weight-bold" style="font-size: 12.5px;">
+                                    ⚠️ Peringatan Zonasi: Poligon Berada di Luar Basis Data Lahan Baku Pertanian Resmi (LP2B &amp; Non-LP2B)
+                                </div>
+                                <div class="small mt-1" id="cadastreWarningText" style="line-height: 1.45; font-size: 11.5px;">
+                                    <!-- Dynamic text from AJAX -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 4 Kartu KPI Ringkasan -->
+                    <div class="row mb-3">
+                        <div class="col-md-3 col-sm-6 mb-2">
+                            <div class="bg-white p-3 rounded border shadow-sm h-100">
+                                <span class="text-muted small font-weight-bold">📐 Luas Fisik Terukur</span>
+                                <div class="font-weight-bold text-success mt-1" style="font-size: 1.15rem;" id="resParcelAreaHa">-</div>
+                                <small class="text-secondary" id="resParcelAreaM2">-</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6 mb-2">
+                            <div class="bg-white p-3 rounded border shadow-sm h-100">
+                                <span class="text-muted small font-weight-bold">📍 Lokasi Bidang</span>
+                                <div class="font-weight-bold text-dark mt-1" style="font-size: 0.95rem;" id="resParcelLocation">-</div>
+                                <small class="text-muted" id="resParcelCoords">-</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6 mb-2">
+                            <div class="bg-white p-3 rounded border shadow-sm h-100">
+                                <span class="text-muted small font-weight-bold">🛡️ Status LP2B / Perlindungan</span>
+                                <div class="font-weight-bold text-warning mt-1" style="font-size: 0.92rem;" id="resParcelStatus">-</div>
+                                <small class="text-muted" id="resParcelKerentanan">-</small>
+                            </div>
+                        </div>
+                        <div class="col-md-3 col-sm-6 mb-2">
+                            <div class="bg-white p-3 rounded border shadow-sm h-100">
+                                <span class="text-muted small font-weight-bold">🌾 Indikator Terkini</span>
+                                <div class="font-weight-bold text-primary mt-1" style="font-size: 0.92rem;" id="resParcelIndices">-</div>
+                                <small class="text-success font-weight-bold" id="resParcelWaterSignal">-</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grafik Deret Waktu 5 Tahun -->
+                    <div class="bg-white p-3 rounded border shadow-sm mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="font-weight-bold text-dark mb-0 small">
+                                <i class="fas fa-wave-square text-success mr-1"></i> Fluktuasi Spektral Deret Waktu 5 Tahun (NDVI vs LSWI)
+                            </h6>
+                            <span class="badge badge-light border text-muted" style="font-size: 10px;">Resolusi 10m &bull; Sentinel-2 MSI</span>
+                        </div>
+                        <div style="height: 220px; position: relative;">
+                            <canvas id="parcelNdviChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Matriks 5 Tahun: "Lahanku Tanam Apa" -->
+                    <div class="bg-white p-3 rounded border shadow-sm mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="font-weight-bold text-dark mb-0 small">
+                                <i class="fas fa-calendar-alt text-primary mr-1"></i> Matriks Riwayat Musim Tanam 5 Tahun ("Lahanku Tanam Apa")
+                            </h6>
+                            <span class="small text-muted font-italic">MT1: Rendengan &bull; MT2: Gadu 1 &bull; MT3: Kemarau</span>
+                        </div>
+                        <div class="table-responsive" style="max-height: 250px; overflow-y: auto;">
+                            <table class="table table-sm table-bordered table-striped mb-0 small">
+                                <thead class="thead-light">
+                                    <tr>
+                                        <th class="text-center" style="width: 60px;">Tahun</th>
+                                        <th style="width: 130px;">Musim</th>
+                                        <th>Komoditas Terdeteksi</th>
+                                        <th class="text-center" style="width: 75px;">NDVI</th>
+                                        <th class="text-center" style="width: 75px;">LSWI</th>
+                                        <th>Pola Fenologi</th>
+                                        <th class="text-center" style="width: 70px;">Akurasi</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="parcelHistoryTableBody">
+                                    <!-- Populated dynamically via AJAX -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Rekomendasi & Pola Rotasi -->
+                    <div class="p-3 bg-white rounded border shadow-sm">
+                        <div class="row">
+                            <div class="col-md-6 border-right">
+                                <div class="small font-weight-bold text-dark mb-1">
+                                    <i class="fas fa-sync text-success mr-1"></i> Pola Rotasi Tanaman Lahan:
+                                </div>
+                                <div class="font-weight-bold text-primary small" id="resParcelRotation">-</div>
+                            </div>
+                            <div class="col-md-6 mt-2 mt-md-0">
+                                <div class="small font-weight-bold text-dark mb-1">
+                                    <i class="fas fa-lightbulb text-warning mr-1"></i> Rekomendasi Budidaya:
+                                </div>
+                                <div class="small text-muted" id="resParcelAdvice">-</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer py-2 px-4 bg-white d-flex flex-column flex-md-row justify-content-between align-items-md-center">
+                    <div class="d-flex align-items-center flex-wrap mb-2 mb-md-0" style="gap: 8px;">
+                        <span class="small text-muted">
+                            <i class="fas fa-info-circle mr-1"></i> Dokumen diagnosis dapat dicetak sebagai bukti legalitas LP2B.
+                        </span>
+                        <div id="modalReanalyzeLiveBox" class="d-none">
+                            <button type="button" class="btn btn-xs btn-outline-primary font-weight-bold shadow-sm" onclick="reanalyzeFromModalWithLiveCdse()" title="Hitung ulang spektral poligon ini langsung ke satelit Sentinel-2 Copernicus ESA">
+                                <i class="fas fa-satellite mr-1"></i> Uji Ulang via Live Satelit ESA
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-secondary btn-sm font-weight-bold mr-2" data-dismiss="modal">
+                            Tutup
+                        </button>
+                        <form action="{{ route('dashboard.crop-distribution.report-parcel') }}" method="POST" target="_blank" style="display: inline;" id="formReportPrint">
+                            @csrf
+                            <input type="hidden" name="report_data" id="hiddenReportData">
+                            <button type="submit" class="btn btn-success btn-sm font-weight-bold shadow-sm">
+                                <i class="fas fa-print mr-1"></i> Cetak Laporan PDF
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </div>
 @endsection
 
 @push('scripts')
+<script src="https://unpkg.com/@geoman-io/leaflet-geoman-free@2.14.2/dist/leaflet-geoman.min.js"></script>
 <script>
     // Data dari Controller
     const yearlyTrendsData = @json($analysis['yearly_trends']);
@@ -656,6 +1025,12 @@
     let nonLp2bLayer = null;
     let layerControl = null;
     let villageLayers = {};
+    let osmLayer = null;
+    let satelliteLayer = null;
+    let wasGeojsonActiveBeforeDigitize = false;
+    let wasNonLp2bActiveBeforeDigitize = false;
+    let isOverlayHiddenForDigitize = false;
+    let jumpMarker = null;
 
     $(document).ready(function() {
         // Init DataTables untuk Tabel Desa (Default)
@@ -758,22 +1133,27 @@
         });
 
         // Base Layer OpenStreetMap (Standar SINORMATANI tanpa API key)
-        const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
             attribution: '&copy; OpenStreetMap contributors &copy; SINORMATANI'
         }).addTo(map);
 
         // Base Layer Citra Satelit Esri (High-Res World Imagery)
-        const satellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+        satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
             maxZoom: 19,
             attribution: '&copy; Esri World Imagery &copy; SINORMATANI'
         });
 
         // Layer Switcher Control
         layerControl = L.control.layers({
-            "🗺️ Peta Standar (OSM)": osm,
-            "🛰️ Citra Satelit (Esri)": satellite
+            "🗺️ Peta Standar (OSM)": osmLayer,
+            "🛰️ Citra Satelit (Esri)": satelliteLayer
         }, {}, { position: 'topright' }).addTo(map);
+
+        // Live Tracker Koordinat Kursor di Peta
+        map.on('mousemove', function(e) {
+            $('#lblCursorCoords').text(e.latlng.lat.toFixed(6) + ', ' + e.latlng.lng.toFixed(6));
+        });
 
         // Sync tombol toggle saat layer overlay diaktifkan/dinonaktifkan via control Leaflet
         map.on('overlayadd', function(e) {
@@ -783,11 +1163,22 @@
             if (e.layer === nonLp2bLayer) updateNonLp2bButton(false);
         });
 
+        // Sync nilai pilihan engine di box putih (popup) saat dibuka di peta
+        map.on('popupopen', function() {
+            const popupSelect = $('#popupEngineSelect');
+            if (popupSelect.length) {
+                popupSelect.val(currentEngineMode);
+            }
+        });
+
         // Ambil Data GeoJSON Choropleth Sentinel-2
         loadGeojsonLayer();
 
         // Tambahkan Legend ke Peta
         addLegendControl();
+
+        // Inisialisasi Tool Geoman untuk Digitasi Poligon Lahan Mandiri
+        initGeomanDigitization();
     }
 
     function toggleNonLp2bLayer() {
@@ -1197,6 +1588,716 @@
                     xAxes: [{ gridLines: { display: false } }],
                     yAxes: [{
                         ticks: { min: 0.0, max: 1.0, stepSize: 0.2 }
+                    }]
+                }
+            }
+        });
+    }
+
+    /* ═══════════════════════════════════════════════════════════════════
+       DIGITASI POLIGON LAHAN, JUMP KOORDINAT & API SATELIT COPERNICUS CDSE
+       ═══════════════════════════════════════════════════════════════════ */
+    let drawnParcelLayer = null;
+    let currentPolygonGeoJson = null;
+    let currentParcelAnalysisData = null;
+    let parcelChartInstance = null;
+
+    function initGeomanDigitization() {
+        if (!map || !map.pm) return;
+
+        map.pm.setLang('id');
+        map.pm.setGlobalOptions({
+            snappable: true,
+            snapDistance: 20,
+            allowSelfIntersection: false,
+            templineStyle: { color: '#10b981', weight: 2 },
+            hintlineStyle: { color: '#0284c7', dashArray: [5, 5] },
+            pathOptions: {
+                color: '#10b981',
+                fillColor: '#10b981',
+                fillOpacity: 0.35,
+                weight: 2.5
+            }
+        });
+
+        map.on('pm:create', function(e) {
+            handlePolygonCreated(e.layer);
+        });
+    }
+
+    /**
+     * Otomatisasi Lingkungan Peta saat Digitasi:
+     * - Sembunyikan layer poligon desa & Non-LP2B agar batas pematang sawah tidak tertutup
+     * - Otomatis aktifkan Citra Satelit Esri (High-Res World Imagery)
+     */
+    function setDigitizeMapEnvironment(active) {
+        if (active) {
+            // 1. Simpan status & lepas layer penutup
+            if (geojsonLayer && map.hasLayer(geojsonLayer)) {
+                map.removeLayer(geojsonLayer);
+                isOverlayHiddenForDigitize = true;
+            }
+            if (nonLp2bLayer && map.hasLayer(nonLp2bLayer)) {
+                map.removeLayer(nonLp2bLayer);
+                updateNonLp2bButton(false);
+            }
+
+            // 2. Otomatis beralih ke Citra Satelit Esri
+            if (osmLayer && map.hasLayer(osmLayer)) {
+                map.removeLayer(osmLayer);
+            }
+            if (satelliteLayer && !map.hasLayer(satelliteLayer)) {
+                satelliteLayer.addTo(map);
+            }
+
+            // 3. Tampilkan tombol intip layer
+            $('#btnToggleOverlays').removeClass('d-none btn-info text-white').addClass('btn-outline-info');
+            $('#lblToggleOverlays').text('Layer Ditutup');
+        } else {
+            // Kembalikan layer desa jika sebelumnya tertutup oleh mode gambar
+            if (isOverlayHiddenForDigitize && geojsonLayer && !map.hasLayer(geojsonLayer)) {
+                geojsonLayer.addTo(map);
+                isOverlayHiddenForDigitize = false;
+            }
+            $('#btnToggleOverlays').addClass('d-none');
+        }
+    }
+
+    /**
+     * Tombol Toggle Intip Layer Desa / LP2B saat sedang menggambar
+     */
+    function toggleOverlayVisibility() {
+        if (!geojsonLayer) return;
+        if (map.hasLayer(geojsonLayer)) {
+            map.removeLayer(geojsonLayer);
+            if (nonLp2bLayer && map.hasLayer(nonLp2bLayer)) map.removeLayer(nonLp2bLayer);
+            $('#btnToggleOverlays').removeClass('btn-info text-white').addClass('btn-outline-info');
+            $('#lblToggleOverlays').text('Layer Ditutup');
+        } else {
+            geojsonLayer.addTo(map);
+            $('#btnToggleOverlays').removeClass('btn-outline-info').addClass('btn-info text-white');
+            $('#lblToggleOverlays').text('Layer Tampil');
+        }
+    }
+
+    /**
+     * Mulai / Batal Mode Digitasi Lahan
+     */
+    function toggleDrawPolygon() {
+        if (!map || !map.pm) {
+            alert('Engine peta sedang memuat, silakan tunggu sebentar.');
+            return;
+        }
+
+        if (map.pm.globalDrawModeEnabled()) {
+            map.pm.disableDraw();
+            $('#lblBtnDraw').text('Digitasi Lahan Saya');
+            $('#btnToggleDraw').removeClass('btn-secondary').addClass('btn-primary');
+            $('#digitizeNotice').addClass('d-none');
+            setDigitizeMapEnvironment(false);
+        } else {
+            if (drawnParcelLayer) {
+                map.removeLayer(drawnParcelLayer);
+                drawnParcelLayer = null;
+                currentPolygonGeoJson = null;
+            }
+
+            // Aktifkan lingkungan citra satelit tanpa layer penutup
+            setDigitizeMapEnvironment(true);
+
+            map.pm.enableDraw('Polygon');
+            $('#lblBtnDraw').text('Batal Gambar');
+            $('#btnToggleDraw').removeClass('btn-primary').addClass('btn-secondary');
+            $('#digitizeNotice').removeClass('d-none');
+        }
+    }
+
+    /**
+     * Hapus Poligon Tergambar & Reset Kontrol
+     */
+    function clearDrawnPolygon() {
+        if (drawnParcelLayer) {
+            if (drawnParcelLayer.pm && drawnParcelLayer.pm.enabled()) {
+                drawnParcelLayer.pm.disable();
+            }
+            map.removeLayer(drawnParcelLayer);
+            drawnParcelLayer = null;
+        }
+        currentPolygonGeoJson = null;
+        currentParcelAnalysisData = null;
+
+        if (map.pm && map.pm.globalDrawModeEnabled()) {
+            map.pm.disableDraw();
+        }
+
+        $('#lblBtnDraw').text('Digitasi Lahan Saya');
+        $('#btnToggleDraw').removeClass('btn-secondary btn-outline-primary').addClass('btn-primary');
+        $('#btnToggleEdit').addClass('d-none');
+        $('#btnToggleOverlays').addClass('d-none');
+        $('#btnClearDraw').addClass('d-none');
+        $('#groupRunAnalysis').addClass('d-none');
+        $('#btnRunAnalysis').addClass('d-none');
+        $('#badgeDrawnArea').addClass('d-none');
+        $('#digitizeNotice').addClass('d-none');
+
+        setDigitizeMapEnvironment(false);
+    }
+
+    /**
+     * Event saat Poligon Berhasil Dibuat
+     */
+    function handlePolygonCreated(layer) {
+        if (drawnParcelLayer) {
+            map.removeLayer(drawnParcelLayer);
+        }
+        drawnParcelLayer = layer;
+        currentPolygonGeoJson = layer.toGeoJSON();
+
+        // 1. Langsung Aktifkan Mode Edit / Geser Titik agar pengguna bisa fleksibel menyesuaikan pematang
+        drawnParcelLayer.pm.enable({
+            allowSelfIntersection: false,
+            preventMarkerRemoval: false
+        });
+
+        $('#lblBtnDraw').text('Gambar Ulang');
+        $('#btnToggleDraw').removeClass('btn-secondary btn-primary').addClass('btn-outline-primary');
+        $('#btnToggleEdit').removeClass('d-none btn-outline-warning').addClass('btn-warning text-dark font-weight-bold');
+        $('#lblBtnEdit').text('Selesai Geser');
+        $('#btnClearDraw').removeClass('d-none');
+        $('#groupRunAnalysis').removeClass('d-none');
+        $('#btnRunAnalysis').removeClass('d-none');
+        $('#digitizeNotice').addClass('d-none');
+
+        // Hitung luas dan perbarui popup
+        updateDrawnPolygonDetails();
+
+        // 2. Pasang Event Listener saat Titik Sudut Digeser / Diedit
+        drawnParcelLayer.on('pm:edit pm:dragend pm:markerdragend pm:vertexadded pm:vertexremoved', function() {
+            updateDrawnPolygonDetails();
+        });
+    }
+
+    /**
+     * Toggle Mode Geser / Edit Titik Sudut Poligon
+     */
+    function toggleEditVertices() {
+        if (!drawnParcelLayer || !drawnParcelLayer.pm) return;
+
+        if (drawnParcelLayer.pm.enabled()) {
+            drawnParcelLayer.pm.disable();
+            $('#btnToggleEdit').removeClass('btn-warning text-dark font-weight-bold').addClass('btn-outline-warning text-dark');
+            $('#lblBtnEdit').text('Geser Titik');
+        } else {
+            drawnParcelLayer.pm.enable({
+                allowSelfIntersection: false,
+                preventMarkerRemoval: false
+            });
+            $('#btnToggleEdit').removeClass('btn-outline-warning text-dark').addClass('btn-warning text-dark font-weight-bold');
+            $('#lblBtnEdit').text('Selesai Geser');
+        }
+    }
+
+    /**
+     * Perbarui Rincian Poligon (Luas, Koordinat, dan Konten Popup) saat Digambar / Digeser Titiknya
+     */
+    function updateDrawnPolygonDetails() {
+        if (!drawnParcelLayer) return;
+
+        currentPolygonGeoJson = drawnParcelLayer.toGeoJSON();
+        const coords = currentPolygonGeoJson.geometry ? currentPolygonGeoJson.geometry.coordinates[0] : [];
+        if (!coords || coords.length < 3) return;
+
+        const areaM2 = calculateClientPolygonArea(coords);
+        const areaHa = (areaM2 / 10000).toFixed(3);
+
+        // Hitung centroid titik
+        let sumLat = 0, sumLng = 0;
+        coords.forEach(pt => { sumLng += pt[0]; sumLat += pt[1]; });
+        const cLat = (sumLat / coords.length).toFixed(6);
+        const cLng = (sumLng / coords.length).toFixed(6);
+
+        $('#lblDrawnArea').text(`${areaHa} Ha (${Math.round(areaM2).toLocaleString('id-ID')} m²)`);
+        $('#badgeDrawnArea').removeClass('d-none');
+
+        // Bind popup informatif pada poligon yang digambar
+        const isLive = (currentEngineMode === 'live');
+        drawnParcelLayer.bindPopup(`
+            <div style="font-size: 12px; font-family: inherit; min-width: 255px; max-width: 290px;">
+                <div style="font-weight: 800; color: #064e3b; margin-bottom: 4px; border-bottom: 2px solid #10b981; padding-bottom: 3px; display: flex; justify-content: space-between; align-items: center;">
+                    <span><i class="fas fa-draw-polygon mr-1"></i> Poligon Lahan Terpilih</span>
+                </div>
+                <div style="margin-bottom: 3px;">
+                    <strong>Luas:</strong> <span class="text-success font-weight-bold">${areaHa} Ha</span> (${Math.round(areaM2).toLocaleString('id-ID')} m²)
+                </div>
+                <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">
+                    <strong>Centroid:</strong> ${cLat}, ${cLng}
+                </div>
+
+                <!-- Pilihan Engine Satelit di Box Putih (Popup) -->
+                <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 8px; margin-bottom: 8px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+                        <span style="font-size: 10px; font-weight: 700; color: #475569; text-transform: uppercase;">
+                            <i class="fas fa-satellite mr-1 text-primary"></i> Pilihan Engine:
+                        </span>
+                        <span class="badge ${isLive ? 'badge-primary' : 'badge-success'}" id="popupEngineBadge" style="font-size: 9px; padding: 2px 5px;">
+                            ${isLive ? '🛰️ Live CDSE' : '⚡ Database (Cepat)'}
+                        </span>
+                    </div>
+                    <select class="custom-select custom-select-sm font-weight-bold text-dark shadow-sm" id="popupEngineSelect" onchange="setEngineMode(this.value)" style="font-size: 11px; height: 30px; border-color: #94a3b8; cursor: pointer; background-color: #ffffff;">
+                        <option value="default" ${!isLive ? 'selected' : ''}>⚡ Database 33k Bidang (Instan &lt;0.1s)</option>
+                        <option value="live" ${isLive ? 'selected' : ''}>🛰️ Live Satelit Copernicus CDSE (~2-4s)</option>
+                    </select>
+                </div>
+
+                <div style="font-size: 10.5px; color: #b45309; margin-bottom: 6px; background: #fffbeb; padding: 3px 6px; border-radius: 4px; border: 1px solid #fef08a;">
+                    <i class="fas fa-arrows-alt mr-1"></i> Titik sudut aktif: klik &amp; tarik untuk menyesuaikan batas pematang.
+                </div>
+                <button type="button" class="btn btn-xs ${isLive ? 'btn-primary' : 'btn-success'} btn-block font-weight-bold shadow-sm pulse-btn" id="popupBtnRunAnalysis" onclick="executeParcelAnalysis()">
+                    <i class="fas ${isLive ? 'fa-satellite' : 'fa-search-location'} mr-1" id="popupIconRun"></i> 
+                    <span id="popupLblRun">${isLive ? 'Analisis Live Satelit CDSE' : 'Cek Riwayat Satelit'}</span>
+                </button>
+            </div>
+        `);
+    }
+
+    function calculateClientPolygonArea(ring) {
+        if (!ring || ring.length < 3) return 0;
+        let area = 0;
+        const radius = 6378137;
+        for (let i = 0; i < ring.length - 1; i++) {
+            const p1 = ring[i];
+            const p2 = ring[i + 1];
+            area += (p2[0] - p1[0]) * (Math.PI / 180) * (2 + Math.sin(p1[1] * Math.PI / 180) + Math.sin(p2[1] * Math.PI / 180));
+        }
+        return Math.abs(area * radius * radius / 2.0);
+    }
+
+    /**
+     * Tampilkan / Sembunyikan Kotak Input Jump to Koordinat
+     */
+    function toggleJumpBar() {
+        const bar = $('#jumpCoordinateBar');
+        bar.toggleClass('d-none');
+        if (!bar.hasClass('d-none')) {
+            $('#inputJumpCoords').focus();
+        }
+    }
+
+    /**
+     * Lompat Langsung ke Titik Koordinat Sawah & Otomatis Aktifkan Citra Satelit
+     */
+    function jumpToCoordinate(customCoords = null) {
+        let raw = customCoords || $('#inputJumpCoords').val();
+        if (!raw || !raw.trim()) {
+            alert('Silakan masukkan koordinat Latitude, Longitude terlebih dahulu.');
+            return;
+        }
+
+        raw = raw.trim().replace(/[;]/g, ',');
+        const parts = raw.split(/[\s,]+/).filter(Boolean);
+
+        if (parts.length < 2) {
+            alert('Format koordinat tidak valid. Gunakan format: Latitude, Longitude (contoh: -8.351234, 114.254123)');
+            return;
+        }
+
+        let val1 = parseFloat(parts[0]);
+        let val2 = parseFloat(parts[1]);
+
+        if (isNaN(val1) || isNaN(val2)) {
+            alert('Nilai koordinat harus berupa angka desimal.');
+            return;
+        }
+
+        // Auto-detect jika latitude dan longitude terbalik (Banyuwangi: Lat -7.8 s/d -8.9 & Lng 113.8 s/d 114.6)
+        let lat = val1;
+        let lng = val2;
+        if (val1 > 100 && val2 < 0) {
+            lng = val1;
+            lat = val2;
+        }
+
+        // 1. Otomatis beralih ke Citra Satelit Esri agar sawah langsung terlihat
+        if (osmLayer && map.hasLayer(osmLayer)) map.removeLayer(osmLayer);
+        if (satelliteLayer && !map.hasLayer(satelliteLayer)) satelliteLayer.addTo(map);
+
+        // 2. Pindahkan view peta dengan zoom presisi detail level 17
+        map.flyTo([lat, lng], 17, { duration: 1.2 });
+
+        // 3. Pasang marker pin animasi di titik lokasi
+        if (jumpMarker) {
+            map.removeLayer(jumpMarker);
+        }
+
+        const pinIcon = L.divIcon({
+            className: 'jump-pin-icon',
+            html: `
+                <div style="position: relative; text-align: center;">
+                    <div style="width: 24px; height: 24px; background: #ef4444; border: 3px solid #ffffff; border-radius: 50%; box-shadow: 0 0 12px rgba(239,68,68,0.85); margin: 0 auto; animation: pulseAnimation 1.5s infinite;"></div>
+                    <div style="background: rgba(15,23,42,0.88); color: #ffffff; padding: 2px 7px; border-radius: 4px; font-size: 10px; font-weight: bold; white-space: nowrap; margin-top: 3px; box-shadow: 0 2px 5px rgba(0,0,0,0.3);">
+                        🎯 Lokasi Target
+                    </div>
+                </div>
+            `,
+            iconSize: [80, 50],
+            iconAnchor: [40, 12]
+        });
+
+        jumpMarker = L.marker([lat, lng], { icon: pinIcon }).addTo(map);
+        jumpMarker.bindPopup(`
+            <div style="font-size: 12px; font-family: inherit; min-width: 220px;">
+                <div style="font-weight: 800; color: #ef4444; margin-bottom: 4px; border-bottom: 2px solid #ef4444; padding-bottom: 2px;">
+                    <i class="fas fa-crosshairs mr-1"></i> Titik Koordinat Sawah Target
+                </div>
+                <div><strong>Latitude:</strong> ${lat.toFixed(6)}</div>
+                <div><strong>Longitude:</strong> ${lng.toFixed(6)}</div>
+                <div class="mt-2 pt-2 border-top">
+                    <button type="button" class="btn btn-xs btn-primary btn-block font-weight-bold shadow-sm" onclick="startDrawingFromJumpMarker()">
+                        <i class="fas fa-pencil-alt mr-1"></i> Mulai Digitasi Lahan di Sini
+                    </button>
+                </div>
+            </div>
+        `).openPopup();
+
+        $('#jumpCoordinateBar').addClass('d-none');
+    }
+
+    function startDrawingFromJumpMarker() {
+        if (jumpMarker) {
+            jumpMarker.closePopup();
+        }
+        toggleDrawPolygon();
+    }
+
+    /**
+     * Pilih Engine Analisis Lahan (Split Button Dropdown)
+     */
+    let currentEngineMode = 'default';
+
+    function setEngineMode(mode) {
+        currentEngineMode = mode;
+        const btnMain = $('#btnRunAnalysis');
+        const btnDrop = $('#btnDropdownEngine');
+        const iconRun = $('#iconRunAnalysis');
+        const badgeStatus = $('#badgeEngineStatus');
+        const optDefault = $('#optEngineDefault');
+        const optLive = $('#optEngineLive');
+        const iconDefault = $('#iconOptDefault');
+        const iconLive = $('#iconOptLive');
+
+        // Komponen di Box Putih (Leaflet Popup)
+        const popupSelect = $('#popupEngineSelect');
+        const popupBadge = $('#popupEngineBadge');
+        const popupBtn = $('#popupBtnRunAnalysis');
+        const popupIcon = $('#popupIconRun');
+        const popupLbl = $('#popupLblRun');
+
+        if (popupSelect.length && popupSelect.val() !== mode) {
+            popupSelect.val(mode);
+        }
+
+        if (mode === 'live') {
+            btnMain.removeClass('btn-success').addClass('btn-primary');
+            btnDrop.removeClass('btn-success').addClass('btn-primary');
+            iconRun.removeClass('fa-search-location').addClass('fa-satellite');
+            $('#lblRunAnalysis').text('Analisis Live Satelit CDSE');
+            badgeStatus.html('🛰️ Live Sentinel-2').removeClass('badge-light text-dark').addClass('badge-primary text-white');
+
+            optLive.addClass('active-live');
+            iconLive.removeClass('text-muted').addClass('text-primary').html('<i class="fas fa-check-circle" style="font-size: 15px;"></i>');
+
+            optDefault.removeClass('active-default');
+            iconDefault.removeClass('text-success').addClass('text-muted').html('<i class="far fa-circle" style="font-size: 15px;"></i>');
+
+            // Sinkronisasi ke Box Putih (Popup)
+            if (popupBadge.length) popupBadge.text('🛰️ Live CDSE').removeClass('badge-success').addClass('badge-primary');
+            if (popupBtn.length) popupBtn.removeClass('btn-success').addClass('btn-primary');
+            if (popupIcon.length) popupIcon.removeClass('fa-search-location').addClass('fa-satellite');
+            if (popupLbl.length) popupLbl.text('Analisis Live Satelit CDSE');
+        } else {
+            btnMain.removeClass('btn-primary').addClass('btn-success');
+            btnDrop.removeClass('btn-primary').addClass('btn-success');
+            iconRun.removeClass('fa-satellite').addClass('fa-search-location');
+            $('#lblRunAnalysis').text('Analisis Riwayat Satelit');
+            badgeStatus.html('⚡ Database Bidang (Default)').removeClass('badge-primary text-white').addClass('badge-light text-dark');
+
+            optDefault.addClass('active-default');
+            iconDefault.removeClass('text-muted').addClass('text-success').html('<i class="fas fa-check-circle" style="font-size: 15px;"></i>');
+
+            optLive.removeClass('active-live');
+            iconLive.removeClass('text-primary').addClass('text-muted').html('<i class="far fa-circle" style="font-size: 15px;"></i>');
+
+            // Sinkronisasi ke Box Putih (Popup)
+            if (popupBadge.length) popupBadge.text('⚡ Database (Cepat)').removeClass('badge-primary').addClass('badge-success');
+            if (popupBtn.length) popupBtn.removeClass('btn-primary').addClass('btn-success');
+            if (popupIcon.length) popupIcon.removeClass('fa-satellite').addClass('fa-search-location');
+            if (popupLbl.length) popupLbl.text('Cek Riwayat Satelit');
+        }
+    }
+
+    /**
+     * Eksekusi Analisis Satelit
+     */
+    function executeParcelAnalysis(forceLiveOverride = null) {
+        if (!currentPolygonGeoJson) {
+            alert('Silakan gambar poligon petak lahan di peta terlebih dahulu.');
+            return;
+        }
+
+        const forceLive = (forceLiveOverride !== null) ? forceLiveOverride : (currentEngineMode === 'live');
+        const btnMain = $('#btnRunAnalysis');
+        const btnDrop = $('#btnDropdownEngine');
+        const originalText = (currentEngineMode === 'live') ? 'Analisis Live Satelit CDSE' : 'Analisis Riwayat Satelit';
+
+        const popupBtn = $('#popupBtnRunAnalysis');
+        const popupLbl = $('#popupLblRun');
+        const originalPopupText = (currentEngineMode === 'live') ? 'Analisis Live Satelit CDSE' : 'Cek Riwayat Satelit';
+
+        const loadingMsg = '<i class="fas fa-spinner fa-spin mr-1"></i> ' + (forceLive ? 'Kueri Satelit ESA...' : 'Mencocokkan Bidang...');
+        $('#lblRunAnalysis').html(loadingMsg);
+        btnMain.prop('disabled', true);
+        btnDrop.prop('disabled', true);
+
+        if (popupLbl.length) {
+            popupLbl.html(loadingMsg);
+            popupBtn.prop('disabled', true);
+        }
+
+        $.ajax({
+            url: "{{ route('dashboard.crop-distribution.analyze-parcel') }}",
+            type: 'POST',
+            headers: {
+                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+            },
+            data: {
+                polygon: currentPolygonGeoJson,
+                force_live: forceLive
+            },
+            success: function(res) {
+                $('#lblRunAnalysis').text(originalText);
+                btnMain.prop('disabled', false);
+                btnDrop.prop('disabled', false);
+
+                if (popupLbl.length) {
+                    popupLbl.text(originalPopupText);
+                    popupBtn.prop('disabled', false);
+                }
+
+                if (res.success && res.data) {
+                    currentParcelAnalysisData = res.data;
+                    showParcelAnalysisModal(res);
+                } else {
+                    alert(res.message || 'Gagal memproses analisis spektral satelit.');
+                }
+            },
+            error: function(xhr) {
+                $('#lblRunAnalysis').text(originalText);
+                btnMain.prop('disabled', false);
+                btnDrop.prop('disabled', false);
+
+                if (popupLbl.length) {
+                    popupLbl.text(originalPopupText);
+                    popupBtn.prop('disabled', false);
+                }
+
+                const msg = xhr.responseJSON ? xhr.responseJSON.message : 'Terjadi gangguan jaringan saat memanggil satelit.';
+                alert(msg);
+            }
+        });
+    }
+
+    // Cegah menu dropdown engine terpotong di tepi kiri/kanan saat wrapping toolbar
+    $(document).on('show.bs.dropdown', '#groupRunAnalysis', function () {
+        const btnGroup = $(this);
+        const menu = btnGroup.find('.engine-dropdown-menu');
+        const container = $('.map-box-container');
+        if (!container.length) return;
+
+        const offsetLeft = btnGroup.offset().left - container.offset().left;
+        const containerWidth = container.width();
+
+        // Jika jarak dari kiri + lebar menu (> 320px) melebihi lebar kontainer, rapatkan ke kanan
+        if (offsetLeft + 325 > containerWidth) {
+            menu.addClass('dropdown-menu-right').css({ left: 'auto', right: '0' });
+        } else {
+            // Bila ada di baris kedua / sisi kiri, buka ke kanan (left: 0) agar tidak terpotong tepi kiri
+            menu.removeClass('dropdown-menu-right').css({ left: '0', right: 'auto' });
+        }
+    });
+
+    function showParcelAnalysisModal(res) {
+        const d = res.data;
+
+        // 1. Badge Mode & Status
+        const badge = $('#parcelSourceBadge');
+        badge.removeClass('badge-success badge-primary badge-warning').addClass(res.badge_class || 'badge-success');
+        badge.html(res.badge_text || '🟢 Terverifikasi');
+
+        // 2. Metadata KPI
+        const areaHa = (d.measured_area_ha || 0).toLocaleString('id-ID', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+        const areaM2 = Math.round(d.measured_area_m2 || 0).toLocaleString('id-ID');
+        $('#resParcelAreaHa').text(areaHa + ' Ha');
+        $('#resParcelAreaM2').text(areaM2 + ' m²');
+
+        $('#resParcelLocation').text('Desa ' + (d.village_name || '-') + ', Kec. ' + (d.district_name || '-'));
+        $('#resParcelCoords').text('Lat: ' + (d.centroid_lat || '-') + ', Lng: ' + (d.centroid_lng || '-'));
+
+        $('#resParcelStatus').text(d.status_label || 'Lahan Pertanian');
+        $('#resParcelKerentanan').text(d.kerentanan_label || '-');
+
+        $('#resParcelIndices').html(`NDVI: <strong>${d.mean_recent_ndvi || 0}</strong> &bull; LSWI: <strong>${d.mean_recent_lswi || 0}</strong>`);
+        if (d.flooding_detected) {
+            $('#resParcelWaterSignal').html('<i class="fas fa-check-circle text-success"></i> Genangan Terdeteksi (Fase Sawah)');
+        } else {
+            $('#resParcelWaterSignal').html('<i class="fas fa-sun text-warning"></i> Bebas Genangan (Kering / Mulsa)');
+        }
+
+        // 3. Render Tabel Matriks 5 Tahun
+        const tbody = $('#parcelHistoryTableBody');
+        tbody.empty();
+
+        const history = d.crop_history || [];
+        if (history.length > 0) {
+            history.forEach(function(h) {
+                let badgeClass = 'badge-secondary';
+                if (h.kategori === 'Padi Sawah') badgeClass = 'badge-success';
+                else if (h.kategori === 'Hortikultura') badgeClass = 'badge-danger';
+                else if (h.kategori === 'Palawija') badgeClass = 'badge-warning text-dark';
+
+                const waterBadge = h.sinyal_genangan 
+                    ? '<span class="badge badge-light border text-info ml-1" style="font-size: 9.5px;"><i class="fas fa-water"></i> Air</span>' 
+                    : '';
+
+                tbody.append(`
+                    <tr>
+                        <td class="text-center font-weight-bold">${h.tahun}</td>
+                        <td><strong>${h.musim}</strong><br><span class="text-muted" style="font-size: 10px;">${h.periode}</span></td>
+                        <td><span class="badge ${badgeClass} mr-1">${h.kategori}</span> <strong>${h.komoditi_terdeteksi}</strong></td>
+                        <td class="text-center font-weight-bold text-success">${h.mean_ndvi}</td>
+                        <td class="text-center font-weight-bold text-primary">${h.mean_lswi}</td>
+                        <td>${h.pola_fenologi} ${waterBadge}</td>
+                        <td class="text-center font-weight-bold">${h.confidence}%</td>
+                    </tr>
+                `);
+            });
+        } else {
+            tbody.append('<tr><td colspan="7" class="text-center text-muted">Data riwayat tidak ditemukan.</td></tr>');
+        }
+
+        // 4. Pola Rotasi & Saran
+        $('#resParcelRotation').html(d.rotation_pattern || '-');
+        $('#resParcelAdvice').text(d.agronomic_recommendation || '-');
+
+        // 5. Siapkan Data Form Print PDF
+        $('#hiddenReportData').val(JSON.stringify(d));
+
+        // 6. Render Chart.js Deret Waktu
+        renderParcelChart(d.chart_timeline || []);
+
+        // 7. Tampilkan Tombol Uji Ulang via Live Satelit jika hasil dari cache database
+        if (res.source === 'database_parcels') {
+            $('#modalReanalyzeLiveBox').removeClass('d-none');
+        } else {
+            $('#modalReanalyzeLiveBox').addClass('d-none');
+        }
+
+        // 8. Tampilkan Peringatan Guardrail jika poligon berada di luar LP2B & Non-LP2B
+        if (d.cadastre_warning || d.is_in_agricultural_cadastre === false) {
+            $('#cadastreWarningBox').removeClass('d-none');
+            $('#cadastreWarningText').html(d.cadastre_warning || 'Bidang berada di luar basis data 33.896 bidang fisik LP2B &amp; Non-LP2B Banyuwangi. Kemungkinan merupakan fasilitas umum (lapangan olahraga / sepak bola), pekarangan terbuka, atau padang rumput.');
+        } else {
+            $('#cadastreWarningBox').addClass('d-none');
+        }
+
+        // 9. Otomatis Keluar dari Mode Fullscreen / Maximize agar modal langsung tampil di depan tanpa perlu tekan Esc
+        exitMapFullscreenIfActive();
+
+        // Tampilkan Modal
+        setTimeout(function() {
+            $('#modalParcelAnalysis').modal('show');
+        }, 120);
+    }
+
+    /**
+     * Otomatis Keluar dari Mode Fullscreen / Maximize Peta saat Modal Analisis Dibuka
+     */
+    function exitMapFullscreenIfActive() {
+        try {
+            if (map && map.isFullscreen && map.isFullscreen()) {
+                map.toggleFullscreen();
+            } else if (document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement) {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                } else if (document.webkitExitFullscreen) {
+                    document.webkitExitFullscreen();
+                } else if (document.mozCancelFullScreen) {
+                    document.mozCancelFullScreen();
+                } else if (document.msExitFullscreen) {
+                    document.msExitFullscreen();
+                }
+            }
+        } catch (e) {
+            console.warn('Fullscreen exit attempt:', e);
+        }
+    }
+
+    function reanalyzeFromModalWithLiveCdse() {
+        $('#modalParcelAnalysis').modal('hide');
+        setEngineMode('live');
+        setTimeout(function() {
+            executeParcelAnalysis(true);
+        }, 350);
+    }
+
+    function renderParcelChart(timeline) {
+        const ctx = document.getElementById('parcelNdviChart').getContext('2d');
+        if (parcelChartInstance) {
+            parcelChartInstance.destroy();
+        }
+
+        const labels = timeline.map(t => t.date);
+        const ndviData = timeline.map(t => t.ndvi);
+        const lswiData = timeline.map(t => t.lswi);
+
+        parcelChartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'NDVI (Kehijauan Kanopi)',
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.12)',
+                        borderWidth: 2,
+                        fill: true,
+                        pointRadius: 2,
+                        data: ndviData
+                    },
+                    {
+                        label: 'LSWI (Kadar Air/Genangan Lumpur)',
+                        borderColor: '#0284c7',
+                        borderDash: [4, 4],
+                        borderWidth: 1.5,
+                        fill: false,
+                        pointRadius: 1.5,
+                        data: lswiData
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                legend: {
+                    position: 'top',
+                    labels: { boxWidth: 10, fontSize: 10 }
+                },
+                scales: {
+                    xAxes: [{
+                        gridLines: { display: false },
+                        ticks: { maxTicksLimit: 12, fontSize: 10 }
+                    }],
+                    yAxes: [{
+                        ticks: { min: 0.0, max: 1.0, stepSize: 0.2, fontSize: 10 }
                     }]
                 }
             }

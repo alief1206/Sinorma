@@ -109,6 +109,15 @@ class ImportBppKmzCommand extends Command
                             $lng = isset($parts[1]) ? (float)trim($parts[1]) : null;
                         }
 
+                        // Override dengan koordinat presisi hasil verifikasi Google Maps API
+                        $verifiedBpp = collect(RefineOfficeCoordinatesCommand::$verifiedCoordinates['bpp'])->first(function($item) use ($pName) {
+                            return strcasecmp($item['name'], $pName) === 0;
+                        });
+                        if ($verifiedBpp) {
+                            $lat = $verifiedBpp['lat'];
+                            $lng = $verifiedBpp['lng'];
+                        }
+
                         // Nama pimpinan lama di KMZ
                         $pimpinanKmz = $extData['Nama Pimpinan'] ?? null;
 
@@ -241,6 +250,15 @@ class ImportBppKmzCommand extends Command
                         if (stripos($pName, 'Muncar') !== false && (!$lng || $lng == 0)) {
                             $lat = -8.4801022;
                             $lng = 114.3146898; // Koordinat Desa Sumberberas Muncar
+                        }
+
+                        // Override dengan koordinat presisi hasil verifikasi Google Maps API
+                        $verifiedFac = collect(RefineOfficeCoordinatesCommand::$verifiedCoordinates['facilities'])->first(function($item) use ($pName) {
+                            return strcasecmp($item['name'], $pName) === 0;
+                        });
+                        if ($verifiedFac) {
+                            $lat = $verifiedFac['lat'];
+                            $lng = $verifiedFac['lng'];
                         }
 
                         $picKmz = $extData['NAMA PENANGGUNG JAWAB'] ?? null;

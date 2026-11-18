@@ -36,4 +36,11 @@ return [
         'model' => env('GEMINI_MODEL', 'gemini-3.8-flash'),
     ],
 
+    'copernicus_cdse' => [
+        'client_id' => env('COPERNICUS_CDSE_CLIENT_ID'),
+        'client_secret' => env('COPERNICUS_CDSE_CLIENT_SECRET'),
+        'token_url' => env('COPERNICUS_CDSE_TOKEN_URL', 'https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token'),
+        'stat_url' => env('COPERNICUS_CDSE_STAT_URL', 'https://sh.dataspace.copernicus.eu/api/v1/statistics'),
+    ],
+
 ];

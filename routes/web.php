@@ -102,6 +102,8 @@ Route::middleware('check.token')->group(function () {
         Route::get('crop-distribution/subdistricts', [CropDistributionController::class, 'getSubdistricts'])->name('dashboard.crop-distribution.subdistricts');
         Route::get('crop-distribution/phenology', [CropDistributionController::class, 'getPhenologyCurve'])->name('dashboard.crop-distribution.phenology');
         Route::get('crop-distribution/export', [CropDistributionController::class, 'export'])->name('dashboard.crop-distribution.export');
+        Route::post('crop-distribution/analyze-parcel', [CropDistributionController::class, 'analyzeParcel'])->name('dashboard.crop-distribution.analyze-parcel');
+        Route::match(['get', 'post'], 'crop-distribution/report-parcel', [CropDistributionController::class, 'reportParcel'])->name('dashboard.crop-distribution.report-parcel');
 
         // Modul Produksi & Komoditas Pertanian: Pengendalian OPT & EWS
         Route::get('opt-reports', [OptReportController::class, 'index'])->name('dashboard.opt.index');

@@ -38,5 +38,6 @@ composer.phar
 
 # Graphify output
 graphify-out/
+.agents/
 
 .phpunit.result.cache
