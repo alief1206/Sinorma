@@ -347,154 +347,181 @@
             color: #0f172a;
         }
 
-        /* Centerpiece Card & Centralized CTA Styles */
-        .gateway-card-centerpiece {
-            border-radius: 24px;
-            background: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.95);
-            box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.45), 0 10px 25px -5px rgba(0, 0, 0, 0.2);
-            padding: 42px 40px;
-            transition: all 0.35s ease;
-        }
-
-        .gateway-card-centerpiece:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 32px 70px -15px rgba(0, 0, 0, 0.55);
-        }
-
-        @media (max-width: 768px) {
-            .gateway-card-centerpiece {
-                padding: 26px 20px;
-                border-radius: 20px;
-            }
-        }
-
-        .badge-portal-pill {
-            background: #ecfdf5;
-            color: #047857;
-            border: 1px solid #a7f3d0;
-            font-size: 0.74rem;
-            font-weight: 800;
-            letter-spacing: 0.6px;
-            padding: 5px 12px;
-            border-radius: 20px;
-            display: inline-block;
-        }
-
-        .feature-highlight-box {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            padding: 18px 16px;
-            transition: all 0.25s ease;
-        }
-
-        .feature-highlight-box:hover {
-            background: #f0fdf4;
-            border-color: #a7f3d0;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.1);
-        }
-
-        .feature-icon-title {
-            font-size: 0.94rem;
-            color: #0f172a;
-            margin-bottom: 6px;
-            display: flex;
-            align-items: center;
-        }
-
-        .text-emerald {
-            color: #059669 !important;
-        }
-
-        .feature-desc-text {
-            font-size: 0.82rem;
-            color: #475569;
-            line-height: 1.45;
-            margin: 0;
-        }
-
-        /* Tombol Aksi Utama Bergaya Modern: Gradasi from-emerald-600 to-teal-800 */
-        .btn-gradient-earthy {
+        /* -------------------------------------------------------------
+           MODERN GRADIENT CTA BUTTONS & FROSTED GLASS FEATURES
+        ------------------------------------------------------------- */
+        .btn-gradient-earthy-primary {
             background: linear-gradient(135deg, #059669 0%, #0d9488 50%, #115e59 100%);
-            border: none;
-            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff !important;
             font-weight: 800;
             font-size: 1.05rem;
             letter-spacing: 0.2px;
             padding: 16px 36px;
             border-radius: 14px;
             text-align: center;
-            text-decoration: none;
+            text-decoration: none !important;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 100%;
-            max-width: 500px;
+            min-width: 280px;
             box-shadow: 0 10px 25px -4px rgba(5, 150, 105, 0.45), 0 4px 12px -2px rgba(17, 94, 89, 0.35);
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             position: relative;
             overflow: hidden;
         }
 
-        .btn-gradient-earthy::before {
+        .btn-gradient-earthy-primary::before {
             content: '';
             position: absolute;
             top: 0;
             left: -100%;
             width: 100%;
             height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
             transition: left 0.6s ease;
         }
 
-        .btn-gradient-earthy:hover::before {
+        .btn-gradient-earthy-primary:hover::before {
             left: 100%;
         }
 
-        .btn-gradient-earthy:hover {
-            color: #ffffff;
+        .btn-gradient-earthy-primary:hover {
             transform: translateY(-3px) scale(1.01);
-            box-shadow: 0 16px 35px -5px rgba(5, 150, 105, 0.55), 0 8px 20px -3px rgba(17, 94, 89, 0.45);
+            box-shadow: 0 16px 35px -5px rgba(5, 150, 105, 0.6), 0 8px 20px -3px rgba(17, 94, 89, 0.45);
             background: linear-gradient(135deg, #10b981 0%, #0f766e 50%, #134e4a 100%);
+            color: #ffffff !important;
         }
 
-        .btn-gradient-earthy:active {
+        .btn-gradient-earthy-primary:active {
             transform: translateY(-1px) scale(0.99);
         }
 
-        .btn-gradient-earthy .btn-arrow-icon {
+        .btn-gradient-earthy-primary .btn-arrow-icon {
             transition: transform 0.25s ease;
         }
 
-        .btn-gradient-earthy:hover .btn-arrow-icon {
+        .btn-gradient-earthy-primary:hover .btn-arrow-icon {
             transform: translateX(5px);
         }
 
-        /* Tombol Aksi Sekunder Terpusat */
-        .btn-action-secondary-earthy {
-            background: #f8fafc;
-            border: 1.5px solid #cbd5e1;
-            color: #334155;
-            font-weight: 700;
-            font-size: 0.88rem;
-            padding: 10px 22px;
-            border-radius: 12px;
-            text-decoration: none;
+        .btn-gradient-earthy-secondary {
+            background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #ffffff !important;
+            font-weight: 800;
+            font-size: 1.05rem;
+            letter-spacing: 0.2px;
+            padding: 16px 36px;
+            border-radius: 14px;
+            text-align: center;
+            text-decoration: none !important;
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            transition: all 0.25s ease;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+            min-width: 280px;
+            box-shadow: 0 10px 25px -4px rgba(16, 185, 129, 0.4), 0 4px 12px -2px rgba(4, 120, 87, 0.35);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
         }
 
-        .btn-action-secondary-earthy:hover {
-            background: #ecfdf5;
+        .btn-gradient-earthy-secondary::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .btn-gradient-earthy-secondary:hover::before {
+            left: 100%;
+        }
+
+        .btn-gradient-earthy-secondary:hover {
+            transform: translateY(-3px) scale(1.01);
+            box-shadow: 0 16px 35px -5px rgba(16, 185, 129, 0.55), 0 8px 20px -3px rgba(4, 120, 87, 0.45);
+            background: linear-gradient(135deg, #34d399 0%, #10b981 50%, #059669 100%);
+            color: #ffffff !important;
+        }
+
+        .btn-gradient-earthy-secondary:active {
+            transform: translateY(-1px) scale(0.99);
+        }
+
+        /* Tombol QR Code Frosted Glass */
+        .btn-qr-scan-glass {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            color: #f0fdf4;
+            font-weight: 700;
+            font-size: 0.88rem;
+            padding: 10px 24px;
+            border-radius: 50px;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-qr-scan-glass:hover {
+            background: rgba(255, 255, 255, 0.18);
             border-color: #86efac;
-            color: #065f46;
+            color: #ffffff;
             transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+        }
+
+        /* 3 Fitur Unggulan Langsung di Atas Latar Belakang Gelap */
+        .feature-glass-box {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            padding: 28px 24px;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            text-align: left;
+        }
+
+        .feature-glass-box:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(74, 222, 128, 0.45);
+            transform: translateY(-5px);
+            box-shadow: 0 15px 35px -8px rgba(0, 0, 0, 0.4);
+        }
+
+        .feature-glass-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            background: rgba(74, 222, 128, 0.15);
+            border: 1px solid rgba(74, 222, 128, 0.35);
+            color: #4ade80;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            margin-bottom: 18px;
             box-shadow: 0 4px 12px rgba(16, 185, 129, 0.15);
+        }
+
+        .feature-glass-title {
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 1.15rem;
+            margin-bottom: 8px;
+            letter-spacing: -0.01em;
+        }
+
+        .feature-glass-desc {
+            color: #cbd5e1;
+            font-size: 0.88rem;
+            line-height: 1.6;
+            margin: 0;
         }
 
         /* -------------------------------------------------------------
@@ -1158,99 +1185,73 @@
                     Portal terpadu Pemerintah Kabupaten Banyuwangi untuk monitoring real-time distribusi bantuan pertanian, verifikasi geospasial lahan garapan, audit kemiskinan (DTSEN), serta pelaporan pemanfaatan Alat dan Mesin Pertanian (Alsintan) secara akuntabel dan transparan.
                 </p>
 
-                <!-- KARTU UTAMA TERPUSAT (Centerpiece Card 2 - Portal Monitoring & Audit) -->
-                <div class="row justify-content-center text-start mt-4 pt-2">
-                    <div class="col-12 col-lg-9 col-xl-8">
-                        <div class="gateway-card-floating gateway-card-centerpiece">
-                            
-                            <!-- Header Bagian Dalam Kartu: Ikon & Identitas Portal -->
-                            <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between pb-3 mb-4 border-bottom" style="gap: 16px;">
-                                <div class="d-flex align-items-center">
-                                    <div class="gateway-icon-box mb-0 mr-3 me-3 flex-shrink-0">
-                                        <i class="fas fa-chart-line"></i>
-                                    </div>
-                                    <div>
-                                        <div class="d-inline-flex align-items-center gap-2 mb-1">
-                                            <span class="badge-portal-pill">PORTAL UTAMA &bull; AKSES TERPADU</span>
-                                        </div>
-                                        <h3 class="gateway-title-black m-0">Portal Monitoring &amp; Audit</h3>
-                                        <p class="gateway-desc-black m-0 mt-1" style="font-size: 0.90rem;">
-                                            Sistem Informasi Pengawasan Bantuan Pertanian &amp; Pelaporan Alsintan Banyuwangi
-                                        </p>
-                                    </div>
-                                </div>
+                <!-- Kumpulan Tombol Aksi Utama Bergradasi Terpusat (Tanpa Kontainer Kartu Putih) -->
+                <div class="d-flex flex-column flex-md-row align-items-center justify-content-center gap-3 mt-4 mb-4 pb-1">
+                    <!-- Tombol 1: Masuk Portal Monitoring (Login) - Gradasi from-emerald-600 to-teal-800 -->
+                    <a href="{{ route('auth.login') }}" class="btn-gradient-earthy-primary">
+                        <i class="fas fa-lock me-2"></i>
+                        <span>Masuk Portal Monitoring</span>
+                        <i class="fas fa-arrow-right ms-2 btn-arrow-icon"></i>
+                    </a>
+
+                    <!-- Tombol 2: Buka Form Laporan Alsintan (Publik) - Gradasi Earthy Green Harmonis -->
+                    <a href="{{ route('alsintan.public.create') }}" class="btn-gradient-earthy-secondary">
+                        <i class="fas fa-file-signature me-2"></i>
+                        <span>Form Laporan Alsintan</span>
+                        <i class="fas fa-tractor ms-2"></i>
+                    </a>
+                </div>
+
+                <!-- Tombol Scan QR Code Pelaporan Cepat (Frosted Glass Pill) -->
+                <div class="mb-5">
+                    <button type="button" class="btn-qr-scan-glass" data-bs-toggle="modal" data-bs-target="#qrCodeModal">
+                        <i class="fas fa-qrcode text-warning me-2"></i>
+                        <span>Tampilkan QR Code Form Pelaporan (Scan via HP)</span>
+                    </button>
+                </div>
+
+                <!-- 3 Fitur Unggulan Langsung di Atas Latar Belakang Gelap (Frosted Glass Feature Cards) -->
+                <div class="row g-4 justify-content-center text-start mt-2">
+                    <div class="col-12 col-md-4">
+                        <div class="feature-glass-box h-100">
+                            <div class="feature-glass-icon">
+                                <i class="fas fa-map-marked-alt"></i>
                             </div>
-
-                            <!-- 3 Fitur Unggulan Terpadu (Grid 3 Kolom Responsif) -->
-                            <div class="row g-3 mb-4">
-                                <div class="col-md-4">
-                                    <div class="feature-highlight-box h-100">
-                                        <div class="feature-icon-title">
-                                            <i class="fas fa-map-marked-alt text-emerald me-2"></i>
-                                            <strong>Web GIS Spasial</strong>
-                                        </div>
-                                        <p class="feature-desc-text">
-                                            Visualisasi spasial sebaran titik bantuan, LP2B, dan analisis kesenjangan per kecamatan.
-                                        </p>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="feature-highlight-box h-100">
-                                        <div class="feature-icon-title">
-                                            <i class="fas fa-balance-scale text-emerald me-2"></i>
-                                            <strong>Audit DTSEN</strong>
-                                        </div>
-                                        <p class="feature-desc-text">
-                                            Verifikasi silang data penerima manfaat terhadap desil ekonomi sasaran kemiskinan.
-                                        </p>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="feature-highlight-box h-100">
-                                        <div class="feature-icon-title">
-                                            <i class="fas fa-check-double text-emerald me-2"></i>
-                                            <strong>Validasi Berita Acara</strong>
-                                        </div>
-                                        <p class="feature-desc-text">
-                                            Persetujuan digital berita acara serah terima (BAST) dan monitoring fisik alsintan.
-                                        </p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Pusat Tombol Aksi Terpusat (Centralized CTA Buttons) -->
-                            <div class="centralized-action-box text-center pt-2">
-                                
-                                <!-- Tombol Aksi Utama Bergaya Modern dengan Gradasi Emerald-600 ke Teal-800 -->
-                                <a href="{{ route('auth.login') }}" class="btn-gradient-earthy mb-3">
-                                    <i class="fas fa-lock me-2"></i>
-                                    <span>Masuk ke Portal Monitoring (Login)</span>
-                                    <i class="fas fa-arrow-right ms-2 btn-arrow-icon"></i>
-                                </a>
-
-                                <!-- Kumpulan Tombol Terpusat: Layanan Pelaporan Alsintan Mandiri & QR Code -->
-                                <div class="d-flex flex-column flex-sm-row align-items-center justify-content-center gap-2 w-100">
-                                    <a href="{{ route('alsintan.public.create') }}" class="btn-action-secondary-earthy">
-                                        <i class="fas fa-tractor text-success me-2"></i>
-                                        <span>Buka Form Laporan Alsintan (Publik)</span>
-                                    </a>
-                                    
-                                    <button type="button" class="btn-action-secondary-earthy" data-bs-toggle="modal" data-bs-target="#qrCodeModal">
-                                        <i class="fas fa-qrcode text-success me-2"></i>
-                                        <span>Tampilkan QR Code Form</span>
-                                    </button>
-                                </div>
-
-                                <div class="text-center mt-3 pt-1">
-                                    <small class="text-muted" style="font-size: 0.78rem;">
-                                        <i class="fas fa-shield-alt text-success me-1"></i> Akses Terpadu Aparatur &bull; Dinas Pertanian dan Pangan Kabupaten Banyuwangi
-                                    </small>
-                                </div>
-
-                            </div>
-
+                            <h5 class="feature-glass-title">Web GIS Spasial</h5>
+                            <p class="feature-glass-desc">
+                                Visualisasi spasial sebaran titik bantuan, LP2B, irigasi, dan analisis kesenjangan per kecamatan.
+                            </p>
                         </div>
                     </div>
+                    <div class="col-12 col-md-4">
+                        <div class="feature-glass-box h-100">
+                            <div class="feature-glass-icon">
+                                <i class="fas fa-balance-scale"></i>
+                            </div>
+                            <h5 class="feature-glass-title">Audit Kemiskinan DTSEN</h5>
+                            <p class="feature-glass-desc">
+                                Verifikasi silang data penerima manfaat terhadap desil ekonomi sasaran pengentasan kemiskinan.
+                            </p>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <div class="feature-glass-box h-100">
+                            <div class="feature-glass-icon">
+                                <i class="fas fa-check-double"></i>
+                            </div>
+                            <h5 class="feature-glass-title">Validasi Berita Acara</h5>
+                            <p class="feature-glass-desc">
+                                Persetujuan digital berita acara serah terima (BAST) dan monitoring fisik operasional alsintan.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security / Authority Footer Note -->
+                <div class="mt-4 pt-3">
+                    <small style="font-size: 0.82rem; color: #a7f3d0 !important;">
+                        <i class="fas fa-shield-alt text-warning me-1"></i> Sistem Terintegrasi Resmi &bull; Dinas Pertanian dan Pangan Kabupaten Banyuwangi
+                    </small>
                 </div>
 
             </div>
