@@ -44,127 +44,115 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        /* Top Navbar: Bersih, Rapi, Logo di Kiri Atas */
-        .top-nav-bar {
-            background: rgba(255, 255, 255, 0.95);
-            backdrop-filter: blur(10px);
-            -webkit-backdrop-filter: blur(10px);
-            border-bottom: 1.5px solid rgba(226, 232, 240, 0.9);
-            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
-            padding: 14px 0;
-            position: sticky;
-            top: 0;
-            z-index: 1020;
-        }
-
+        /* Header Sederhana di Kiri Atas (Sejajar dengan Tepi Kiri Form) */
         .header-logo {
-            height: 42px;
-            width: 42px;
+            height: 44px;
+            width: 44px;
             object-fit: contain;
             filter: drop-shadow(0 2px 4px rgba(0,0,0,0.06));
         }
 
         .header-logo-sinorma {
-            height: 34px;
+            height: 36px;
             width: auto;
             object-fit: contain;
         }
 
         .logo-divider {
             width: 1.5px;
-            height: 30px;
+            height: 32px;
             background-color: #cbd5e1;
         }
 
         .header-title {
-            font-size: 1.02rem;
-            letter-spacing: 0.3px;
+            font-size: 1.12rem;
+            letter-spacing: 0.2px;
             color: #064e3b;
+            line-height: 1.3;
         }
 
         .header-subtitle {
-            font-size: 0.74rem;
+            font-size: 0.78rem;
             color: #64748b;
             display: block;
-            margin-top: -1px;
+            margin-top: 2px;
         }
 
-        /* Kartu Formulir Putih Bersih (Elevated White Card) */
+        .header-nav-btn {
+            border-radius: 20px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 6px 14px;
+            transition: all 0.2s ease;
+        }
+
+        /* Kartu Formulir Putih Bersih (Elevated Clean White Card - rounded-2xl) */
         .form-main-card {
             background: #ffffff;
-            border-radius: 24px;
-            box-shadow: 0 20px 45px -12px rgba(15, 61, 34, 0.10), 0 8px 24px -4px rgba(15, 61, 34, 0.05);
+            border-radius: 20px;
+            box-shadow: 0 10px 30px -5px rgba(15, 61, 34, 0.08), 0 4px 12px -2px rgba(15, 61, 34, 0.03);
             border: 1px solid rgba(226, 232, 240, 0.9);
-            padding: 38px 42px;
-            margin-top: 28px;
+            padding: 42px 48px;
             transition: all 0.3s ease;
         }
 
         @media (max-width: 768px) {
             .form-main-card {
                 padding: 24px 20px;
-                border-radius: 20px;
-                margin-top: 18px;
+                border-radius: 16px;
             }
         }
 
-        /* Alert Soft Emerald */
-        .alert-soft-emerald {
-            background-color: #f0fdf4;
-            border: 1px solid #bbf7d0;
-            border-radius: 14px;
-            padding: 14px 18px;
-        }
-
-        /* Section Titles with Number Badges */
+        /* Section Titles with Number Badges & Info Tooltips */
         .section-title-wrap {
             display: flex;
             align-items: center;
             border-bottom: 2px solid #f1f5f9;
-            padding-bottom: 10px;
-            margin-bottom: 20px;
+            padding-bottom: 12px;
+            margin-bottom: 22px;
         }
 
         .section-badge {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 26px;
-            height: 26px;
+            width: 28px;
+            height: 28px;
             background-color: #ecfdf5;
             color: var(--gov-emerald-primary);
             border: 1.5px solid #a7f3d0;
             border-radius: 8px;
-            font-size: 0.78rem;
+            font-size: 0.82rem;
             font-weight: 800;
             margin-right: 10px;
             flex-shrink: 0;
         }
 
         .section-heading {
-            font-size: 0.98rem;
+            font-size: 1.02rem;
             font-weight: 800;
             color: #1e293b;
-            letter-spacing: 0.2px;
+            letter-spacing: 0.1px;
         }
 
         .section-tooltip-icon {
-            font-size: 0.85rem;
+            font-size: 0.92rem;
             color: #94a3b8;
             cursor: pointer;
-            transition: color 0.15s ease;
+            transition: color 0.15s ease, transform 0.15s ease;
         }
 
         .section-tooltip-icon:hover {
             color: var(--gov-emerald-primary);
+            transform: scale(1.1);
         }
 
         /* Typography & Custom Inputs */
         .form-label-custom {
-            font-size: 0.84rem;
+            font-size: 0.88rem;
             font-weight: 700;
-            color: #334155;
-            margin-bottom: 7px;
+            color: #1e293b;
+            margin-bottom: 8px;
             display: block;
         }
 
@@ -173,7 +161,7 @@
             border: 1.5px solid #cbd5e1;
             border-radius: 12px;
             padding: 10px 14px;
-            font-size: 0.88rem;
+            font-size: 0.90rem;
             color: #1e293b;
             background-color: #ffffff;
             transition: all 0.2s ease;
@@ -182,14 +170,14 @@
 
         .form-control-custom:focus {
             border-color: var(--gov-emerald-primary);
-            box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.15);
+            box-shadow: 0 0 0 3px rgba(4, 120, 87, 0.16);
             background-color: #ffffff;
             outline: none;
         }
 
         .form-control-custom::placeholder {
             color: #94a3b8;
-            font-size: 0.84rem;
+            font-size: 0.86rem;
         }
 
         select.form-control-custom {
@@ -207,7 +195,7 @@
             background-color: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 16px;
-            padding: 20px 22px;
+            padding: 22px 24px;
         }
 
         @media (min-width: 768px) {
@@ -216,20 +204,20 @@
             }
         }
 
-        /* Action Buttons: Solid Accent Greens */
+        /* Action Buttons: Solid Dark Accent Greens */
         .btn-emerald-solid {
             background-color: var(--gov-emerald-primary);
             border: 1px solid var(--gov-emerald-primary);
             color: #ffffff;
             font-weight: 700;
-            font-size: 0.84rem;
+            font-size: 0.86rem;
             border-radius: 10px;
-            padding: 9px 16px;
+            padding: 10px 18px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             transition: all 0.2s ease;
-            box-shadow: 0 2px 6px rgba(4, 120, 87, 0.18);
+            box-shadow: 0 2px 6px rgba(4, 120, 87, 0.2);
         }
 
         .btn-emerald-solid:hover {
@@ -237,7 +225,7 @@
             border-color: var(--gov-emerald-hover);
             color: #ffffff;
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(4, 120, 87, 0.28);
+            box-shadow: 0 4px 12px rgba(4, 120, 87, 0.3);
         }
 
         .btn-dark-accent-solid {
@@ -245,14 +233,14 @@
             border: 1px solid var(--gov-forest-deep);
             color: #ffffff;
             font-weight: 700;
-            font-size: 0.84rem;
+            font-size: 0.86rem;
             border-radius: 10px;
-            padding: 9px 16px;
+            padding: 10px 18px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             transition: all 0.2s ease;
-            box-shadow: 0 2px 6px rgba(20, 83, 45, 0.18);
+            box-shadow: 0 2px 6px rgba(20, 83, 45, 0.2);
         }
 
         .btn-dark-accent-solid:hover {
@@ -260,7 +248,7 @@
             border-color: var(--gov-forest-dark);
             color: #ffffff;
             transform: translateY(-1px);
-            box-shadow: 0 4px 12px rgba(20, 83, 45, 0.28);
+            box-shadow: 0 4px 12px rgba(20, 83, 45, 0.3);
         }
 
         /* Bottom Submit & Reset Buttons */
@@ -269,9 +257,9 @@
             border: 1.5px solid #cbd5e1;
             color: #475569;
             font-weight: 700;
-            font-size: 0.88rem;
+            font-size: 0.90rem;
             border-radius: 12px;
-            padding: 11px 24px;
+            padding: 11px 26px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
@@ -290,7 +278,7 @@
             border: 1px solid var(--gov-emerald-primary);
             color: #ffffff;
             font-weight: 800;
-            font-size: 0.90rem;
+            font-size: 0.92rem;
             border-radius: 12px;
             padding: 11px 34px;
             display: inline-flex;
@@ -318,48 +306,33 @@
 </head>
 <body>
 
-    <!-- Header Brand: Bersih, Rapi di Kiri Atas -->
-    <header class="top-nav-bar">
-        <div class="container-fluid px-4 px-lg-5 d-flex align-items-center justify-content-between">
-            <div class="d-flex align-items-center">
-                <img src="{{ url('images/logo-banyuwangi.png') }}" alt="Logo Banyuwangi" class="header-logo mr-3" onerror="this.src='{{ url('assets/images/Banyuwangi.png') }}'; this.onerror=null;">
-                <div class="logo-divider mr-3 d-none d-sm-block"></div>
-                <img src="{{ url('assets/images/logo-sinorma-crop.png') }}" alt="Logo SINORMATANI" class="header-logo-sinorma mr-3 d-none d-sm-block" onerror="this.style.display='none'">
-                <div>
-                    <h6 class="m-0 font-weight-bold header-title">SINORMA TANI BANYUWANGI</h6>
-                    <small class="header-subtitle">Laporan Pemanfaatan Bantuan Alat dan Mesin Pertanian (Alsintan)</small>
-                </div>
-            </div>
-            <div class="d-flex align-items-center">
-                <a href="{{ url('/') }}" class="btn btn-sm btn-outline-secondary font-weight-bold mr-2" style="border-radius: 20px; font-size: 0.76rem;">
-                    <i class="fas fa-home mr-1"></i> Beranda
-                </a>
-                <a href="{{ url('/login') }}" class="btn btn-sm btn-outline-success font-weight-bold" style="border-radius: 20px; font-size: 0.76rem;">
-                    <i class="fas fa-sign-in-alt mr-1"></i> Masuk Petugas
-                </a>
-            </div>
-        </div>
-    </header>
-
-    <div class="container mb-5">
+    <div class="container py-4 my-2">
         <div class="row justify-content-center">
             <div class="col-12 col-lg-10 col-xl-9">
                 
-                <!-- Main Form Card (Clean White Card) -->
-                <div class="form-main-card">
-
-                    <!-- Dismissible Alert Instruksi di Dalam Kartu -->
-                    <div class="alert alert-soft-emerald alert-dismissible fade show mb-4" role="alert">
-                        <div class="d-flex align-items-start">
-                            <i class="fas fa-info-circle mr-2 mt-1" style="color: var(--gov-emerald-primary); font-size: 1.05rem;"></i>
-                            <div style="font-size: 0.82rem; line-height: 1.5; color: #1e3a1e;">
-                                <strong>Petunjuk:</strong> Formulir ini digunakan untuk mencatat pelaporan berkala pemanfaatan unit alsintan bantuan dinas yang dikelola oleh Kelompok Tani / UPJA di Kabupaten Banyuwangi.
-                            </div>
+                <!-- Header Sederhana: Logo & Judul di Kiri Atas (Sejajar dengan Tepi Kiri Form) -->
+                <div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between mb-4 pb-1">
+                    <div class="d-flex align-items-center mb-3 mb-sm-0">
+                        <img src="{{ url('images/logo-banyuwangi.png') }}" alt="Logo Banyuwangi" class="header-logo mr-3" onerror="this.src='{{ url('assets/images/Banyuwangi.png') }}'; this.onerror=null;">
+                        <div class="logo-divider mr-3 d-none d-sm-block"></div>
+                        <img src="{{ url('assets/images/logo-sinorma-crop.png') }}" alt="Logo SINORMATANI" class="header-logo-sinorma mr-3 d-none d-sm-block" onerror="this.style.display='none'">
+                        <div>
+                            <h5 class="m-0 font-weight-bold header-title">SINORMA TANI BANYUWANGI</h5>
+                            <span class="header-subtitle">Laporan Pemanfaatan Bantuan Alat dan Mesin Pertanian (Alsintan)</span>
                         </div>
-                        <button type="button" class="close" data-dismiss="alert" aria-label="Close" style="padding: 0.6rem 0.85rem;">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
                     </div>
+                    <div class="d-flex align-items-center" style="gap: 8px;">
+                        <a href="{{ url('/') }}" class="btn btn-sm btn-outline-secondary header-nav-btn" title="Kembali ke Beranda">
+                            <i class="fas fa-home mr-1"></i> Beranda
+                        </a>
+                        <a href="{{ url('/login') }}" class="btn btn-sm btn-outline-success header-nav-btn" title="Masuk Petugas">
+                            <i class="fas fa-sign-in-alt mr-1"></i> Masuk Petugas
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Main Form Card (Clean White Card - rounded-2xl) -->
+                <div class="form-main-card">
 
                     <form id="formPublicAlsintan" enctype="multipart/form-data">
                         @csrf
@@ -368,7 +341,7 @@
                         <div class="section-title-wrap">
                             <span class="section-badge">1</span>
                             <h6 class="section-heading mb-0">Identitas Wilayah &amp; Kelompok Tani</h6>
-                            <i class="fas fa-info-circle section-tooltip-icon ml-2" data-toggle="tooltip" data-placement="top" title="Pilih kecamatan dan desa sesuai lokasi kerja kelompok tani pemanfaat"></i>
+                            <i class="fas fa-info-circle section-tooltip-icon ml-2" data-toggle="tooltip" data-placement="top" title="Formulir ini digunakan untuk mencatat pelaporan berkala pemanfaatan unit alsintan bantuan dinas yang dikelola oleh Kelompok Tani / UPJA di Kabupaten Banyuwangi. Pilih kecamatan, desa, dan poktan pemanfaat."></i>
                         </div>
 
                         <!-- Baris 1: 3 Kolom Sama Lebar (Kecamatan, Desa, Kelompok Tani) -->
@@ -403,10 +376,10 @@
                         </div>
 
                         <!-- SECTION 2: OPERASIONAL & PEMANFAATAN -->
-                        <div class="section-title-wrap mt-4">
+                        <div class="section-title-wrap mt-4 pt-2">
                             <span class="section-badge">2</span>
                             <h6 class="section-heading mb-0">Data Operasional &amp; Pemanfaatan</h6>
-                            <i class="fas fa-info-circle section-tooltip-icon ml-2" data-toggle="tooltip" data-placement="top" title="Rincian rentang tanggal operasi, total luasan lahan, tarif sewa, dan kondisi unit"></i>
+                            <i class="fas fa-info-circle section-tooltip-icon ml-2" data-toggle="tooltip" data-placement="top" title="Rincian rentang tanggal operasional, total luasan lahan (Ha), kondisi fisik unit, tarif sewa, dan pemeliharaan berkala yang telah dilakukan."></i>
                         </div>
 
                         <!-- Baris 1: 2 Kolom Sama Besar (Tanggal Awal & Tanggal Akhir) -->
@@ -460,22 +433,22 @@
                         </div>
 
                         <!-- SECTION 3: FOTO DOKUMENTASI & KOORDINAT LOKASI -->
-                        <div class="section-title-wrap mt-4">
+                        <div class="section-title-wrap mt-4 pt-2">
                             <span class="section-badge">3</span>
                             <h6 class="section-heading mb-0">Foto Dokumentasi &amp; Koordinat Lokasi</h6>
-                            <i class="fas fa-info-circle section-tooltip-icon ml-2" data-toggle="tooltip" data-placement="top" title="Ambil foto saat alat beroperasi di sawah. Koordinat GPS akan terdeteksi otomatis"></i>
+                            <i class="fas fa-info-circle section-tooltip-icon ml-2" data-toggle="tooltip" data-placement="top" title="Lampirkan foto fisik alsintan saat beroperasi di sawah. Tombol Ambil Foto Kamera Langsung akan langsung mengaktifkan kamera smartphone Anda dan merekam koordinat GPS lokasi secara otomatis."></i>
                         </div>
 
                         <div class="photo-gps-card mb-4">
                             <div class="row align-items-center">
                                 <!-- Kolom Kiri: Tombol Pengambilan Foto -->
-                                <div class="col-12 col-md-7 mb-3 mb-md-0 border-right-md pr-md-4">
+                                <div class="col-12 col-md-6 mb-3 mb-md-0 border-right-md pr-md-4">
                                     <label class="form-label-custom mb-2">
                                         Foto Kegiatan / Fisik Alsintan
                                     </label>
                                     
-                                    <!-- Pilihan Pengambilan Foto -->
-                                    <div class="d-flex flex-wrap align-items-center mb-2" style="gap: 8px;">
+                                    <!-- Pilihan Pengambilan Foto Solid Aksen Hijau -->
+                                    <div class="d-flex flex-wrap align-items-center mb-2" style="gap: 10px;">
                                         <button type="button" class="btn btn-emerald-solid font-weight-bold" id="btnBukaKamera">
                                             <i class="fas fa-camera mr-1"></i> Ambil Foto Kamera Langsung
                                         </button>
@@ -488,10 +461,6 @@
                                     <input type="file" id="inputKameraDirect" accept="image/*" capture="environment" class="d-none">
                                     <input type="file" id="inputGaleriDirect" accept="image/*" class="d-none">
                                     <input type="file" id="inputKegiatan" name="evidence_photo" class="d-none" accept="image/jpeg,image/png,image/jpg,image/webp">
-
-                                    <small class="text-muted d-block mt-2" style="font-size: 0.76rem; line-height: 1.4;">
-                                        <i class="fas fa-info-circle text-success mr-1"></i> Tombol <b>"Ambil Foto Kamera Langsung"</b> akan langsung mengaktifkan kamera smartphone Anda dan merekam koordinat GPS lokasi secara otomatis.
-                                    </small>
 
                                     <!-- Box Preview Foto Terpilih -->
                                     <div id="previewBox" class="mt-3 p-2 bg-white rounded border d-none shadow-sm">
@@ -510,8 +479,8 @@
                                 </div>
 
                                 <!-- Kolom Kanan: Input Koordinat GPS & Tombol -->
-                                <div class="col-12 col-md-5 pl-md-4">
-                                    <label class="form-label-custom mb-1">
+                                <div class="col-12 col-md-6 pl-md-4">
+                                    <label class="form-label-custom mb-2">
                                         Titik Koordinat GPS Lokasi
                                     </label>
                                     <div class="input-group mb-1">
@@ -523,9 +492,6 @@
                                         </div>
                                     </div>
                                     <div id="koordinatFeedback" class="small mt-1"></div>
-                                    <small class="text-muted d-block mt-2" style="font-size: 0.74rem; line-height: 1.35;">
-                                        Koordinat terekam otomatis saat memotret atau klik tombol <b>GPS</b> di samping.
-                                    </small>
                                 </div>
                             </div>
                         </div>
