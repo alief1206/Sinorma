@@ -53,6 +53,55 @@
         .photo-action-btn:hover {
             transform: translateY(-2px);
         }
+
+        /* Styling Slip Tiket Peminjaman */
+        .ticket-box {
+            border: 2px dashed #28a745;
+            background: #ffffff;
+            border-radius: 12px;
+            position: relative;
+        }
+        .ticket-watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-25deg);
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: rgba(40, 167, 69, 0.06);
+            text-transform: uppercase;
+            pointer-events: none;
+            white-space: nowrap;
+            z-index: 1;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            .no-print, .header-brand, .form-card, footer {
+                display: none !important;
+            }
+            #modalTicketSlip, #modalTicketSlip * {
+                visibility: visible !important;
+            }
+            #modalTicketSlip {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            .modal-dialog {
+                max-width: 100% !important;
+                margin: 0 !important;
+            }
+            .modal-content {
+                border: none !important;
+                box-shadow: none !important;
+            }
+        }
     </style>
 </head>
 <body>
@@ -71,9 +120,45 @@
     <div class="container mb-5">
         <div class="row justify-content-center">
             <div class="col-lg-9 col-md-11">
-                <div class="card form-card p-4">
+                <!-- Navigation Tabs: Form Pengajuan vs Lacak Tiket -->
+                <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+                    <div class="btn-group" role="group">
+                        <button type="button" class="btn btn-sm btn-success font-weight-bold" id="tabBtnForm">
+                            <i class="fas fa-calendar-plus mr-1"></i> Form Pengajuan / Laporan
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-success font-weight-bold" id="tabBtnLacak">
+                            <i class="fas fa-search mr-1"></i> Lacak / Cetak Ulang Tiket
+                        </button>
+                    </div>
+                    <span class="badge badge-light border text-muted px-2 py-1 small">
+                        <i class="fas fa-shield-alt text-success mr-1"></i> Enkripsi Kriptografis Aktif
+                    </span>
+                </div>
+
+                <!-- BOX LACAK TIKET (Hidden by default) -->
+                <div class="card form-card p-4 mb-4 d-none" id="boxLacakTiket">
+                    <div class="form-section-title">
+                        <i class="fas fa-search text-success mr-1"></i> Cek Status & Cetak Ulang Tiket Reservasi
+                    </div>
+                    <p class="text-muted small mb-3">
+                        Masukkan kode booking peminjaman traktor/alsintan Anda (contoh: <code>TRK-A1B2-C3D4</code>) untuk memantau status persetujuan atau mencetak ulang tiket resmi.
+                    </p>
+                    <div class="input-group mb-3">
+                        <input type="text" id="inputKodeLacak" class="form-control text-uppercase font-weight-bold" placeholder="KODE BOOKING (MISAL: TRK-XXXX-XXXX)">
+                        <div class="input-group-append">
+                            <button class="btn btn-success font-weight-bold" type="button" id="btnCariTiket">
+                                <i class="fas fa-search mr-1"></i> Periksa Tiket
+                            </button>
+                        </div>
+                    </div>
+                    <div id="lacakResultArea" class="mt-3 d-none">
+                        <!-- Disuntik via JavaScript -->
+                    </div>
+                </div>
+
+                <div class="card form-card p-4" id="boxFormPengajuan">
                     <p class="text-muted small mb-4">
-                        <i class="fas fa-info-circle text-info"></i> Formulir ini digunakan untuk mencatat pelaporan berkala pemanfaatan unit alsintan bantuan dinas yang dikelola oleh Kelompok Tani / UPJA di Kabupaten Banyuwangi.
+                        <i class="fas fa-info-circle text-info"></i> Formulir ini digunakan untuk peminjaman mandiri unit traktor dan pelaporan pemanfaatan alsintan bantuan dinas yang dikelola oleh Kelompok Tani / UPJA di Kabupaten Banyuwangi.
                     </p>
 
                     <form id="formPublicAlsintan" enctype="multipart/form-data">
@@ -487,19 +572,25 @@
                 },
                 success: function(res) {
                     btn.prop('disabled', false).html(originalText);
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Berhasil Terkirim!',
-                        text: res.message || 'Laporan pemanfaatan alsintan Anda berhasil dikirim.',
-                        confirmButtonColor: '#28a745',
-                        confirmButtonText: 'Selesai'
-                    }).then(() => {
-                        $('#formPublicAlsintan')[0].reset();
-                        $('#inputSubdistrict').empty().append('<option value="">Pilih Desa...</option>').prop('disabled', true);
-                        $('#koordinatFeedback').html('');
-                        $('#previewBox').addClass('d-none');
-                        $('#imgPreview').attr('src', '');
-                    });
+
+                    // Reset form input
+                    $('#formPublicAlsintan')[0].reset();
+                    $('#inputSubdistrict').empty().append('<option value="">Pilih Desa...</option>').prop('disabled', true);
+                    $('#koordinatFeedback').html('');
+                    $('#previewBox').addClass('d-none');
+                    $('#imgPreview').attr('src', '');
+
+                    if (res.voucher) {
+                        tampilkanModalTiket(res.voucher);
+                    } else {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Berhasil Terkirim!',
+                            text: res.message || 'Laporan pemanfaatan alsintan Anda berhasil dikirim.',
+                            confirmButtonColor: '#28a745',
+                            confirmButtonText: 'Selesai'
+                        });
+                    }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).html(originalText);
@@ -517,7 +608,196 @@
             });
         });
 
+        // ========================================================
+        // 5. HELPER TAMPILKAN MODAL TIKET & PRINT SLIP
+        // ========================================================
+        function tampilkanModalTiket(voucher) {
+            $('#ticketVoucherCode').text(voucher.voucher_code);
+            $('#ticketAlsintanName').text(voucher.item_name);
+            $('#ticketPoktanName').text(voucher.kelompok_tani || '-');
+            $('#ticketUserLocation').text(voucher.user_and_location || '-');
+            $('#ticketDates').text(voucher.start_date + ' s.d. ' + voucher.end_date);
+            $('#ticketTotalArea').text(voucher.total_area || '-');
+            $('#ticketCreatedAt').text(voucher.created_at || 'Baru saja');
+            $('#ticketSignatureHash').text(voucher.signature_hash || '-');
+
+            let qrData = encodeURIComponent(voucher.voucher_code + '|' + (voucher.signature_hash || 'SINORMA'));
+            $('#ticketQrImage').attr('src', 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + qrData);
+
+            let statusText = voucher.status_verifikasi || voucher.status || 'Pending';
+            let badgeClass = 'badge-warning';
+            if (statusText === 'Terverifikasi' || statusText === 'ACTIVE') badgeClass = 'badge-success';
+            if (statusText === 'Ditolak' || statusText === 'CANCELLED') badgeClass = 'badge-danger';
+
+            $('#ticketBadgeStatus')
+                .removeClass('badge-warning badge-success badge-danger badge-info')
+                .addClass(badgeClass)
+                .text(statusText.toUpperCase());
+
+            $('#modalTicketSlip').modal('show');
+        }
+
+        // Handler Cetak Tiket
+        $('#btnCetakTiket').on('click', function() {
+            window.print();
+        });
+
+        // Handler Tab Toggle: Form vs Lacak
+        $('#tabBtnForm').on('click', function() {
+            $(this).removeClass('btn-outline-success').addClass('btn-success');
+            $('#tabBtnLacak').removeClass('btn-success').addClass('btn-outline-success');
+            $('#boxFormPengajuan').removeClass('d-none');
+            $('#boxLacakTiket').addClass('d-none');
+        });
+
+        $('#tabBtnLacak').on('click', function() {
+            $(this).removeClass('btn-outline-success').addClass('btn-success');
+            $('#tabBtnForm').removeClass('btn-success').addClass('btn-outline-success');
+            $('#boxFormPengajuan').addClass('d-none');
+            $('#boxLacakTiket').removeClass('d-none');
+            $('#inputKodeLacak').focus();
+        });
+
+        // Handler Periksa Tiket via AJAX
+        $('#btnCariTiket').on('click', function() {
+            let code = $('#inputKodeLacak').val().trim();
+            if (!code) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Kode Kosong',
+                    text: 'Silakan masukkan kode booking peminjaman terlebih dahulu.',
+                    confirmButtonColor: '#28a745'
+                });
+                return;
+            }
+
+            let btn = $(this);
+            let orig = btn.html();
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Mencari...');
+
+            $.ajax({
+                url: "{{ route('alsintan.public.check-ticket') }}",
+                type: 'GET',
+                data: { code: code },
+                success: function(res) {
+                    btn.prop('disabled', false).html(orig);
+                    if (res.status && res.voucher) {
+                        tampilkanModalTiket(res.voucher);
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).html(orig);
+                    let msg = 'Tiket tidak ditemukan dalam pangkalan data resmi.';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        msg = xhr.responseJSON.message;
+                    }
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Tidak Ditemukan',
+                        text: msg,
+                        confirmButtonColor: '#dc3545'
+                    });
+                }
+            });
+        });
+
+        // Trigger cari dengan tombol Enter
+        $('#inputKodeLacak').on('keypress', function(e) {
+            if (e.which === 13) {
+                $('#btnCariTiket').click();
+            }
+        });
+
     });
     </script>
+
+    <!-- MODAL TIKET PEMINJAMAN ALSINTAN (PRINTABLE SLIP) -->
+    <div class="modal fade" id="modalTicketSlip" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-md" role="document">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title font-weight-bold">
+                        <i class="fas fa-ticket-alt mr-2"></i> Tiket Resmi Peminjaman Alsintan
+                    </h5>
+                    <button type="button" class="close text-white no-print" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body p-4 ticket-box position-relative" id="printableTicketArea">
+                    <div class="ticket-watermark">SINORMA TANI</div>
+
+                    <!-- Ticket Header -->
+                    <div class="text-center border-bottom pb-3 mb-3">
+                        <img src="{{ url('images/logo-banyuwangi.png') }}" style="height: 48px; width: 48px; object-fit: contain;" onerror="this.src='{{ url('assets/images/Banyuwangi.png') }}'; this.onerror=null;">
+                        <h6 class="font-weight-bold text-uppercase mt-2 mb-0" style="color: #1e3a1e; letter-spacing: 0.5px;">Dinas Pertanian dan Pangan Kab. Banyuwangi</h6>
+                        <small class="text-muted">Bukti Reservasi Layanan Mandiri SILILA / SINORMA TANI</small>
+                    </div>
+
+                    <!-- QR Code & Kode Registrasi -->
+                    <div class="row align-items-center mb-3">
+                        <div class="col-5 text-center">
+                            <img id="ticketQrImage" src="" alt="QR Code Tiket" class="img-thumbnail shadow-sm" style="width: 130px; height: 130px;">
+                            <div class="mt-2">
+                                <span class="badge badge-warning px-2 py-1" id="ticketBadgeStatus">MENUNGGU VERIFIKASI</span>
+                            </div>
+                        </div>
+                        <div class="col-7">
+                            <small class="text-muted d-block font-weight-bold">Nomor Registrasi / Kode Tiket:</small>
+                            <h5 class="font-weight-bold text-success mb-2" id="ticketVoucherCode">TRK-XXXX-XXXX</h5>
+                            <small class="text-muted d-block">Tanggal Pengajuan:</small>
+                            <span class="font-weight-semibold text-dark small" id="ticketCreatedAt">-</span>
+                        </div>
+                    </div>
+
+                    <!-- Detail Peminjaman Table -->
+                    <div class="bg-light p-3 rounded mb-3 border">
+                        <table class="table table-sm table-borderless m-0 text-secondary" style="font-size: 0.88rem;">
+                            <tr>
+                                <td style="width: 42%;" class="font-weight-bold text-dark">Nama Alsintan</td>
+                                <td style="width: 4%;">:</td>
+                                <td id="ticketAlsintanName" class="font-weight-bold text-dark">-</td>
+                            </tr>
+                            <tr>
+                                <td class="font-weight-bold text-dark">Kelompok Tani / UPJA</td>
+                                <td>:</td>
+                                <td id="ticketPoktanName">-</td>
+                            </tr>
+                            <tr>
+                                <td class="font-weight-bold text-dark">Peminjam / Lokasi</td>
+                                <td>:</td>
+                                <td id="ticketUserLocation">-</td>
+                            </tr>
+                            <tr>
+                                <td class="font-weight-bold text-dark">Periode Pinjam</td>
+                                <td>:</td>
+                                <td id="ticketDates" class="text-primary font-weight-bold">-</td>
+                            </tr>
+                            <tr>
+                                <td class="font-weight-bold text-dark">Rencana Luas Olah</td>
+                                <td>:</td>
+                                <td id="ticketTotalArea">-</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <!-- Digital Signature Seal -->
+                    <div class="border rounded p-2 text-center bg-white">
+                        <small class="text-muted d-block font-italic" style="font-size: 0.72rem;">
+                            <i class="fas fa-shield-alt text-success mr-1"></i> Keabsahan Terverifikasi Kriptografis HMAC-SHA256
+                        </small>
+                        <code class="d-block text-truncate text-muted small mt-1" id="ticketSignatureHash" style="font-size: 0.68rem;">-</code>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light no-print">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                        <i class="fas fa-times mr-1"></i> Tutup
+                    </button>
+                    <button type="button" class="btn btn-success" id="btnCetakTiket">
+                        <i class="fas fa-print mr-1"></i> Cetak Tiket
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>

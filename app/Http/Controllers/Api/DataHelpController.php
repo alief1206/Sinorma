@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Imports\DataHelpImport;
+use App\Models\AssistanceVoucher;
 use App\Models\DataHelper;
 use App\Models\FarmerGroup;
 use App\Models\Program;
+use App\Services\VoucherSecurityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Response;
@@ -602,5 +604,250 @@ class DataHelpController extends Controller
         }
 
         return $coord;
+    }
+
+    /**
+     * Terbitkan E-Voucher Pupuk Bersubsidi
+     */
+    public function generateVoucher(Request $request, $id)
+    {
+        $dataHelp = DataHelper::with(['farmer.farmerGroup', 'farmer.subdistrict.district', 'program'])->findOrFail($id);
+
+        // Cek jika voucher untuk data bantuan ini sudah pernah dibuat
+        $existing = AssistanceVoucher::where('reference_id', $dataHelp->id)
+            ->where('voucher_type', 'PUPUK_SUBSIDI')
+            ->first();
+
+        if ($existing) {
+            return response()->json([
+                'status'     => true,
+                'message'    => 'Voucher untuk alokasi bantuan ini sudah aktif.',
+                'data'       => $existing,
+                'masked_nik' => VoucherSecurityService::maskNik(optional($dataHelp->farmer)->nik),
+            ]);
+        }
+
+        $voucherCode = VoucherSecurityService::generateCode('PUPUK_SUBSIDI');
+        $targetLoc = optional($dataHelp->farmer->farmerGroup)->name ?? 'Kios Resmi Desa';
+        $signature = VoucherSecurityService::generateSignature(
+            $voucherCode,
+            $dataHelp->farmer_id,
+            'PUPUK_SUBSIDI',
+            $targetLoc
+        );
+
+        $voucher = AssistanceVoucher::create([
+            'voucher_code'      => $voucherCode,
+            'farmer_id'         => $dataHelp->farmer_id,
+            'voucher_type'      => 'PUPUK_SUBSIDI',
+            'reference_id'      => $dataHelp->id,
+            'item_name'         => optional($dataHelp->program)->name ?? 'Pupuk Bersubsidi',
+            'quantity'          => $dataHelp->unit,
+            'unit_satuan'       => $dataHelp->satuan ?? 'kg',
+            'target_location'   => $targetLoc,
+            'coordinate'        => $dataHelp->koordinat,
+            'status'            => 'ACTIVE',
+            'signature_hash'    => $signature,
+            'catatan_transaksi' => 'Diterbitkan via Sistem SINORMA TANI.',
+            'ip_address'        => $request->ip(),
+        ]);
+
+        return response()->json([
+            'status'     => true,
+            'message'    => 'E-Voucher pupuk bersubsidi berhasil diterbitkan!',
+            'data'       => $voucher,
+            'masked_nik' => VoucherSecurityService::maskNik(optional($dataHelp->farmer)->nik),
+        ], 201);
+    }
+
+    /**
+     * Verifikasi Keabsahan E-Voucher (Anti-Pemalsuan & Anti-Double Spending)
+     */
+    public function verifyVoucher(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'voucher_code' => 'required|string',
+            'token'        => 'nullable|string',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first(),
+            ], 422);
+        }
+
+        $code = trim($request->voucher_code);
+        $voucher = AssistanceVoucher::with(['farmer.farmerGroup', 'farmer.subdistrict.district'])
+            ->where('voucher_code', $code)
+            ->first();
+
+        if (!$voucher) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Kode voucher tidak terdaftar dalam pangkalan data resmi.',
+            ], 404);
+        }
+
+        // Jika QR token disertakan, verifikasi integritas cryptographic HMAC
+        if ($request->filled('token')) {
+            $isValidToken = VoucherSecurityService::verify($voucher, $request->token);
+            if (!$isValidToken) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Peringatan Keamanan: Token digital HMAC tidak valid / QR Code terindikasi palsu!',
+                ], 403);
+            }
+        }
+
+        return response()->json([
+            'status'     => true,
+            'message'    => 'Voucher terverifikasi sah.',
+            'data'       => [
+                'voucher_code'    => $voucher->voucher_code,
+                'voucher_type'    => $voucher->voucher_type,
+                'item_name'       => $voucher->item_name,
+                'quantity'        => $voucher->quantity,
+                'unit_satuan'     => $voucher->unit_satuan,
+                'status'          => $voucher->status,
+                'farmer_name'     => optional($voucher->farmer)->name ?? 'Petani Penerima',
+                'masked_nik'      => VoucherSecurityService::maskNik(optional($voucher->farmer)->nik),
+                'poktan'          => optional($voucher->farmer->farmerGroup)->name ?? $voucher->target_location,
+                'desa'            => optional($voucher->farmer->subdistrict)->name ?? '-',
+                'kecamatan'       => optional(optional($voucher->farmer->subdistrict)->district)->name ?? '-',
+                'redeemed_at'     => optional($voucher->redeemed_at)->format('d M Y H:i'),
+                'bukti_foto_url'  => $voucher->photo_url,
+                'can_redeem'      => ($voucher->status === 'ACTIVE'),
+            ],
+        ]);
+    }
+
+    /**
+     * Penebusan E-Voucher oleh Kios Resmi (Atomic DB Transaction + LockForUpdate)
+     */
+    public function redeemVoucher(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'voucher_code' => 'required|string',
+            'token'        => 'nullable|string',
+            'kios_name'    => 'nullable|string|max:255',
+            'catatan'      => 'nullable|string|max:500',
+            'bukti_foto'   => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'status'  => false,
+                'message' => $validator->errors()->first(),
+            ], 422);
+        }
+
+        return DB::transaction(function () use ($request) {
+            $voucher = AssistanceVoucher::where('voucher_code', trim($request->voucher_code))
+                ->lockForUpdate()
+                ->first();
+
+            if (!$voucher) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Voucher tidak ditemukan.',
+                ], 404);
+            }
+
+            if ($voucher->status !== 'ACTIVE') {
+                $tgl = optional($voucher->redeemed_at)->format('d M Y H:i') ?? 'sebelumnya';
+                return response()->json([
+                    'status'  => false,
+                    'message' => "Voucher ini berstatus {$voucher->status} dan sudah pernah ditebus pada {$tgl}. Penebusan ganda ditolak demi keamanan!",
+                ], 422);
+            }
+
+            // Validasi integritas token jika ada
+            if ($request->filled('token') && !VoucherSecurityService::verify($voucher, $request->token)) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Token digital tidak valid. Transaksi dibatalkan.',
+                ], 403);
+            }
+
+            $photoName = null;
+            if ($request->hasFile('bukti_foto')) {
+                $file = $request->file('bukti_foto');
+                $cleanExt = strtolower($file->getClientOriginalExtension());
+                $allowed = ['jpg', 'jpeg', 'png', 'webp'];
+                $ext = in_array($cleanExt, $allowed, true) ? $cleanExt : 'jpg';
+                $photoName = 'redeem_' . time() . '_' . Str::random(12) . '.' . $ext;
+                $file->move(public_path('uploads'), $photoName);
+            }
+
+            $kios = $request->input('kios_name', 'Kios Resmi');
+            $catatan = $request->input('catatan', 'Penebusan pupuk bersubsidi sah');
+
+            $voucher->update([
+                'status'            => 'REDEEMED',
+                'redeemed_at'       => now(),
+                'bukti_foto'        => $photoName,
+                'catatan_transaksi' => "Ditebus di [{$kios}]: {$catatan}",
+                'ip_address'        => $request->ip(),
+            ]);
+
+            // Sinkronkan status di data_helps jika terkait
+            if ($voucher->reference_id && $voucher->voucher_type === 'PUPUK_SUBSIDI') {
+                DataHelper::where('id', $voucher->reference_id)->update(['status' => 'Disalurkan']);
+            }
+
+            return response()->json([
+                'status'  => true,
+                'message' => 'Penebusan voucher berhasil diproses! Pupuk dapat diserahkan kepada petani.',
+                'data'    => [
+                    'voucher_code' => $voucher->voucher_code,
+                    'status'       => $voucher->status,
+                    'redeemed_at'  => $voucher->redeemed_at->format('d M Y H:i:s'),
+                    'photo_url'    => $voucher->photo_url,
+                ]
+            ]);
+        });
+    }
+
+    /**
+     * List Data E-Voucher Bantuan (Untuk Dashboard Monitoring Kios & Admin)
+     */
+    public function voucherIndex(Request $request)
+    {
+        $query = AssistanceVoucher::with(['farmer.farmerGroup', 'farmer.subdistrict.district']);
+
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        if ($request->filled('type')) {
+            $query->where('voucher_type', $request->type);
+        }
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('voucher_code', 'like', "%{$search}%")
+                  ->orWhere('item_name', 'like', "%{$search}%")
+                  ->orWhere('target_location', 'like', "%{$search}%");
+            });
+        }
+
+        $vouchers = $query->orderBy('created_at', 'desc')->paginate(15);
+
+        // Mask NIK on each farmer
+        $vouchers->getCollection()->transform(function ($v) {
+            if ($v->farmer) {
+                $v->farmer->masked_nik = VoucherSecurityService::maskNik($v->farmer->nik);
+                unset($v->farmer->nik);
+            }
+            $v->photo_url = $v->photo_url;
+            return $v;
+        });
+
+        return response()->json([
+            'status' => true,
+            'data'   => $vouchers,
+        ]);
     }
 }

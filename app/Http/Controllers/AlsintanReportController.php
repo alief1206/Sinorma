@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Exports\AlsintanReportExport;
 use App\Models\AlsintanReport;
+use App\Models\AssistanceVoucher;
 use App\Models\District;
 use App\Models\Subdistrict;
+use App\Services\VoucherSecurityService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -319,6 +321,52 @@ class AlsintanReportController extends Controller
     }
 
     /**
+     * Endpoint Publik Cek Status Tiket / Voucher Peminjaman Traktor
+     * (GET /laporanalsintan/check-ticket)
+     */
+    public function publicCheckTicket(Request $request): JsonResponse
+    {
+        $code = trim((string)$request->input('code'));
+        if (empty($code)) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Silakan masukkan kode booking tiket / voucher peminjaman.',
+            ], 422);
+        }
+
+        $voucher = AssistanceVoucher::with('alsintanReport')
+            ->where('voucher_code', $code)
+            ->first();
+
+        if (!$voucher) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Tiket dengan kode ' . e($code) . ' tidak ditemukan dalam sistem.',
+            ], 404);
+        }
+
+        $report = $voucher->alsintanReport;
+
+        return response()->json([
+            'status'  => true,
+            'message' => 'Data tiket peminjaman berhasil ditemukan.',
+            'voucher' => [
+                'voucher_code'      => $voucher->voucher_code,
+                'item_name'         => $voucher->item_name,
+                'kelompok_tani'     => $report->kelompok_tani ?? $voucher->target_location,
+                'user_and_location' => $report->user_and_location ?? '-',
+                'start_date'        => optional($voucher->start_date)->format('d M Y') ?? '-',
+                'end_date'          => optional($voucher->end_date)->format('d M Y') ?? '-',
+                'total_area'        => $voucher->quantity . ' ' . $voucher->unit_satuan,
+                'status_verifikasi' => $report->status_verifikasi ?? 'Pending',
+                'status_voucher'    => $voucher->status,
+                'signature_hash'    => $voucher->signature_hash,
+                'created_at'        => optional($voucher->created_at)->format('d M Y H:i'),
+            ],
+        ]);
+    }
+
+    /**
      * Method Khusus Integrasi Lanjutan: Form Publik Mandiri
      * (POST /laporanalsintan) tanpa middleware auth
      */
@@ -368,6 +416,27 @@ class AlsintanReportController extends Controller
         $userAndLocation = strip_tags(trim((string)$request->user_and_location));
         $description     = $request->filled('description') ? strip_tags(trim((string)$request->description)) : null;
 
+        // Validasi Konflik Jadwal: Cegah tabrakan booking pada unit & poktan yang sama dalam rentang tanggal yang bersinggungan
+        $hasConflict = AlsintanReport::where('alsintan_name', $alsintanName)
+            ->where('kelompok_tani', $kelompokTani)
+            ->where('status_verifikasi', '!=', 'Ditolak')
+            ->where(function ($q) use ($request) {
+                $q->whereBetween('start_date', [$request->start_date, $request->end_date])
+                    ->orWhereBetween('end_date', [$request->start_date, $request->end_date])
+                    ->orWhere(function ($sub) use ($request) {
+                        $sub->where('start_date', '<=', $request->start_date)
+                            ->where('end_date', '>=', $request->end_date);
+                    });
+            })
+            ->exists();
+
+        if ($hasConflict) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Jadwal unit traktor/alsintan tersebut pada rentang tanggal yang dipilih sudah terisi oleh peminjam lain. Silakan pilih rentang tanggal lain.',
+            ], 422);
+        }
+
         $report = AlsintanReport::create([
             'bantuan_id'        => null,
             'alsintan_name'     => $alsintanName,
@@ -388,10 +457,50 @@ class AlsintanReportController extends Controller
             'status_verifikasi' => 'Pending', // Default ke Pending agar ditinjau oleh Admin
         ]);
 
+        // Terbitkan Tiket / Voucher Peminjaman Traktor Mandiri secara otomatis
+        $voucherCode = VoucherSecurityService::generateCode('PEMINJAMAN_TRAKTOR');
+        $targetLoc = "Desa {$desa}, Kec. {$kecamatan} - {$kelompokTani}";
+        $signature = VoucherSecurityService::generateSignature(
+            $voucherCode,
+            null,
+            'PEMINJAMAN_TRAKTOR',
+            $targetLoc
+        );
+
+        $voucher = AssistanceVoucher::create([
+            'voucher_code'      => $voucherCode,
+            'farmer_id'         => null,
+            'voucher_type'      => 'PEMINJAMAN_TRAKTOR',
+            'reference_id'      => $report->id,
+            'item_name'         => $alsintanName,
+            'start_date'        => $request->start_date,
+            'end_date'          => $request->end_date,
+            'quantity'          => $request->total_area,
+            'unit_satuan'       => 'Ha',
+            'target_location'   => $targetLoc,
+            'coordinate'        => $request->coordinate,
+            'status'            => 'ACTIVE',
+            'signature_hash'    => $signature,
+            'catatan_transaksi' => 'Permohonan peminjaman mandiri petani via form publik SILILA.',
+            'ip_address'        => $request->ip(),
+        ]);
+
         return response()->json([
             'status'  => true,
-            'message' => 'Laporan pemanfaatan alsintan berhasil dikirim. Terima kasih atas partisipasi Anda!',
+            'message' => 'Permohonan peminjaman alsintan berhasil dikirim dan tiket resmi diterbitkan!',
             'data'    => $report,
+            'voucher' => [
+                'voucher_code'      => $voucher->voucher_code,
+                'item_name'         => $voucher->item_name,
+                'kelompok_tani'     => $kelompokTani,
+                'user_and_location' => $userAndLocation,
+                'start_date'        => optional($report->start_date)->format('d M Y') ?? $request->start_date,
+                'end_date'          => optional($report->end_date)->format('d M Y') ?? $request->end_date,
+                'total_area'        => $report->total_area . ' Ha',
+                'signature_hash'    => $voucher->signature_hash,
+                'status'            => $voucher->status,
+                'created_at'        => now()->format('d M Y H:i'),
+            ],
         ]);
     }
 

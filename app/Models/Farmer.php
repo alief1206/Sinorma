@@ -51,4 +51,12 @@ class Farmer extends Model
     {
         return $this->hasMany(DataHelper::class, 'farmer_id', 'id');
     }
+
+    /**
+     * Relasi ke E-Voucher Bantuan (Pupuk Subsidi & Peminjaman Alsintan)
+     */
+    public function assistanceVouchers(): HasMany
+    {
+        return $this->hasMany(AssistanceVoucher::class, 'farmer_id', 'id');
+    }
 }

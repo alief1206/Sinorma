@@ -148,6 +148,7 @@ Route::middleware('check.token')->group(function () {
 // =========================================================================
 Route::get('/laporanalsintan', [AlsintanReportController::class, 'publicCreate'])->name('alsintan.public.create');
 Route::get('/laporanalsintan/subdistricts', [AlsintanReportController::class, 'getPublicSubdistricts'])->name('alsintan.public.subdistricts');
+Route::get('/laporanalsintan/check-ticket', [AlsintanReportController::class, 'publicCheckTicket'])->name('alsintan.public.check-ticket');
 Route::post('/laporanalsintan', [AlsintanReportController::class, 'publicStore'])->middleware('throttle:10,1')->name('alsintan.public.store');
 
 // =========================================================================

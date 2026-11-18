@@ -34,6 +34,7 @@ Route::get('distric', [DistricController::class, 'index']);
 Route::get('subdistric', [SubdistricController::class, 'index']);
 Route::post('farmer-groups-check-coordinate', [FarmerGroupController::class, 'checkCoordinateBoundary']);
 Route::get('farmer-groups-check-coordinate', [FarmerGroupController::class, 'checkCoordinateBoundary']);
+Route::post('vouchers/verify-public', [DataHelpController::class, 'verifyVoucher'])->middleware('throttle:30,1');
 
 Route::middleware(['auth:sanctum'])->name('api.')->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
@@ -54,6 +55,14 @@ Route::middleware(['auth:sanctum'])->name('api.')->group(function () {
     // 📊 ROUTE PROGRAM SUMMARY (Harus diletakkan di atas apiResource datahelper)
     Route::get('datahelper/program-summary', [DataHelpController::class, 'programSummary'])
         ->name('datahelper.program-summary');
+
+    // 🎫 RUTE E-VOUCHER BANTUAN PUPUK & KIOS RESMI
+    Route::prefix('vouchers')->name('vouchers.')->group(function () {
+        Route::get('/', [DataHelpController::class, 'voucherIndex'])->name('index');
+        Route::post('/generate/{id}', [DataHelpController::class, 'generateVoucher'])->name('generate');
+        Route::post('/verify', [DataHelpController::class, 'verifyVoucher'])->name('verify');
+        Route::post('/redeem', [DataHelpController::class, 'redeemVoucher'])->name('redeem');
+    });
 
     Route::apiResource('datahelper', DataHelpController::class);
     Route::apiResource('farmers', FarmerController::class);

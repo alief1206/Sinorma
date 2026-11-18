@@ -48,6 +48,15 @@ class AlsintanReport extends Model
     }
 
     /**
+     * Relasi ke E-Voucher / Tiket Peminjaman Traktor
+     */
+    public function voucher()
+    {
+        return $this->hasOne(AssistanceVoucher::class, 'reference_id', 'id')
+            ->where('voucher_type', 'PEMINJAMAN_TRAKTOR');
+    }
+
+    /**
      * Accessor URL Foto Bukti
      */
     public function getPhotoUrlAttribute()
