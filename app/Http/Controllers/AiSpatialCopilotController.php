@@ -16,6 +16,7 @@ use App\Models\SubdistrictBoundary;
 use App\Services\PolicyCopilotService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -36,28 +37,35 @@ class AiSpatialCopilotController extends Controller
     {
         $user = FuncController::getUser();
 
-        $totalDtsen = 0;
-        try {
-            $totalDtsen = DB::table(Dtsen::getTableName())->count();
-        } catch (\Throwable $e) {
-            Log::warning("Could not count DTSEN: " . $e->getMessage());
-        }
+        $cachedData = Cache::remember('ai_copilot_index_stats_v1', 3600, function () {
+            $totalDtsen = 0;
+            try {
+                $totalDtsen = DB::table(Dtsen::getTableName())->count();
+            } catch (\Throwable $e) {
+                Log::warning("Could not count DTSEN: " . $e->getMessage());
+            }
 
-        $stats = [
-            'total_spt' => SpasialJenisTanah::count(),
-            'total_irigasi' => SpasialInfrastrukturIrigasi::count(),
-            'total_lingkungan' => SpasialLingkunganPertanian::count(),
-            'total_tutupan_big' => SpasialTutupanLahanBig::count(),
-            'total_poktan' => FarmerGroup::count(),
-            'total_petani' => DB::table('farmers')->count(),
-            'total_lp2b' => Lp2b2026::count(),
-            'total_lbs' => Lp2b2026::count(),
-            'total_dtsen' => $totalDtsen,
-        ];
+            $stats = [
+                'total_spt' => SpasialJenisTanah::count(),
+                'total_irigasi' => SpasialInfrastrukturIrigasi::count(),
+                'total_lingkungan' => SpasialLingkunganPertanian::count(),
+                'total_tutupan_big' => SpasialTutupanLahanBig::count(),
+                'total_poktan' => FarmerGroup::count(),
+                'total_petani' => DB::table('farmers')->count(),
+                'total_lp2b' => Lp2b2026::count(),
+                'total_lbs' => Lp2b2026::count(),
+                'total_dtsen' => $totalDtsen,
+            ];
 
-        $sptList = SpasialJenisTanah::select('spt', 'nama_tanah', 'ordo_tanah', 'tekstur_tanah', 'drainase', 'warna_hex', 'luas_ha')
-            ->orderBy('spt')
-            ->get();
+            $sptList = SpasialJenisTanah::select('spt', 'nama_tanah', 'ordo_tanah', 'tekstur_tanah', 'drainase', 'warna_hex', 'luas_ha')
+                ->orderBy('spt')
+                ->get();
+
+            return compact('stats', 'sptList');
+        });
+
+        $stats = $cachedData['stats'];
+        $sptList = $cachedData['sptList'];
 
         $korsdaList = [
             'SINGOJURUH', 'ROGOJAMPI', 'KABAT', 'BANYUWANGI', 'CLURING',

@@ -26,7 +26,7 @@ class CheckToken
 
     public function handle(Request $request, Closure $next): Response
     {
-        $cookieKey = config('app.api_token', env('API_TOKEN', 'sinorma-access-token'));
+        $cookieKey = config('app.api_token', 'sinorma-access-token');
         $token = Cookie::get($cookieKey) ?? Cookie::get('sinorma-access-token');
         $routeName = optional($request->route())->getName() ?? '';
 

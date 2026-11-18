@@ -7,7 +7,7 @@
     <title>Form Laporan Pemanfaatan Alsintan - Sinorma Tani</title>
     
     <!-- CSS Bootstrap 4 & FontAwesome & SweetAlert2 -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
 
@@ -60,7 +60,7 @@
     <!-- Header Brand -->
     <div class="header-brand text-center mb-4">
         <div class="container d-flex align-items-center justify-content-center">
-            <img src="{{ url('images/logo-banyuwangi.png') }}" alt="Logo Banyuwangi" style="height: 45px; width: 45px; object-fit: contain;" class="mr-3" onerror="this.src='{{ url('assets/images/Banyuwangi.png') }}'; this.onerror=null;">
+            <img src="{{ url('images/logo-banyuwangi.png') }}" alt="Logo Banyuwangi" style="height: 45px; width: 45px; object-fit: contain;" class="mr-3" fetchpriority="high" onerror="this.src='{{ url('assets/images/Banyuwangi.png') }}'; this.onerror=null;">
             <div class="text-left">
                 <h5 class="m-0 font-weight-bold" style="color: #1e3a1e;">SINORMA TANI BANYUWANGI</h5>
                 <small class="text-muted">Laporan Pemanfaatan Bantuan Alat dan Mesin Pertanian (Alsintan)</small>

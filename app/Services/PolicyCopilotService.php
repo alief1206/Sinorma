@@ -149,8 +149,8 @@ class PolicyCopilotService
 
     public function __construct()
     {
-        $this->apiKey = config('services.gemini.api_key') ?: env('GEMINI_API_KEY', '');
-        $this->model = config('services.gemini.model') ?: env('GEMINI_MODEL', 'gemini-3.8-flash');
+        $this->apiKey = (string) config('services.gemini.api_key', '');
+        $this->model = (string) config('services.gemini.model', 'gemini-3.8-flash');
     }
 
     /**
@@ -178,7 +178,7 @@ class PolicyCopilotService
         $isDeepReasoning = !empty($options['deep_reasoning']) || ($options['mode'] ?? '') === 'deep';
         $source = $isDeepReasoning ? 'gemini_deep_reasoning' : 'gemini';
 
-        if (!empty($this->apiKey) && env('AI_DRIVER', 'gemini') === 'gemini') {
+        if (!empty($this->apiKey) && config('services.gemini.driver', 'gemini') === 'gemini') {
             try {
                 if ($isDeepReasoning) {
                     $aiResult = $this->callGeminiDeepReasoning($question, $intent, $stats, $prevConversations);

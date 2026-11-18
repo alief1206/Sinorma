@@ -41,3 +41,14 @@ graphify-out/
 .agents/
 
 .phpunit.result.cache
+
+# Local sync scripts & uploads
+*.py
+askpass.exe
+/public/uploads/*
+!/public/uploads/.gitkeep
+!/public/uploads/index.html
+/storage/archive/
+compare_db.py
+
+

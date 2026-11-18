@@ -39,7 +39,7 @@ class FertilizerMonitoringController extends Controller
 
         $cacheKey = "fert_stats_v2_{$year}_{$districtId}_{$subdistrictId}_{$kioskCode}";
 
-        $result = Cache::remember($cacheKey, 60, function () use ($year, $districtId, $subdistrictId, $kioskCode) {
+        $result = Cache::remember($cacheKey, 1800, function () use ($year, $districtId, $subdistrictId, $kioskCode) {
             // 1. Ambil Kuota Resmi dari SK Dinas / Bupati (district_fertilizer_allocations)
             $skQuery = DB::table('district_fertilizer_allocations')
                 ->where('year', $year)
@@ -189,7 +189,7 @@ class FertilizerMonitoringController extends Controller
 
         $cacheKey = "fert_dist_comparison_v2_{$year}";
 
-        $data = Cache::remember($cacheKey, 60, function () use ($year) {
+        $data = Cache::remember($cacheKey, 1800, function () use ($year) {
             $districts = District::orderBy('id')->get();
 
             // 1. SK Alokasi Final
@@ -293,7 +293,7 @@ class FertilizerMonitoringController extends Controller
 
         $cacheKey = "fert_monthly_{$year}_{$districtId}_{$subdistrictId}";
 
-        $trend = Cache::remember($cacheKey, 60, function () use ($year, $districtId, $subdistrictId) {
+        $trend = Cache::remember($cacheKey, 1800, function () use ($year, $districtId, $subdistrictId) {
             $query = DB::table('fertilizer_redemptions as fr')
                 ->leftJoin('farmers as f', 'f.id', '=', 'fr.farmer_id')
                 ->where('fr.year', $year);
@@ -356,7 +356,7 @@ class FertilizerMonitoringController extends Controller
 
         $cacheKey = "fert_village_geojson_{$year}_{$districtId}";
 
-        $features = Cache::remember($cacheKey, 60, function () use ($year, $districtId) {
+        $features = Cache::remember($cacheKey, 1800, function () use ($year, $districtId) {
             // 1. Agregasi e-RDKK per Desa
             $allocBySub = DB::table('farmer_allocations as fa')
                 ->join('farmers as f', 'f.id', '=', 'fa.farmer_id')
@@ -661,7 +661,7 @@ class FertilizerMonitoringController extends Controller
 
         $cacheKey = "fert_ndvi_corr_v2_{$year}_{$districtId}";
 
-        $result = Cache::remember($cacheKey, 60, function () use ($year, $districtId) {
+        $result = Cache::remember($cacheKey, 1800, function () use ($year, $districtId) {
             // 1. Penebusan Bulanan dari iPubers
             $query = DB::table('fertilizer_redemptions as fr')
                 ->leftJoin('farmers as f', 'f.id', '=', 'fr.farmer_id')
@@ -937,7 +937,7 @@ class FertilizerMonitoringController extends Controller
 
         $cacheKey = "fert_spatial_audit_{$year}";
 
-        $audit = Cache::remember($cacheKey, 60, function () use ($year) {
+        $audit = Cache::remember($cacheKey, 1800, function () use ($year) {
             $districts = District::orderBy('id')->get();
 
             // 1. Luas Tutupan Riil Satelit Sentinel-2 per Kecamatan
