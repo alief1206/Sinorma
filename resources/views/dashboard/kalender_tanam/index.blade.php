@@ -490,7 +490,7 @@
 
     function renderDasarianGrid(timeline) {
         const container = document.getElementById('dasarian-grid-container');
-        container.innerHTML = '';
+        container.replaceChildren();
 
         if (!timeline || timeline.length === 0) return;
 
@@ -600,7 +600,7 @@
 
     function renderSptDynamicsTable(sptList) {
         const tbody = document.getElementById('tbody-spt-dynamics');
-        tbody.innerHTML = '';
+        tbody.replaceChildren();
 
         if (!sptList || sptList.length === 0) return;
 

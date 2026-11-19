@@ -841,8 +841,13 @@
 
                             if (finalCoordinate && typeof finalCoordinate === 'string' && finalCoordinate.includes(',')) {
                                 const coords = finalCoordinate.split(',');
-                                const lat = parseFloat(coords[0].trim());
-                                const lng = parseFloat(coords[1].trim());
+                                let lat = parseFloat(coords[0].trim());
+                                let lng = parseFloat(coords[1].trim());
+
+                                // Safeguard: Banyuwangi terletak di Lintang Selatan (-7.0 s/d -9.5), jika typo tanpa minus otomatis dinetralkan
+                                if (lat > 7.0 && lat < 9.5) {
+                                    lat = -lat;
+                                }
                                 const color = item.program_color ? item.program_color : '#3caea3';
 
                                 if (!isNaN(lat) && !isNaN(lng)) {

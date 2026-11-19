@@ -20,11 +20,10 @@
 
 
 
-    <!-- 1. Font & Icons: Plus Jakarta Sans & FontAwesome & Material Icons -->
+    <!-- 1. Font & Icons: Plus Jakarta Sans & FontAwesome 6 & Material Icons -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link href="https://use.fontawesome.com/releases/v5.0.6/css/all.css" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
@@ -95,6 +94,11 @@
         /* ════════════════════════════════════════════════════
            0.1 HORIZONTAL SCROLLBAR BERSIH & VISIBLE UNTUK SEMUA TABEL
            ════════════════════════════════════════════════════ */
+        .content-auto {
+            content-visibility: auto;
+            contain-intrinsic-size: auto none auto 400px;
+        }
+
         .table-responsive-modern,
         .table-responsive,
         .table-main,
@@ -1303,9 +1307,7 @@
 
 
 
-    <!-- 2. Popper.js & Bootstrap 4 Bundle -->
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.3/umd/popper.min.js" integrity="sha384-ZMP7rVo3mIykV+2+9J3UJ46jBk0WLaUAdn689aCwoqbBJiSnjAK/l8WvCWPIPm49" crossorigin="anonymous"></script>
+    <!-- 2. Bootstrap 4 Bundle (Sudah termasuk Popper.js secara native) -->
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-Fy6S3B9q64WdZWQUiU+q4/2Lc9npb8tCaSX9FK7E8HnRr0Jz8D6OP9dO5Vg3Q9ct" crossorigin="anonymous"></script>
 
@@ -1334,8 +1336,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.7.1/Chart.min.js"></script>
 
     <script src="https://unpkg.com/shards-ui@latest/dist/js/shards.min.js"></script>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sharrre/2.0.1/jquery.sharrre.min.js"></script>
 
     <script src="{{ url('assets/scripts/extras.1.1.0.min.js') }}"></script>
 
@@ -1412,8 +1412,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/js/lightbox.min.js"></script>
 
     <script src="{{ url('assets/scripts/file-upload.js') }}"></script>
-
-    <script async defer src="https://buttons.github.io/buttons.js"></script>
 
 
 

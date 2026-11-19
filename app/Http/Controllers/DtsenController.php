@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Farmer;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
@@ -19,10 +20,12 @@ class DtsenController extends Controller
 
     public function districtOptions(): JsonResponse
     {
-        $rows = DB::table('districts')
-            ->select('id', 'name')
-            ->orderBy('name')
-            ->get();
+        $rows = Cache::remember('dtsen_district_options', 86400, function () {
+            return DB::table('districts')
+                ->select('id', 'name')
+                ->orderBy('name')
+                ->get();
+        });
 
         return response()->json([
             'status' => true,
@@ -33,75 +36,86 @@ class DtsenController extends Controller
     public function mismatchTop(Request $request): JsonResponse
     {
         $districtId = $request->input('district_id');
+        $cacheKey = 'dtsen_mismatchtop_' . ($districtId ?: 'all');
 
-        $query = DB::table('farmers as f')
-            ->leftJoin('subdistricts as s', 's.id', '=', 'f.id_subdistrict')
-            ->leftJoin('districts as d', 'd.id', '=', 's.id_district')
-            ->whereNotNull('f.nik')
-            ->where('f.nik', '!=', '')
-            ->when($districtId, fn ($q) => $q->where('d.id', $districtId))
-            ->groupBy('d.id', 'd.name')
-            ->selectRaw('
-                d.id as district_id,
-                d.name as district_name,
-                COUNT(DISTINCT f.nik) as total_farmers_nik,
-                COUNT(DISTINCT CASE
-                    WHEN EXISTS (SELECT 1 FROM DTSEN dt WHERE dt.nik = f.nik)
-                    THEN f.nik END
-                ) as overlap_nik
-            ')
-            ->orderByRaw('(COUNT(DISTINCT f.nik) - COUNT(DISTINCT CASE WHEN EXISTS (SELECT 1 FROM DTSEN dt WHERE dt.nik = f.nik) THEN f.nik END)) DESC')
-            ->limit(10)
-            ->get()
-            ->map(function ($r) {
-                $r->farmers_only_nik = (int) $r->total_farmers_nik - (int) $r->overlap_nik;
-                return $r;
-            });
+        $data = Cache::remember($cacheKey, 86400, function () use ($districtId) {
+            return DB::table('farmers as f')
+                ->leftJoin('subdistricts as s', 's.id', '=', 'f.id_subdistrict')
+                ->leftJoin('districts as d', 'd.id', '=', 's.id_district')
+                ->whereNotNull('f.nik')
+                ->where('f.nik', '!=', '')
+                ->when($districtId, fn ($q) => $q->where('d.id', $districtId))
+                ->groupBy('d.id', 'd.name')
+                ->selectRaw('
+                    d.id as district_id,
+                    d.name as district_name,
+                    COUNT(DISTINCT f.nik) as total_farmers_nik,
+                    COUNT(DISTINCT CASE
+                        WHEN EXISTS (SELECT 1 FROM DTSEN dt WHERE dt.nik = f.nik)
+                        THEN f.nik END
+                    ) as overlap_nik
+                ')
+                ->orderByRaw('(COUNT(DISTINCT f.nik) - COUNT(DISTINCT CASE WHEN EXISTS (SELECT 1 FROM DTSEN dt WHERE dt.nik = f.nik) THEN f.nik END)) DESC')
+                ->limit(10)
+                ->get()
+                ->map(function ($r) {
+                    $r->farmers_only_nik = (int) $r->total_farmers_nik - (int) $r->overlap_nik;
+                    return $r;
+                });
+        });
 
         return response()->json([
             'status' => true,
-            'data' => $query,
+            'data' => $data,
         ]);
     }
 
     public function miniStats(Request $request): JsonResponse
     {
         $districtId = $request->input('district_id');
+        $cacheKey = 'dtsen_ministats_' . ($districtId ?: 'all');
 
-        $farmerBase = DB::table('farmers as f')
-            ->leftJoin('subdistricts as s', 's.id', '=', 'f.id_subdistrict')
-            ->leftJoin('districts as d', 'd.id', '=', 's.id_district')
-            ->whereNotNull('f.nik')
-            ->where('f.nik', '!=', '')
-            ->when($districtId, fn ($q) => $q->where('d.id', $districtId));
+        $data = Cache::remember($cacheKey, 86400, function () use ($districtId) {
+            $farmerBase = DB::table('farmers as f')
+                ->leftJoin('subdistricts as s', 's.id', '=', 'f.id_subdistrict')
+                ->leftJoin('districts as d', 'd.id', '=', 's.id_district')
+                ->whereNotNull('f.nik')
+                ->where('f.nik', '!=', '')
+                ->when($districtId, fn ($q) => $q->where('d.id', $districtId));
 
-        $totalDtsenNik = DB::table('DTSEN')
-            ->whereNotNull('nik')
-            ->where('nik', '!=', '')
-            ->distinct()
-            ->count('nik');
+            // Cache total distinct NIK DTSEN global selama 24 jam agar tidak full table scan 1.78M baris
+            $totalDtsenNik = Cache::remember('dtsen_total_distinct_nik_global', 86400, function () {
+                return DB::table('DTSEN')
+                    ->whereNotNull('nik')
+                    ->where('nik', '!=', '')
+                    ->distinct()
+                    ->count('nik');
+            });
 
-        $totalFarmerNik = (clone $farmerBase)->distinct()->count('f.nik');
+            $totalFarmerNik = (clone $farmerBase)->distinct()->count('f.nik');
 
-        $overlapNik = (clone $farmerBase)
-            ->whereExists(function ($q) {
-                $q->select(DB::raw(1))
-                    ->from('DTSEN as dt')
-                    ->whereColumn('dt.nik', 'f.nik');
-            })
-            ->distinct()
-            ->count('f.nik');
+            $overlapNik = (clone $farmerBase)
+                ->whereExists(function ($q) {
+                    $q->select(DB::raw(1))
+                        ->from('DTSEN as dt')
+                        ->whereColumn('dt.nik', 'f.nik');
+                })
+                ->distinct()
+                ->count('f.nik');
 
-        $farmersOnlyNik = max($totalFarmerNik - $overlapNik, 0);
+            $farmersOnlyNik = max($totalFarmerNik - $overlapNik, 0);
 
-        return response()->json([
-            'status' => true,
-            'data' => [
+            return [
                 'total_dtsen_nik' => $totalDtsenNik,
                 'total_farmers_nik' => $totalFarmerNik,
                 'overlap_nik' => $overlapNik,
                 'farmers_only_nik' => $farmersOnlyNik,
-            ],
+            ];
+        });
+
+        return response()->json([
+            'status' => true,
+            'data' => $data,
         ]);
     }
 

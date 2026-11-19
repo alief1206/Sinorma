@@ -7,7 +7,7 @@
     <link rel="shortcut icon" href="/images/logo-banyuwangi.png" type="image/png">
     
     <!-- Bootstrap 5 CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-T3c6CoIi6uLrA9TneNEoa7RxnatzjcDSCmG1MXxSR1GAsXEV/Dwwykc2MPK8M2HN" crossorigin="anonymous">
     <!-- FontAwesome 6 -->
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css" rel="stylesheet">
     <!-- Google Fonts: Plus Jakarta Sans -->
@@ -1106,11 +1106,11 @@
             
             <!-- Sisi Kiri: Logo Pemkab Banyuwangi & Logo SINORMATANI -->
             <a href="{{ url('/') }}" class="header-brand-wrap">
-                <img src="/images/logo-banyuwangi.png" alt="Logo Pemkab Banyuwangi" class="header-logo-bwi">
+                <img src="/images/logo-banyuwangi.png" alt="Logo Pemkab Banyuwangi" class="header-logo-bwi" fetchpriority="high">
                 
                 <div class="header-brand-divider"></div>
                 
-                <img src="/assets/images/logo-sinorma-crop.png" alt="Logo SINORMATANI" class="header-logo-sinorma">
+                <img src="/assets/images/logo-sinorma-crop.png" alt="Logo SINORMATANI" class="header-logo-sinorma" fetchpriority="high">
                 
                 <div class="header-brand-text d-none d-md-block ms-1">
                     <div class="header-brand-title">Pemerintah Kabupaten Banyuwangi</div>
@@ -1839,7 +1839,7 @@
                 </div>
                 <div class="mt-2 mt-md-0 d-flex align-items-center gap-3">
                     <span>Sistem Informasi Monitoring Bantuan Pertanian (SINORMATANI)</span>
-                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">v2.4 Production</span>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">v2.7 Production</span>
                 </div>
             </div>
 

@@ -2063,7 +2063,7 @@
 
         if (stats.length === 0) { container.classList.add('d-none'); return; }
 
-        row.innerHTML = '';
+        row.replaceChildren();
         stats.slice(0, 4).forEach(st => {
             const srcBadge = `<span class="ds-badge ${st.src || ''}">${st.srcLabel}</span>`;
             const card = document.createElement('div');
@@ -2248,7 +2248,7 @@
 
         // Render Timeline Scene Cards
         const sceneList = document.getElementById('scene-cards-list');
-        sceneList.innerHTML = '';
+        sceneList.replaceChildren();
 
         if (Array.isArray(data.scenes)) {
             data.scenes.forEach((sc, idx) => {
@@ -2277,7 +2277,7 @@
         // Render CPCL Table Ber-Skor Transparan
         const cpclCard = document.getElementById('cpcl-card-container');
         const tbody = document.getElementById('cpcl-table-body');
-        tbody.innerHTML = '';
+        tbody.replaceChildren();
         const poktanList = data.recommended_poktan || [];
         document.getElementById('cpcl-count-badge').textContent = `${poktanList.length} Poktan`;
 
@@ -2332,7 +2332,7 @@
 
         // Render Actionable Steps
         const stepsUl = document.getElementById('actionable-steps-list');
-        stepsUl.innerHTML = '';
+        stepsUl.replaceChildren();
         (data.actionable_steps || []).forEach(st => {
             const li = document.createElement('li');
             li.textContent = st;
@@ -2724,6 +2724,11 @@
         cleaned = cleaned.replace(/\bDTSEN\b/g, 'D T S E N');
         cleaned = cleaned.replace(/\bEWS\b/g, 'E W S');
         cleaned = cleaned.replace(/\bAPBD\b/g, 'A P B D');
+        cleaned = cleaned.replace(/\be-?RDKK\b/gi, 'e R D K K');
+        cleaned = cleaned.replace(/\be-?VerVal\b/gi, 'e VerVal');
+        cleaned = cleaned.replace(/\bi-?Pubers\b/gi, 'i-Pubers');
+        cleaned = cleaned.replace(/\bPIHC\b/gi, 'P I H C');
+        cleaned = cleaned.replace(/\bNIK\b/gi, 'N I K');
 
         // 4. Ubah angka desimal berkoma menjadi kata "koma" yang alami (misal: 248,55 -> 248 koma 5)
         cleaned = cleaned.replace(/(\d+),(\d{2,})/g, function (m, intPart, decPart) {
@@ -3116,7 +3121,7 @@
         // Render Matriks Komparasi Baseline vs Simulasi
         const grid = document.getElementById('sim-metric-grid');
         if (grid) {
-            grid.innerHTML = '';
+            grid.replaceChildren();
 
             const baselineBox = document.createElement('div');
             baselineBox.className = 'metric-box-baseline';

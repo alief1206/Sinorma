@@ -263,6 +263,8 @@ class ImportGisJenisTanah extends Command
         $specifiedFile = $this->option('file');
         $possiblePaths = [
             $specifiedFile,
+            'D:/laragon/OTHER/database/jenis_tanah_banyuwangi_qgis.geojson',
+            'D:\\laragon\\OTHER\\database\\jenis_tanah_banyuwangi_qgis.geojson',
             '/Volumes/APPLE02/SINORMATANI/DATA/peta_jenis_tanah_banyuwangi.geojson',
             public_path('peta_jenis_tanah_banyuwangi.geojson'),
             base_path('../DATA/peta_jenis_tanah_banyuwangi.geojson'),
@@ -301,9 +303,23 @@ class ImportGisJenisTanah extends Command
         // 3. Persiapkan map feature per SPT
         $featuresBySpt = [];
         foreach ($geoData['features'] as $f) {
-            $sptNum = $f['properties']['spt'] ?? $f['properties']['spt_number'] ?? $f['id'] ?? null;
-            if ($sptNum !== null) {
-                $featuresBySpt[(int)$sptNum] = $f;
+            $props = $f['properties'] ?? [];
+            $sptRaw = $props['spt'] ?? $props['spt_number'] ?? $props['jenis_tanah_id'] ?? $props['spt_id'] ?? $f['id'] ?? null;
+
+            if ($sptRaw === null && !empty($props['jenis_tanah'])) {
+                foreach ($this->sptData as $sptCandidate => $meta) {
+                    if (strcasecmp(trim($props['jenis_tanah']), trim($meta['nama_tanah'])) === 0) {
+                        $sptRaw = $sptCandidate;
+                        break;
+                    }
+                }
+            }
+
+            if ($sptRaw !== null && is_numeric($sptRaw)) {
+                $sptNum = (int) round((float) $sptRaw);
+                if ($sptNum >= 1 && $sptNum <= 15) {
+                    $featuresBySpt[$sptNum] = $f;
+                }
             }
         }
 
@@ -471,10 +487,10 @@ class ImportGisJenisTanah extends Command
         file_put_contents($publicExportPath, $encodedOutput);
         $this->info("Sinkronisasi file GeoJSON web tersimpan di: <comment>{$publicExportPath}</comment>");
 
-        // Pastikan juga tersimpan di /Volumes/APPLE02/SINORMATANI/DATA/peta_jenis_tanah_banyuwangi.geojson
+        // Pastikan juga tersimpan di master path jika direktori ada
         $dataExportPath = '/Volumes/APPLE02/SINORMATANI/DATA/peta_jenis_tanah_banyuwangi.geojson';
-        if ($sourceFile !== $dataExportPath) {
-            file_put_contents($dataExportPath, $encodedOutput);
+        if (is_dir(dirname($dataExportPath)) && $sourceFile !== $dataExportPath) {
+            @file_put_contents($dataExportPath, $encodedOutput);
             $this->info("File GeoJSON master tersimpan di: <comment>{$dataExportPath}</comment>");
         }
 

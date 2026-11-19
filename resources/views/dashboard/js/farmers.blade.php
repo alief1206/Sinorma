@@ -439,12 +439,17 @@
                                         <i class="fas fa-pencil-alt text-white" style="font-size: 12px;"></i>
                                     </a>
                                 `;
+                                let btn_pupuk = `
+                                    <a class="btn btn-action-table btn-action-green btn-pupuk" href="{{ route('dashboard.fertilizer.index') }}?nik=${res.nik}" target="_blank" title="Buku Kontrol Pupuk Bersubsidi (e-RDKK & iPubers)" style="background-color: #059669; border-color: #059669; margin: 0 3px;">
+                                        <i class="fas fa-leaf text-white" style="font-size: 12px;"></i>
+                                    </a>
+                                `;
                                 let btn_hapus = `
                                     <a class="btn btn-action-table btn-action-delete btn-hapus" data-farmer="${encodeData(res)}" href="javascript:void(0)" title="Hapus Data Petani">
                                         <i class="fas fa-trash-alt text-white" style="font-size: 12px;"></i>
                                     </a>
                                 `;
-                                return `<div class="d-inline-flex align-items-center justify-content-center">${btn_ubah} ${btn_hapus}</div>`;
+                                return `<div class="d-inline-flex align-items-center justify-content-center">${btn_ubah}${btn_pupuk}${btn_hapus}</div>`;
                             }
                         }
                     ]

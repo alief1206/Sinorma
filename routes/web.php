@@ -6,9 +6,11 @@ use App\Http\Controllers\Api\DataHelpController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\AiSpatialCopilotController;
 use App\Http\Controllers\AlsintanReportController;
+use App\Http\Controllers\CropDistributionController;
 use App\Http\Controllers\DtsenController;
 use App\Http\Controllers\FarmerController;
 use App\Http\Controllers\FarmerGroupController;
+use App\Http\Controllers\FertilizerMonitoringController;
 use App\Http\Controllers\FuncController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KalenderTanamController;
@@ -16,6 +18,7 @@ use App\Http\Controllers\LttReportController;
 use App\Http\Controllers\LttValidationController;
 use App\Http\Controllers\OptReportController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\ServiceOfficeController;
 use App\Http\Controllers\SpatialCommodityController;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Response;
@@ -71,6 +74,16 @@ Route::middleware('check.token')->group(function () {
 
         Route::post('data-support/update-location/{id}', [DataHelpController::class, 'updateLocation'])
             ->name('dashboard.data-support.update-location');
+
+        // Modul Basis Data: Kantor Pelayanan (BPP, Puskeswan, RPH Banyuwangi)
+        Route::get('kantor-pelayanan', [ServiceOfficeController::class, 'index'])->name('dashboard.service-offices.index');
+        Route::get('kantor-pelayanan/bpp-data', [ServiceOfficeController::class, 'getBppData'])->name('dashboard.service-offices.bpp-data');
+        Route::get('kantor-pelayanan/facilities-data', [ServiceOfficeController::class, 'getFacilitiesData'])->name('dashboard.service-offices.facilities-data');
+        Route::get('kantor-pelayanan/geojson', [ServiceOfficeController::class, 'getGeojson'])->name('dashboard.service-offices.geojson');
+        Route::get('kantor-pelayanan/bpp-officers/{id}', [ServiceOfficeController::class, 'getBppOfficers'])->name('dashboard.service-offices.bpp-officers');
+        Route::post('kantor-pelayanan/update-bpp/{id}', [ServiceOfficeController::class, 'updateBpp'])->name('dashboard.service-offices.update-bpp');
+        Route::post('kantor-pelayanan/update-facility/{id}', [ServiceOfficeController::class, 'updateFacility'])->name('dashboard.service-offices.update-facility');
+
         // Route Laporan Alsintan
         // Modul Produksi & Komoditas Pertanian: LTT Terpadu (3 Tab)
         Route::get('ltt-reports', [LttReportController::class, 'index'])->name('dashboard.ltt.index');
@@ -80,6 +93,17 @@ Route::middleware('check.token')->group(function () {
         Route::get('ltt-validation', [LttValidationController::class, 'index'])->name('dashboard.ltt-validation.index');
         Route::get('ltt-validation/data', [LttValidationController::class, 'getData'])->name('dashboard.ltt-validation.data');
         Route::get('ltt-validation/geojson', [LttValidationController::class, 'getGeojson'])->name('dashboard.ltt-validation.geojson');
+
+        // Modul Produksi & Komoditas Pertanian: Sebaran Tanaman (NDVI & LSWI 2020 - 2026)
+        Route::get('crop-distribution', [CropDistributionController::class, 'index'])->name('dashboard.crop-distribution.index');
+        Route::get('crop-distribution/data', [CropDistributionController::class, 'getData'])->name('dashboard.crop-distribution.data');
+        Route::get('crop-distribution/geojson', [CropDistributionController::class, 'getGeojson'])->name('dashboard.crop-distribution.geojson');
+        Route::get('crop-distribution/non-lp2b-geojson', [CropDistributionController::class, 'getNonLp2bGeojson'])->name('dashboard.crop-distribution.non-lp2b-geojson');
+        Route::get('crop-distribution/subdistricts', [CropDistributionController::class, 'getSubdistricts'])->name('dashboard.crop-distribution.subdistricts');
+        Route::get('crop-distribution/phenology', [CropDistributionController::class, 'getPhenologyCurve'])->name('dashboard.crop-distribution.phenology');
+        Route::get('crop-distribution/export', [CropDistributionController::class, 'export'])->name('dashboard.crop-distribution.export');
+        Route::post('crop-distribution/analyze-parcel', [CropDistributionController::class, 'analyzeParcel'])->name('dashboard.crop-distribution.analyze-parcel');
+        Route::match(['get', 'post'], 'crop-distribution/report-parcel', [CropDistributionController::class, 'reportParcel'])->name('dashboard.crop-distribution.report-parcel');
 
         // Modul Produksi & Komoditas Pertanian: Pengendalian OPT & EWS
         Route::get('opt-reports', [OptReportController::class, 'index'])->name('dashboard.opt.index');
@@ -105,6 +129,17 @@ Route::middleware('check.token')->group(function () {
             ->name('dashboard.dtsen-kemiskinan.check-nik');
         Route::get('dtsen-kemiskinan/district-options', [DtsenController::class, 'districtOptions'])->name('dashboard.dtsen-kemiskinan.district-options');
         Route::get('dtsen-kemiskinan/mismatch-top', [DtsenController::class, 'mismatchTop'])->name('dashboard.dtsen-kemiskinan.mismatch-top');
+
+        // Modul Monitoring Pupuk Bersubsidi (e-RDKK & Realisasi Penebusan iPubers)
+        Route::get('fertilizer', [FertilizerMonitoringController::class, 'index'])->name('dashboard.fertilizer.index');
+        Route::get('fertilizer/stats', [FertilizerMonitoringController::class, 'getStats'])->name('dashboard.fertilizer.stats');
+        Route::get('fertilizer/district-comparison', [FertilizerMonitoringController::class, 'getDistrictComparison'])->name('dashboard.fertilizer.district-comparison');
+        Route::get('fertilizer/monthly-trend', [FertilizerMonitoringController::class, 'getMonthlyTrend'])->name('dashboard.fertilizer.monthly-trend');
+        Route::get('fertilizer/village-geojson', [FertilizerMonitoringController::class, 'getVillageGeojson'])->name('dashboard.fertilizer.village-geojson');
+        Route::get('fertilizer/kiosks', [FertilizerMonitoringController::class, 'getKiosks'])->name('dashboard.fertilizer.kiosks');
+        Route::get('fertilizer/farmer-ledger', [FertilizerMonitoringController::class, 'getFarmerLedger'])->name('dashboard.fertilizer.farmer-ledger');
+        Route::get('fertilizer/ndvi-correlation', [FertilizerMonitoringController::class, 'getNdviCorrelation'])->name('dashboard.fertilizer.ndvi-correlation');
+        Route::get('fertilizer/spatial-audit', [FertilizerMonitoringController::class, 'getSpatialDoseAudit'])->name('dashboard.fertilizer.spatial-audit');
 
         // Modul Kecerdasan Buatan: AI Spatial Policy Copilot & Voice Narration
         Route::get('ai-spatial-copilot', [AiSpatialCopilotController::class, 'index'])->name('dashboard.ai-copilot.index');

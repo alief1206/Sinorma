@@ -340,9 +340,9 @@
         <!-- Header Logo & Identitas Pertanian Banyuwangi -->
         <div class="text-center">
             <div class="logo-group">
-                <img src="/images/logo-banyuwangi.png" alt="Logo Pemkab Banyuwangi" class="logo-bwi">
+                <img src="/images/logo-banyuwangi.png" alt="Logo Pemkab Banyuwangi" class="logo-bwi" fetchpriority="high">
                 <div class="logo-divider"></div>
-                <img src="/assets/images/logo-sinorma-crop.png" alt="Logo SINORMATANI" class="logo-sinorma">
+                <img src="/assets/images/logo-sinorma-crop.png" alt="Logo SINORMATANI" class="logo-sinorma" fetchpriority="high">
             </div>
             
             <div class="gov-sub-title">PEMERINTAH KABUPATEN BANYUWANGI</div>
@@ -364,7 +364,7 @@
                 </label>
                 <div class="input-custom-wrap">
                     <span class="input-icon-lead"><i class="fas fa-at"></i></span>
-                    <input type="email" id="email" name="email" class="form-control-custom" placeholder="nama@banyuwangikab.go.id" required autofocus>
+                    <input type="email" id="email" name="email" class="form-control-custom" placeholder="nama@banyuwangikab.go.id" required autofocus autocomplete="username">
                 </div>
             </div>
 
@@ -375,7 +375,7 @@
                 </label>
                 <div class="input-custom-wrap">
                     <span class="input-icon-lead"><i class="fas fa-lock"></i></span>
-                    <input type="password" id="password" name="password" class="form-control-custom" placeholder="••••••••" required>
+                    <input type="password" id="password" name="password" class="form-control-custom" placeholder="••••••••" required autocomplete="current-password">
                     <button type="button" class="btn-eye-toggle" id="btnTogglePassword" title="Lihat/Sembunyikan Sandi" tabindex="-1">
                         <i class="fas fa-eye" id="toggleIcon"></i>
                     </button>
@@ -444,9 +444,9 @@
                 }
             });
 
-            // 3. Trigger submit saat menekan tombol "Enter"
+            // 3. Trigger submit saat menekan tombol "Enter" (IME Composition Safe)
             $('#email, #password').on('keydown', function(e) {
-                if (e.key === 'Enter' || e.which === 13) {
+                if ((e.key === 'Enter' || e.which === 13) && !e.isComposing && e.keyCode !== 229) {
                     e.preventDefault();
                     $('#btnLogin').trigger('click');
                 }

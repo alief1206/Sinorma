@@ -31,6 +31,7 @@
                                 <th>Nama</th>
                                 <th>Email</th>
                                 <th class="text-center">Role</th>
+                                <th class="text-center">Kategori Jabatan</th>
                                 <th>Kecamatan</th>
                                 <th>Wilayah Desa</th>
                                 <th class="text-center col-action" style="width: 90px;">#</th>
@@ -111,6 +112,19 @@
                                 <option value="">Pilih Role</option>
                                 <option value="1">Admin Kabupaten</option>
                                 <option value="2">Admin Kecamatan</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-group row mb-3">
+                        <label for="kategori_jabatan" class="col-sm-3 col-form-label">Kategori Jabatan</label>
+                        <div class="col-sm-9">
+                            <select name="kategori_jabatan" id="kategori_jabatan" class="form-control">
+                                <option value="Penyuluh Pertanian (PPL)">Penyuluh Pertanian (PPL)</option>
+                                <option value="Koordinator BPP">Koordinator BPP</option>
+                                <option value="Dokter Hewan / Medik Veteriner">Dokter Hewan / Medik Veteriner</option>
+                                <option value="Paramedik / Petugas RPH">Paramedik / Petugas RPH</option>
+                                <option value="Staf Teknis Dinas">Staf Teknis Dinas</option>
                             </select>
                         </div>
                     </div>

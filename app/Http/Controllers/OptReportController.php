@@ -36,11 +36,9 @@ class OptReportController extends Controller
             ->latest()
             ->first();
 
-        // Jika belum ada analisis tersimpan, panggil analisis awal (dengan fallback cerdas)
+        // Jika belum ada analisis spesifik tahun/bulan tersebut, fallback ke rekam jejak analisis terkini
         if (!$latestAi) {
-            $service = app(PestAiService::class);
-            $aiData = $service->analyzePeriod((int)$selectedYear, $selectedMonth ? (int)$selectedMonth : null, 'cron');
-            $latestAi = AiPestAnalysis::find($aiData['id'] ?? null);
+            $latestAi = AiPestAnalysis::latest()->first();
         }
 
         return view('dashboard.opt.index', compact(

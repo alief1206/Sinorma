@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class FarmerGroup extends Model
@@ -17,9 +18,38 @@ class FarmerGroup extends Model
         return $this->belongsTo(Subdistrict::class, 'id_subdistrict', 'id');
     }
 
-    public function farmers(): HasMany
+    /**
+     * Relasi ke Alokasi Lahan & Usulan e-RDKK di Poktan ini
+     */
+    public function allocations(): HasMany
+    {
+        return $this->hasMany(FarmerAllocation::class, 'farmer_group_id', 'id');
+    }
+
+    /**
+     * Relasi Many-to-Many ke Petani Anggota Poktan ini
+     */
+    public function farmers(): BelongsToMany
+    {
+        return $this->belongsToMany(Farmer::class, 'farmer_allocations', 'farmer_group_id', 'farmer_id')
+            ->withPivot(['id', 'land_area', 'subsektor', 'is_subsidized', 'komoditas_mt1', 'komoditas_mt2', 'komoditas_mt3', 'farmer_group_name'])
+            ->withTimestamps();
+    }
+
+    /**
+     * Relasi Petani Primer (Backward Compatibility)
+     */
+    public function primaryFarmers(): HasMany
     {
         return $this->hasMany(Farmer::class, 'farmer_group_id', 'id');
+    }
+
+    /**
+     * Relasi ke Seluruh Data Bantuan yang Disalurkan Melalui Poktan Ini
+     */
+    public function dataHelps(): HasMany
+    {
+        return $this->hasMany(DataHelper::class, 'farmer_group_id', 'id');
     }
 
     /**

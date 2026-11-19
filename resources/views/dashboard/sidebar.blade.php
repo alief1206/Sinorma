@@ -359,6 +359,13 @@
                     <span>Data Bantuan</span>
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/kantor-pelayanan*') ? 'active' : '' }}" href="{{ route('dashboard.service-offices.index') }}" title="Kantor Pelayanan: Balai Penyuluhan Pertanian (BPP), Puskeswan & RPH">
+                    <i class="material-icons">corporate_fare</i>
+                    <span>Kantor Pelayanan</span>
+                    <span class="sidebar-badge-pill" style="background: #e0e7ff; color: #3730a3;">BPP</span>
+                </a>
+            </li>
 
             <!-- GROUP 3: PRODUKSI & KOMODITAS -->
             <li class="nav-section-header">Produksi &amp; Komoditas</li>
@@ -369,6 +376,13 @@
 
                     <span class="sidebar-badge-pill sidebar-badge-emerald">LTT</span>
 
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/crop-distribution*') ? 'active' : '' }}" href="{{ route('dashboard.crop-distribution.index') }}" title="Sebaran Komoditas Padi vs Hortikultura (NDVI &amp; LSWI 2020-2026)">
+                    <i class="material-icons" style="color: #10b981;">pie_chart</i>
+                    <span>Sebaran Tanaman (NDVI)</span>
+                    <span class="sidebar-badge-pill" style="background: #d1fae5; color: #047857;">Satelit</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -393,6 +407,13 @@
                     <i class="material-icons">build_circle</i>
                     <span>Laporan Alsintan</span>
                     <span class="sidebar-badge-pill sidebar-badge-emerald">Form</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/fertilizer*') ? 'active' : '' }}" href="{{ route('dashboard.fertilizer.index') }}" title="Monitoring Usulan e-RDKK & Realisasi Penebusan Pupuk Subsidi">
+                    <i class="material-icons" style="color: #059669;">inventory_2</i>
+                    <span>Pupuk Bersubsidi</span>
+                    <span class="sidebar-badge-pill" style="background: #d1fae5; color: #065f46;">e-RDKK</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -473,6 +494,13 @@
                     <span>Data Bantuan</span>
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/kantor-pelayanan*') ? 'active' : '' }}" href="{{ route('dashboard.service-offices.index') }}" title="Kantor Pelayanan: Balai Penyuluhan Pertanian (BPP), Puskeswan & RPH">
+                    <i class="material-icons">corporate_fare</i>
+                    <span>Kantor Pelayanan</span>
+                    <span class="sidebar-badge-pill" style="background: #e0e7ff; color: #3730a3;">BPP</span>
+                </a>
+            </li>
 
             <!-- GROUP 3: PRODUKSI & KOMODITAS -->
             <li class="nav-section-header">Produksi &amp; Komoditas</li>
@@ -483,6 +511,13 @@
 
                     <span class="sidebar-badge-pill sidebar-badge-emerald">LTT</span>
 
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/crop-distribution*') ? 'active' : '' }}" href="{{ route('dashboard.crop-distribution.index') }}" title="Sebaran Komoditas Padi vs Hortikultura (NDVI &amp; LSWI 2020-2026)">
+                    <i class="material-icons" style="color: #10b981;">pie_chart</i>
+                    <span>Sebaran Tanaman (NDVI)</span>
+                    <span class="sidebar-badge-pill" style="background: #d1fae5; color: #047857;">Satelit</span>
                 </a>
             </li>
             <li class="nav-item">
@@ -507,6 +542,13 @@
                     <i class="material-icons">build_circle</i>
                     <span>Laporan Alsintan</span>
                     <span class="sidebar-badge-pill sidebar-badge-emerald">Form</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/fertilizer*') ? 'active' : '' }}" href="{{ route('dashboard.fertilizer.index') }}" title="Monitoring Usulan e-RDKK & Realisasi Penebusan Pupuk Subsidi">
+                    <i class="material-icons" style="color: #059669;">inventory_2</i>
+                    <span>Pupuk Bersubsidi</span>
+                    <span class="sidebar-badge-pill" style="background: #d1fae5; color: #065f46;">e-RDKK</span>
                 </a>
             </li>
             <li class="nav-item">
