@@ -186,16 +186,14 @@ Route::middleware('check.token')->group(function () {
     Route::get('/', [HomeController::class, 'index'])->name('home');
 });
 
-// =========================================================================
 // ROUTE FORM PUBLIK LAPORAN ALSINTAN (MANDIRI / TANPA LOGIN)
-// =========================================================================
+
 Route::get('/laporanalsintan', [AlsintanReportController::class, 'publicCreate'])->name('alsintan.public.create');
 Route::get('/laporanalsintan/subdistricts', [AlsintanReportController::class, 'getPublicSubdistricts'])->name('alsintan.public.subdistricts');
 Route::post('/laporanalsintan', [AlsintanReportController::class, 'publicStore'])->middleware('throttle:10,1')->name('alsintan.public.store');
 
-// =========================================================================
 // ROUTE KHUSUS: MENYAJIKAN FOTO DARI FOLDER UPLOADS DENGAN VALIDASI KEAMANAN
-// =========================================================================
+
 Route::get('/uploads/{filename}', function ($filename) {
     $safeName = basename($filename);
 

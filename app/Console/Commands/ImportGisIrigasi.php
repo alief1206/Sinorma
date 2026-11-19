@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
-use App\Models\SpasialInfrastrukturIrigasi;
 use SimpleXMLElement;
 
 class ImportGisIrigasi extends Command
@@ -101,7 +100,7 @@ class ImportGisIrigasi extends Command
 
         $this->info("Total fitur terbaca dari KML: <info>" . count($allFeatures) . "</info> fitur.");
 
-        // Filter Korsda jika opsi --korsda ditentukan
+        // Filter KORSDA jika opsi --korsda ditentukan
         if ($normalizedFilter) {
             $allFeatures = array_values(array_filter($allFeatures, fn($f) => $f['korsda'] === $normalizedFilter));
             $this->info("Fitur difilter untuk KORSDA <comment>{$normalizedFilter}</comment>: <info>" . count($allFeatures) . "</info> fitur.");
@@ -148,7 +147,7 @@ class ImportGisIrigasi extends Command
         $this->info("╚═══════════════════════════════════════════════════════════════╝");
         $this->line(" Sumber Data : <comment>{$dir}</comment>");
         $this->line(" Tabel DB    : <comment>spasial_infrastruktur_irigasi</comment>");
-        $this->line(" Batch Chunk : <comment>" . ($this->option('chunk') ?: 100) . " records per insert</comment>");
+        $this->line(" Batch Chunk : <comment>" . max(10, (int) ($this->option('chunk') ?: 100)) . " records per insert</comment>");
         $this->line("");
     }
 
@@ -297,6 +296,7 @@ class ImportGisIrigasi extends Command
 
         $chunks = array_chunk($items, $chunkSize);
         $now = now();
+        $pdo = DB::connection()->getPdo();
 
         $kategoriCounts = [
             'bangunan_utama' => 0,
@@ -312,8 +312,8 @@ class ImportGisIrigasi extends Command
             $batchRows = [];
 
             foreach ($chunk as $item) {
-                $geomJson = json_encode($item['geojson'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                $escapedGeom = addslashes($geomJson);
+                $geomJson = json_encode($item['geojson'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?: '{}';
+                $quotedGeom = $pdo->quote($geomJson);
 
                 $batchRows[] = [
                     'korsda' => $korsdaName,
@@ -322,30 +322,35 @@ class ImportGisIrigasi extends Command
                     'nama_objek' => $item['nama_objek'],
                     'elevasi_mdpl' => $item['elevasi_mdpl'],
                     'tipe_geometri' => $item['tipe_geometri'],
-                    'geom' => DB::raw("ST_GeomFromGeoJSON('{$escapedGeom}', 1, 4326)"),
+                    'geom' => DB::raw("ST_GeomFromGeoJSON({$quotedGeom}, 1, 4326)"),
                     'geojson' => $geomJson,
                     'properties' => json_encode($item['properties'], JSON_UNESCAPED_UNICODE),
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];
-
-                if (isset($kategoriCounts[$item['kategori_aset']])) {
-                    $kategoriCounts[$item['kategori_aset']]++;
-                }
             }
 
             if (!empty($batchRows)) {
                 try {
                     DB::table('spasial_infrastruktur_irigasi')->insert($batchRows);
                     $importedCount += count($batchRows);
+                    foreach ($chunk as $item) {
+                        if (isset($kategoriCounts[$item['kategori_aset']])) {
+                            $kategoriCounts[$item['kategori_aset']]++;
+                        }
+                    }
                     $bar->advance(count($batchRows));
-                } catch (\Exception $e) {
+                } catch (\Throwable $e) {
                     // Fallback row-by-row
-                    foreach ($batchRows as $row) {
+                    foreach ($batchRows as $idx => $row) {
                         try {
                             DB::table('spasial_infrastruktur_irigasi')->insert($row);
                             $importedCount++;
-                        } catch (\Exception $ex) {
+                            $kat = $chunk[$idx]['kategori_aset'] ?? null;
+                            if ($kat && isset($kategoriCounts[$kat])) {
+                                $kategoriCounts[$kat]++;
+                            }
+                        } catch (\Throwable $ex) {
                             $failedCount++;
                         }
                         $bar->advance();
@@ -358,7 +363,11 @@ class ImportGisIrigasi extends Command
         $this->newLine();
 
         $elapsed = round(microtime(true) - $korsdaStart, 2);
-        $this->info(" Selesai: <info>{$importedCount}</info> tersimpan ({$elapsed} detik).");
+        if ($failedCount > 0) {
+            $this->warn(" Selesai: <info>{$importedCount}</info> tersimpan, <comment>{$failedCount}</comment> gagal ({$elapsed} detik).");
+        } else {
+            $this->info(" Selesai: <info>{$importedCount}</info> tersimpan ({$elapsed} detik).");
+        }
 
         return [
             'total' => $importedCount,
