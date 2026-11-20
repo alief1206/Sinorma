@@ -24,6 +24,17 @@
             box-shadow: 2px 0 16px rgba(0, 0, 0, 0.2) !important;
         }
 
+        @media (min-width: 768px) {
+            .main-sidebar,
+            aside.main-sidebar,
+            .sidebar-sinorma-dark {
+                width: 280px !important;
+                min-width: 280px !important;
+                max-width: 280px !important;
+                flex: 0 0 280px !important;
+            }
+        }
+
         /* Hilangkan kotak/card putih pada logo - Seamless di atas background hijau tua */
         .sidebar-brand-wrapper {
             background-color: transparent !important;
@@ -140,7 +151,7 @@
             min-width: 100% !important;
             display: flex !important;
             flex-direction: column !important;
-            padding: 0 10px !important;
+            padding: 0 8px !important;
         }
 
         .main-sidebar .nav .nav-item {
@@ -153,12 +164,12 @@
            ════════════════════════════════════════════════════ */
         .main-sidebar .nav .nav-item .nav-link,
         .main-sidebar .nav-item .nav-link {
-            padding: 9px 14px !important;
-            margin: 3px 0 !important;
-            font-size: 0.835rem !important;
+            padding: 8px 10px !important;
+            margin: 2px 0 !important;
+            font-size: 0.815rem !important;
             color: #e2e8f0 !important;
             font-weight: 500;
-            border-radius: 14px !important; /* rounded-xl */
+            border-radius: 12px !important; /* rounded-xl */
             border: 1px solid transparent !important;
             background: transparent !important;
             background-color: transparent !important;
@@ -178,12 +189,11 @@
         }
         .main-sidebar .nav .nav-item .nav-link i,
         .main-sidebar .nav-item .nav-link i {
-            font-size: 19px;
-            margin-right: 11px;
+            font-size: 18px;
+            margin-right: 8px;
             color: #a7f3d0 !important;
             transition: all 0.2s ease;
             flex-shrink: 0 !important;
-
         }
 
         /* Hover Link - Latar transparan putih tipis */
@@ -194,7 +204,7 @@
             background: rgba(255, 255, 255, 0.1) !important;
             border-color: rgba(255, 255, 255, 0.12) !important;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1) !important;
-            border-radius: 14px !important;
+            border-radius: 12px !important;
         }
         .main-sidebar .nav .nav-item .nav-link:hover i,
         .main-sidebar .nav-item .nav-link:hover i {
@@ -215,7 +225,7 @@
             background-color: #10b981 !important;
             font-weight: 700 !important;
             box-shadow: 0 4px 15px rgba(16, 185, 129, 0.42), 0 2px 6px rgba(0, 0, 0, 0.15) !important;
-            border-radius: 16px !important; /* rounded-2xl pill container */
+            border-radius: 14px !important; /* rounded-xl pill container */
             border: 1px solid rgba(255, 255, 255, 0.22) !important;
             transform: translateY(-1px);
         }
@@ -232,15 +242,15 @@
 
         /* Badge Pills Samping (Rata Kanan Rapi di Ujung Tombol Pill) */
         .sidebar-badge-pill {
-            font-size: 9px;
-
-            font-weight: 800;
-            padding: 2px 7px;
-            border-radius: 10px;
+            font-size: 8.5px !important;
+            font-weight: 800 !important;
+            padding: 2px 6px !important;
+            border-radius: 6px !important;
             margin-left: auto !important;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
+            text-transform: uppercase !important;
+            letter-spacing: 0.3px !important;
             flex-shrink: 0 !important;
+            line-height: 1.25 !important;
         }
         .sidebar-badge-gold {
             background-color: #f59e0b !important;

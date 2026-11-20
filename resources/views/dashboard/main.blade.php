@@ -146,19 +146,19 @@
         background-color: #f0fdf4 !important;
     }
     .program-color-box,
-    .program-color-dot {
-        width: 18px;
-        height: 18px;
-        border-radius: 5px;
+    .program-color-dot,
+    .program-table-logo {
+        width: 30px;
+        height: 30px;
+        object-fit: contain;
         display: inline-block;
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
-        border: 1px solid rgba(0, 0, 0, 0.08);
         vertical-align: middle;
         transition: transform 0.15s ease;
     }
     .program-table-row:hover .program-color-box,
-    .program-table-row:hover .program-color-dot {
-        transform: scale(1.18);
+    .program-table-row:hover .program-color-dot,
+    .program-table-row:hover .program-table-logo {
+        transform: scale(1.15);
     }
     .program-name-text {
         font-size: 0.88rem;
@@ -498,137 +498,7 @@
         </div>
     </div>
 
-    <!-- 3. REKAPITULASI PROGRAM BANTUAN PERTANIAN (TABEL RINGKAS DENGAN PAGINASI) -->
-    <div class="card-modern mb-4">
-        <!-- Header Rekapitulasi -->
-        <div class="card-header bg-white border-bottom d-flex flex-wrap align-items-center justify-content-between py-3 px-4">
-            <div>
-                <h6 class="m-0 font-weight-bold text-dark d-inline-flex align-items-center" style="font-size: 0.95rem;">
-                    <i class="fas fa-table-list mr-2" style="color: #059669;"></i> Rekapitulasi Program Bantuan Pertanian
-                    <span id="badge-total-programs" class="badge badge-pill ml-2 font-weight-bold" style="font-size: 11px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
-                        {{ count($programs) }} Program
-                    </span>
-                </h6>
-                <small class="text-muted d-block mt-1" style="font-size: 0.8rem;">
-                    <i class="fas fa-mouse-pointer mr-1" style="color: #059669;"></i> Klik baris program untuk memfilter sebaran titik bantuan pada peta secara langsung
-                </small>
-            </div>
-            <div class="d-flex align-items-center mt-2 mt-md-0">
-                <button type="button" id="btn-reset-program-filter" class="btn btn-sm btn-outline-secondary py-1 px-3" style="font-size: 11.5px; display: none; border-radius: 8px;">
-                    <i class="fas fa-undo mr-1"></i> Reset Filter Peta
-                </button>
-            </div>
-        </div>
-
-        <!-- Tabel Ringkas Program Bantuan -->
-        <div class="table-responsive p-0">
-            <table class="table table-modern table-program-rekap mb-0" id="table-rekap-program" style="width: 100%;">
-                <thead>
-                    <tr>
-                        <th class="text-center" style="width: 50px;">No</th>
-                        <th class="text-center" style="width: 75px;">Warna</th>
-                        <th>Nama Program Bantuan</th>
-                        <th class="text-center" style="width: 180px;">Penerima Bantuan</th>
-                        <th class="text-center" style="width: 140px;">Status Filter</th>
-                    </tr>
-                </thead>
-                <tbody id="program-summary-tbody">
-                    @forelse ($programs->take(6) as $index => $program)
-                        <tr class="program-stat-card-item program-table-row" data-program-id="{{ $program->id }}" title="Klik baris untuk memfilter sebaran bantuan di peta">
-                            <td class="text-center font-weight-bold text-muted col-no" style="font-size: 0.82rem;">{{ $index + 1 }}</td>
-                            <td class="text-center">
-                                <span class="program-color-box" style="background-color: {{ $program->color ?? '#059669' }};" title="Warna Peta: {{ $program->color ?? '#059669' }}"></span>
-                            </td>
-                            <td>
-                                <span class="program-name-text font-weight-bold" title="{{ $program->name }}">{{ $program->name }}</span>
-                            </td>
-                            <td class="text-center">
-                                <span class="badge badge-recipients font-weight-bold">
-                                    <i class="fas fa-user-check mr-1 text-success"></i> {{ number_format($program->jumlah_petani ?? 0) }} Petani
-                                </span>
-                            </td>
-                            <td class="text-center">
-                                <span class="badge badge-filter-status">
-                                    <i class="fas fa-map-pin mr-1 text-muted"></i> Filter Peta
-                                </span>
-                                <span class="badge badge-filter-status-active">
-                                    <i class="fas fa-check-circle mr-1"></i> Aktif di Peta
-                                </span>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="text-center text-muted py-4">
-                                <i class="fas fa-info-circle mr-1"></i> Tidak ada data program bantuan.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Footer Card dengan Kontrol Paginasi -->
-        <div class="card-footer bg-white border-top d-flex flex-column flex-md-row align-items-center justify-content-between py-2.5 px-4">
-            <div id="program-table-info" class="text-muted small mb-2 mb-md-0" style="font-size: 0.8rem;">
-                Menampilkan <span class="font-weight-bold text-dark">1</span> - <span class="font-weight-bold text-dark">{{ min(6, count($programs)) }}</span> dari <span class="font-weight-bold text-dark">{{ count($programs) }}</span> program
-            </div>
-            <nav aria-label="Navigasi halaman rekapitulasi program">
-                <ul id="program-table-pagination" class="pagination pagination-sm program-pagination m-0 d-flex align-items-center">
-                    @php
-                        $totalProgs = count($programs);
-                        $progPages = max(1, (int) ceil($totalProgs / 6));
-                    @endphp
-                    <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
-                    <li class="page-item disabled"><span class="page-link">&lsaquo;</span></li>
-                    @for ($p = 1; $p <= min(5, $progPages); $p++)
-                        <li class="page-item {{ $p === 1 ? 'active' : '' }}">
-                            @if ($p === 1)
-                                <span class="page-link">1</span>
-                            @else
-                                <a class="page-link btn-program-page" href="javascript:void(0)" data-page="{{ $p }}">{{ $p }}</a>
-                            @endif
-                        </li>
-                    @endfor
-                    @if ($progPages > 5)
-                        <li class="page-item disabled"><span class="page-link border-0 bg-transparent text-muted px-1" style="min-width:auto;box-shadow:none;">...</span></li>
-                        <li class="page-item"><a class="page-link btn-program-page" href="javascript:void(0)" data-page="{{ $progPages }}">{{ $progPages }}</a></li>
-                    @endif
-                    <li class="page-item {{ $progPages > 1 ? '' : 'disabled' }}">
-                        @if ($progPages > 1)
-                            <a class="page-link btn-program-page" href="javascript:void(0)" data-page="2" title="Halaman Selanjutnya">&rsaquo;</a>
-                        @else
-                            <span class="page-link">&rsaquo;</span>
-                        @endif
-                    </li>
-                    <li class="page-item {{ $progPages > 1 ? '' : 'disabled' }}">
-                        @if ($progPages > 1)
-                            <a class="page-link btn-program-page" href="javascript:void(0)" data-page="{{ $progPages }}" title="Halaman Terakhir">&raquo;</a>
-                        @else
-                            <span class="page-link">&raquo;</span>
-                        @endif
-                    </li>
-                </ul>
-            </nav>
-        </div>
-    </div>
-
-    <!-- Data Awal Program untuk Paginasi Client-Side Instan -->
-    @php
-        $initialProgramsSummary = collect($programs)->map(function ($p) {
-            $pObj = (object) $p;
-            return [
-                'id' => $pObj->id ?? null,
-                'name' => $pObj->name ?? '-',
-                'color' => $pObj->color ?? '#059669',
-                'jumlah_petani' => (int) ($pObj->jumlah_petani ?? 0),
-            ];
-        })->values();
-    @endphp
-    <script>
-        window.initialProgramsSummary = {!! json_encode($initialProgramsSummary) !!};
-    </script>
-
-    <!-- 4. PETA INTERAKTIF & FILTER SPASIAL -->
+    <!-- 3. PETA SPASIAL GEOGRAFIS BANTUAN & FILTER -->
     <div class="row">
         <div class="col-12 mb-4">
             <div class="card-modern">
@@ -815,6 +685,136 @@
             </div>
         </div>
     </div>
+
+    <!-- 4. REKAPITULASI PROGRAM BANTUAN PERTANIAN (TABEL RINGKAS DENGAN PAGINASI) -->
+    <div class="card-modern mb-4">
+        <!-- Header Rekapitulasi -->
+        <div class="card-header bg-white border-bottom d-flex flex-wrap align-items-center justify-content-between py-3 px-4">
+            <div>
+                <h6 class="m-0 font-weight-bold text-dark d-inline-flex align-items-center" style="font-size: 0.95rem;">
+                    <i class="fas fa-table-list mr-2" style="color: #059669;"></i> Rekapitulasi Program Bantuan Pertanian
+                    <span id="badge-total-programs" class="badge badge-pill ml-2 font-weight-bold" style="font-size: 11px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
+                        {{ count($programs) }} Program
+                    </span>
+                </h6>
+                <small class="text-muted d-block mt-1" style="font-size: 0.8rem;">
+                    <i class="fas fa-mouse-pointer mr-1" style="color: #059669;"></i> Klik baris program untuk memfilter sebaran titik bantuan pada peta secara langsung
+                </small>
+            </div>
+            <div class="d-flex align-items-center mt-2 mt-md-0">
+                <button type="button" id="btn-reset-program-filter" class="btn btn-sm btn-outline-secondary py-1 px-3" style="font-size: 11.5px; display: none; border-radius: 8px;">
+                    <i class="fas fa-undo mr-1"></i> Reset Filter Peta
+                </button>
+            </div>
+        </div>
+
+        <!-- Tabel Ringkas Program Bantuan -->
+        <div class="table-responsive p-0">
+            <table class="table table-modern table-program-rekap mb-0" id="table-rekap-program" style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th class="text-center" style="width: 50px;">No</th>
+                        <th class="text-center" style="width: 75px;">LOGO</th>
+                        <th>Nama Program Bantuan</th>
+                        <th class="text-center" style="width: 180px;">Penerima Bantuan</th>
+                        <th class="text-center" style="width: 140px;">Status Filter</th>
+                    </tr>
+                </thead>
+                <tbody id="program-summary-tbody">
+                    @forelse ($programs->take(6) as $index => $program)
+                        <tr class="program-stat-card-item program-table-row" data-program-id="{{ $program->id }}" title="Klik baris untuk memfilter sebaran bantuan di peta">
+                            <td class="text-center font-weight-bold text-muted col-no" style="font-size: 0.82rem;">{{ $index + 1 }}</td>
+                            <td class="text-center">
+                                <img src="{{ url('assets/images/logo-sinorma-crop.png') }}" alt="Ikon SINORMA" class="program-table-logo" style="width: 30px; height: 30px; object-fit: contain; vertical-align: middle;">
+                            </td>
+                            <td>
+                                <span class="program-name-text font-weight-bold" title="{{ $program->name }}">{{ $program->name }}</span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge badge-recipients font-weight-bold">
+                                    <i class="fas fa-user-check mr-1 text-success"></i> {{ number_format($program->jumlah_petani ?? 0) }} Petani
+                                </span>
+                            </td>
+                            <td class="text-center">
+                                <span class="badge badge-filter-status">
+                                    <i class="fas fa-map-pin mr-1 text-muted"></i> Filter Peta
+                                </span>
+                                <span class="badge badge-filter-status-active">
+                                    <i class="fas fa-check-circle mr-1"></i> Aktif di Peta
+                                </span>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="5" class="text-center text-muted py-4">
+                                <i class="fas fa-info-circle mr-1"></i> Tidak ada data program bantuan.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Footer Card dengan Kontrol Paginasi -->
+        <div class="card-footer bg-white border-top d-flex flex-column flex-md-row align-items-center justify-content-between py-2.5 px-4">
+            <div id="program-table-info" class="text-muted small mb-2 mb-md-0" style="font-size: 0.8rem;">
+                Menampilkan <span class="font-weight-bold text-dark">1</span> - <span class="font-weight-bold text-dark">{{ min(6, count($programs)) }}</span> dari <span class="font-weight-bold text-dark">{{ count($programs) }}</span> program
+            </div>
+            <nav aria-label="Navigasi halaman rekapitulasi program">
+                <ul id="program-table-pagination" class="pagination pagination-sm program-pagination m-0 d-flex align-items-center">
+                    @php
+                        $totalProgs = count($programs);
+                        $progPages = max(1, (int) ceil($totalProgs / 6));
+                    @endphp
+                    <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+                    <li class="page-item disabled"><span class="page-link">&lsaquo;</span></li>
+                    @for ($p = 1; $p <= min(5, $progPages); $p++)
+                        <li class="page-item {{ $p === 1 ? 'active' : '' }}">
+                            @if ($p === 1)
+                                <span class="page-link">1</span>
+                            @else
+                                <a class="page-link btn-program-page" href="javascript:void(0)" data-page="{{ $p }}">{{ $p }}</a>
+                            @endif
+                        </li>
+                    @endfor
+                    @if ($progPages > 5)
+                        <li class="page-item disabled"><span class="page-link border-0 bg-transparent text-muted px-1" style="min-width:auto;box-shadow:none;">...</span></li>
+                        <li class="page-item"><a class="page-link btn-program-page" href="javascript:void(0)" data-page="{{ $progPages }}">{{ $progPages }}</a></li>
+                    @endif
+                    <li class="page-item {{ $progPages > 1 ? '' : 'disabled' }}">
+                        @if ($progPages > 1)
+                            <a class="page-link btn-program-page" href="javascript:void(0)" data-page="2" title="Halaman Selanjutnya">&rsaquo;</a>
+                        @else
+                            <span class="page-link">&rsaquo;</span>
+                        @endif
+                    </li>
+                    <li class="page-item {{ $progPages > 1 ? '' : 'disabled' }}">
+                        @if ($progPages > 1)
+                            <a class="page-link btn-program-page" href="javascript:void(0)" data-page="{{ $progPages }}" title="Halaman Terakhir">&raquo;</a>
+                        @else
+                            <span class="page-link">&raquo;</span>
+                        @endif
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Data Awal Program untuk Paginasi Client-Side Instan -->
+    @php
+        $initialProgramsSummary = collect($programs)->map(function ($p) {
+            $pObj = (object) $p;
+            return [
+                'id' => $pObj->id ?? null,
+                'name' => $pObj->name ?? '-',
+                'color' => $pObj->color ?? '#059669',
+                'jumlah_petani' => (int) ($pObj->jumlah_petani ?? 0),
+            ];
+        })->values();
+    @endphp
+    <script>
+        window.initialProgramsSummary = {!! json_encode($initialProgramsSummary) !!};
+    </script>
 </div>
 
 @endsection

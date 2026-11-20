@@ -776,7 +776,7 @@
                     <tr class="program-stat-card-item program-table-row" data-program-id="${item.id}" title="Klik baris untuk memfilter sebaran bantuan di peta">
                         <td class="text-center font-weight-bold text-muted col-no" style="font-size: 0.82rem;">${itemNo}</td>
                         <td class="text-center">
-                            <span class="program-color-box" style="background-color: ${safeColor};" title="Warna Peta: ${safeColor}"></span>
+                            <img src="{{ url('assets/images/logo-sinorma-crop.png') }}" alt="Ikon SINORMA" class="program-table-logo" style="width: 30px; height: 30px; object-fit: contain; vertical-align: middle;">
                         </td>
                         <td>
                             <span class="program-name-text font-weight-bold" title="${safeName}">${safeName}</span>

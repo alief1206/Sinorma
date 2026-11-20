@@ -371,21 +371,13 @@
 
 
             .main-sidebar,
-
             aside.main-sidebar {
-
-
                 width: 280px !important;
-
                 min-width: 280px !important;
-
-
                 max-width: 280px !important;
-
+                flex: 0 0 280px !important;
                 transform: translateX(0);
-
                 box-shadow: 0 0 15px rgba(0, 0, 0, 0.04) !important;
-
             }
 
 
