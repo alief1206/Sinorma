@@ -645,6 +645,165 @@
             });
         }
 
+        let currentProgramSummaryList = Array.isArray(window.initialProgramsSummary) ? window.initialProgramsSummary : [];
+        let currentProgramPage = 1;
+        const programItemsPerPage = 6;
+
+        function syncSelectedProgramCards() {
+            const selected = ($('#filter').val() || []).map(String);
+            $('.program-stat-card-item').each(function () {
+                const id = String($(this).data('program-id'));
+                if (selected.includes(id)) {
+                    $(this).addClass('selected-card');
+                } else {
+                    $(this).removeClass('selected-card');
+                }
+            });
+
+            if (selected.length > 0) {
+                $('#btn-reset-program-filter').show();
+            } else {
+                $('#btn-reset-program-filter').hide();
+            }
+        }
+
+        function renderProgramPaginationControls(totalPages, currentPage) {
+            const paginationEl = $('#program-table-pagination');
+            if (!paginationEl.length) return;
+            paginationEl.empty();
+
+            if (totalPages <= 1) {
+                paginationEl.html(`
+                    <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
+                    <li class="page-item disabled"><span class="page-link">&lsaquo;</span></li>
+                    <li class="page-item active"><span class="page-link">1</span></li>
+                    <li class="page-item disabled"><span class="page-link">&rsaquo;</span></li>
+                    <li class="page-item disabled"><span class="page-link">&raquo;</span></li>
+                `);
+                return;
+            }
+
+            let html = '';
+
+            // Tombol First Page « dan Prev Page ‹
+            if (currentPage > 1) {
+                html += `<li class="page-item"><a class="page-link btn-program-page" href="javascript:void(0)" data-page="1" title="Halaman Pertama">&laquo;</a></li>`;
+                html += `<li class="page-item"><a class="page-link btn-program-page" href="javascript:void(0)" data-page="${currentPage - 1}" title="Halaman Sebelumnya">&lsaquo;</a></li>`;
+            } else {
+                html += `<li class="page-item disabled"><span class="page-link">&laquo;</span></li>`;
+                html += `<li class="page-item disabled"><span class="page-link">&lsaquo;</span></li>`;
+            }
+
+            // Angka Halaman
+            let startP = Math.max(1, currentPage - 2);
+            let endP = Math.min(totalPages, currentPage + 2);
+
+            if (startP > 1) {
+                html += `<li class="page-item"><a class="page-link btn-program-page" href="javascript:void(0)" data-page="1">1</a></li>`;
+                if (startP > 2) {
+                    html += `<li class="page-item disabled"><span class="page-link border-0 bg-transparent text-muted px-1" style="min-width:auto;box-shadow:none;">...</span></li>`;
+                }
+            }
+
+            for (let p = startP; p <= endP; p++) {
+                if (p === currentPage) {
+                    html += `<li class="page-item active"><span class="page-link">${p}</span></li>`;
+                } else {
+                    html += `<li class="page-item"><a class="page-link btn-program-page" href="javascript:void(0)" data-page="${p}">${p}</a></li>`;
+                }
+            }
+
+            if (endP < totalPages) {
+                if (endP < totalPages - 1) {
+                    html += `<li class="page-item disabled"><span class="page-link border-0 bg-transparent text-muted px-1" style="min-width:auto;box-shadow:none;">...</span></li>`;
+                }
+                html += `<li class="page-item"><a class="page-link btn-program-page" href="javascript:void(0)" data-page="${totalPages}">${totalPages}</a></li>`;
+            }
+
+            // Tombol Next › dan Last Page »
+            if (currentPage < totalPages) {
+                html += `<li class="page-item"><a class="page-link btn-program-page" href="javascript:void(0)" data-page="${currentPage + 1}" title="Halaman Selanjutnya">&rsaquo;</a></li>`;
+                html += `<li class="page-item"><a class="page-link btn-program-page" href="javascript:void(0)" data-page="${totalPages}" title="Halaman Terakhir">&raquo;</a></li>`;
+            } else {
+                html += `<li class="page-item disabled"><span class="page-link">&rsaquo;</span></li>`;
+                html += `<li class="page-item disabled"><span class="page-link">&raquo;</span></li>`;
+            }
+
+            paginationEl.html(html);
+        }
+
+        function renderProgramSummaryTable(items, page = 1) {
+            currentProgramSummaryList = items || [];
+            const total = currentProgramSummaryList.length;
+            const perPage = programItemsPerPage;
+            const totalPages = Math.max(1, Math.ceil(total / perPage));
+
+            if (page < 1) page = 1;
+            if (page > totalPages) page = totalPages;
+            currentProgramPage = page;
+
+            $('#badge-total-programs').text(total + ' Program');
+
+            const tbody = $('#program-summary-tbody');
+            if (!tbody.length) return;
+
+            tbody.empty();
+
+            if (total === 0) {
+                tbody.append(`
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-4">
+                            <i class="fas fa-info-circle mr-1"></i> Tidak ada data program bantuan untuk filter ini.
+                        </td>
+                    </tr>
+                `);
+                $('#program-table-info').html('Menampilkan <span class="font-weight-bold text-dark">0</span> dari <span class="font-weight-bold text-dark">0</span> program');
+                renderProgramPaginationControls(0, 1);
+                return;
+            }
+
+            const startIndex = (page - 1) * perPage;
+            const endIndex = Math.min(startIndex + perPage, total);
+            const pageItems = currentProgramSummaryList.slice(startIndex, endIndex);
+
+            pageItems.forEach(function (item, idx) {
+                const itemNo = startIndex + idx + 1;
+                const safeName = escapeHtml(item.name || '-');
+                const safeColor = item.color || '#059669';
+                const formatted = formatNumber(item.jumlah_petani || 0);
+
+                tbody.append(`
+                    <tr class="program-stat-card-item program-table-row" data-program-id="${item.id}" title="Klik baris untuk memfilter sebaran bantuan di peta">
+                        <td class="text-center font-weight-bold text-muted col-no" style="font-size: 0.82rem;">${itemNo}</td>
+                        <td class="text-center">
+                            <span class="program-color-box" style="background-color: ${safeColor};" title="Warna Peta: ${safeColor}"></span>
+                        </td>
+                        <td>
+                            <span class="program-name-text font-weight-bold" title="${safeName}">${safeName}</span>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge badge-recipients font-weight-bold">
+                                <i class="fas fa-user-check mr-1 text-success"></i> ${formatted} Petani
+                            </span>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge badge-filter-status">
+                                <i class="fas fa-map-pin mr-1 text-muted"></i> Filter Peta
+                            </span>
+                            <span class="badge badge-filter-status-active">
+                                <i class="fas fa-check-circle mr-1"></i> Aktif di Peta
+                            </span>
+                        </td>
+                    </tr>
+                `);
+            });
+
+            $('#program-table-info').html(`Menampilkan <span class="font-weight-bold text-dark">${startIndex + 1}</span> - <span class="font-weight-bold text-dark">${endIndex}</span> dari <span class="font-weight-bold text-dark">${total}</span> program`);
+
+            renderProgramPaginationControls(totalPages, currentProgramPage);
+            syncSelectedProgramCards();
+        }
+
         function updateProgramSummary() {
             let params;
 
@@ -657,7 +816,7 @@
                 };
             } else {
                 params = {
-                    selected_programs: [], // Selalu tampilkan seluruh program agar user dapat memilih antar kartu
+                    selected_programs: [], // Selalu tampilkan seluruh program agar user dapat memilih antar baris tabel
                     selected_districts: $('#filter-map-district').val() || [],
                     selected_years: $('#filter-map-year').val() || [],
                     selected_officers: $('#filter-map-officer').val() || [],
@@ -670,46 +829,8 @@
                 data: params,
                 headers: { Authorization: getAuthorization() },
                 success: function (res) {
-                    const container = $('#program-summary-container');
-                    if (!container.length) return;
-
-                    container.empty();
-
                     const items = res && res.data ? res.data : [];
-                    if (items.length === 0) {
-                        container.append(`
-                            <div style="grid-column: 1 / -1;">
-                                <div class="alert alert-light border text-muted text-center py-3 mb-0">
-                                    <i class="fa fa-info-circle"></i> Tidak ada data ringkasan untuk filter ini.
-                                </div>
-                            </div>
-                        `);
-                        return;
-                    }
-
-                    items.forEach(function (item) {
-                        const safeName  = escapeHtml(item.name || '-');
-                        const safeColor = item.color || '#059669';
-                        const formatted = formatNumber(item.jumlah_petani || 0);
-
-                        container.append(`
-                            <div class="program-stat-card-item" data-program-id="${item.id}">
-                                <div class="program-card-chip position-relative h-100">
-                                    <span class="program-active-badge"><i class="fas fa-check"></i></span>
-                                    <div class="program-circle-badge" style="background-color: ${safeColor};" title="${formatted} Penerima">
-                                        ${formatted}
-                                    </div>
-                                    <div class="program-text-wrap">
-                                        <div class="program-title-text" title="${safeName}">${safeName}</div>
-                                        <div class="program-sub-label">
-                                            <i class="fas fa-user-check text-success mr-1"></i> Penerima Bantuan
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        `);
-                    });
-                    syncSelectedProgramCards();
+                    renderProgramSummaryTable(items, currentProgramPage || 1);
                 },
                 error: function (xhr, status, err) {
                     console.error('[Program Summary] Error:', err, xhr.responseText);
@@ -1330,26 +1451,21 @@
                 initDropdownFilters();
                 
                 loadData(globalMap);
+
+                // Inisialisasi tampilan tabel rekapitulasi program dari data awal
+                if (window.initialProgramsSummary && window.initialProgramsSummary.length > 0) {
+                    renderProgramSummaryTable(window.initialProgramsSummary, 1);
+                }
                 updateProgramSummary();
 
-                // Sinkronisasi status visual kartu program yang terpilih
-                function syncSelectedProgramCards() {
-                    const selected = ($('#filter').val() || []).map(String);
-                    $('.program-stat-card-item').each(function () {
-                        const id = String($(this).data('program-id'));
-                        if (selected.includes(id)) {
-                            $(this).addClass('selected-card');
-                        } else {
-                            $(this).removeClass('selected-card');
-                        }
-                    });
-
-                    if (selected.length > 0) {
-                        $('#btn-reset-program-filter').show();
-                    } else {
-                        $('#btn-reset-program-filter').hide();
+                // Klik tombol paginasi tabel program bantuan («, ‹, angka, ›, »)
+                $(document).on('click', '.btn-program-page', function (e) {
+                    e.preventDefault();
+                    const targetPage = parseInt($(this).data('page'), 10);
+                    if (targetPage && targetPage !== currentProgramPage) {
+                        renderProgramSummaryTable(currentProgramSummaryList, targetPage);
                     }
-                }
+                });
 
                 // Klik kartu program untuk memfilter peta secara instan
                 $(document).on('click', '.program-stat-card-item', function (e) {
