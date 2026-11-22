@@ -226,6 +226,70 @@
         color: #ffffff !important;
         border-radius: 6px !important;
     }
+
+    /* ════════════════════════════════════════════════════
+       KARTU METRIK UTAMA & QUICK FILTER PILLS
+       ════════════════════════════════════════════════════ */
+    .hero-metric-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 14px !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+        transition: all 0.22s ease-in-out !important;
+    }
+    .hero-metric-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px -3px rgba(0, 0, 0, 0.08) !important;
+        border-color: #cbd5e1 !important;
+    }
+    .hero-metric-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+    .hero-metric-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        margin-bottom: 2px;
+    }
+    .hero-metric-value {
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+    .quick-pill {
+        border: 1px solid #e2e8f0 !important;
+        background: #ffffff !important;
+        color: #475569 !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        padding: 5px 14px !important;
+        border-radius: 20px !important;
+        transition: all 0.15s ease-in-out !important;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+    }
+    .quick-pill:hover {
+        background: #f0fdf4 !important;
+        color: #047857 !important;
+        border-color: #a7f3d0 !important;
+    }
+    .quick-pill.active {
+        background: #047857 !important;
+        color: #ffffff !important;
+        border-color: #047857 !important;
+        box-shadow: 0 2px 6px rgba(4, 120, 87, 0.25) !important;
+    }
 </style>
 @endpush
 
@@ -252,6 +316,55 @@
             </div>
         </div>
 
+        <!-- HERO METRIC CARDS -->
+        @if(isset($stats))
+        <div class="row mb-4">
+            <div class="col-6 col-lg-3 mb-3 mb-lg-0">
+                <div class="hero-metric-card">
+                    <div class="metric-icon" style="background: rgba(5, 150, 105, 0.1); color: #059669;">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div>
+                        <div class="metric-value">{{ number_format($stats['totalPetani'] ?? 0, 0, ',', '.') }}</div>
+                        <div class="metric-label">Total Petani Terdata</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3 mb-3 mb-lg-0">
+                <div class="hero-metric-card">
+                    <div class="metric-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
+                        <i class="fas fa-chart-area"></i>
+                    </div>
+                    <div>
+                        <div class="metric-value">{{ number_format($stats['totalLuasLahan'] ?? 0, 1, ',', '.') }} <span style="font-size: 13px; font-weight: 500; color: #64748b;">Ha</span></div>
+                        <div class="metric-label">Total Luas Lahan Terdata</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="hero-metric-card">
+                    <div class="metric-icon" style="background: rgba(245, 158, 11, 0.1); color: #d97706;">
+                        <i class="fas fa-hand-holding-heart"></i>
+                    </div>
+                    <div>
+                        <div class="metric-value">{{ number_format($stats['totalDtsen'] ?? 0, 0, ',', '.') }}</div>
+                        <div class="metric-label">Petani DTSEN (Desil 1-4)</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="hero-metric-card">
+                    <div class="metric-icon" style="background: rgba(59, 130, 246, 0.1); color: #2563eb;">
+                        <i class="fas fa-layer-group"></i>
+                    </div>
+                    <div>
+                        <div class="metric-value">{{ number_format($stats['totalPoktan'] ?? 0, 0, ',', '.') }}</div>
+                        <div class="metric-label">Kelompok Tani (Poktan)</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
 
         <!-- 2. NAVIGASI TAB MENU -->
         <ul class="nav nav-tabs-modern mb-3" role="tablist">
@@ -276,6 +389,17 @@
                 <div class="row">
                     <div class="col-12">
                         <div class="card card-table-clean mb-4">
+                            <div class="p-3 border-bottom d-flex align-items-center justify-content-between flex-wrap gap-2" style="background: #ffffff; border-color: #f1f5f9 !important;">
+                                <div class="d-flex align-items-center flex-wrap gap-1">
+                                    <span class="mr-2 font-weight-bold" style="font-size: 12px; color: #64748b;"><i class="fas fa-filter mr-1"></i> Filter Cepat:</span>
+                                    <button type="button" class="quick-pill active" data-filter="all">Semua Data</button>
+                                    <button type="button" class="quick-pill" data-filter="Tanaman Pangan">Tanaman Pangan</button>
+                                    <button type="button" class="quick-pill" data-filter="Hortikultura">Hortikultura</button>
+                                    <button type="button" class="quick-pill" data-filter="Perkebunan">Perkebunan</button>
+                                    <button type="button" class="quick-pill" data-filter="Peternakan">Peternakan</button>
+                                    <button type="button" class="quick-pill" data-filter="1">Desil 1 (Kemiskinan Ekstrem)</button>
+                                </div>
+                            </div>
                             <div class="card-body p-3 table-responsive table-responsive-modern table-main">
                                 <table class="table table-farmers-clean" id="table-1" style="width: 100%; white-space: nowrap;">
                                     <thead>

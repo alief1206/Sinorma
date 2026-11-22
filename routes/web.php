@@ -69,7 +69,20 @@ Route::middleware('check.token')->group(function () {
 
         Route::get('data-support', function () {
             $user = FuncController::getUser();
-            return view('dashboard.datahelper', compact('user'));
+            $query = \App\Models\DataHelper::query();
+            if ($user && $user->role == '2' && !empty($user->id_district)) {
+                $query->whereHas('farmer.subdistrict', function($q) use ($user) {
+                    $q->where('id_district', $user->id_district);
+                });
+            }
+            $dataHelps = $query->get();
+            $stats = [
+                'total' => $dataHelps->count(),
+                'berkoordinat' => $dataHelps->filter(fn($d) => !empty($d->koordinat) && $d->koordinat != '-' && $d->koordinat != '0,0')->count(),
+                'bergambar' => $dataHelps->filter(fn($d) => !empty($d->picture))->count(),
+                'programs' => $dataHelps->pluck('program_id')->filter()->unique()->count(),
+            ];
+            return view('dashboard.datahelper', compact('user', 'stats'));
         })->name('dashboard.data-support');
 
         Route::post('data-support/update-location/{id}', [DataHelpController::class, 'updateLocation'])
@@ -175,12 +188,26 @@ Route::middleware('check.token')->group(function () {
 
         Route::get('data-employee', function () {
             $user = FuncController::getUser();
-            return view('dashboard.employee', compact('user'));
+            $employees = \App\Models\User::all();
+            $stats = [
+                'total' => $employees->count(),
+                'admin' => $employees->where('role', '1')->count(),
+                'petugas' => $employees->where('role', '2')->count(),
+                'kecamatan' => $employees->pluck('id_district')->filter()->unique()->count(),
+            ];
+            return view('dashboard.employee', compact('user', 'stats'));
         })->name('dashboard.data-employee');
 
         Route::get('data-programs', function () {
             $user = FuncController::getUser();
-            return view('dashboard.programs', compact('user'));
+            $programs = \App\Models\Program::all();
+            $stats = [
+                'total' => $programs->count(),
+                'realisasi' => $programs->filter(fn($p) => is_array($p->status) ? in_array('Realisasi', $p->status) : (is_string($p->status) && str_contains($p->status, 'Realisasi')))->count(),
+                'usulan' => $programs->filter(fn($p) => is_array($p->status) ? in_array('Usulan', $p->status) : (is_string($p->status) && str_contains($p->status, 'Usulan')))->count(),
+                'disetujui' => $programs->filter(fn($p) => is_array($p->status) ? in_array('Disetujui', $p->status) : (is_string($p->status) && str_contains($p->status, 'Disetujui')))->count(),
+            ];
+            return view('dashboard.programs', compact('user', 'stats'));
         })->name('dashboard.data-programs');
     });
     Route::get('/', [HomeController::class, 'index'])->name('home');

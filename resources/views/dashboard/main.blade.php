@@ -362,6 +362,215 @@
         margin-bottom: 14px;
         color: #92400e;
     }
+
+    /* ══════════════════════════════════════════════════════════════════
+       6. PITA TIMELINE TAHUN ANGGARAN (HORIZONTAL YEAR NAVIGATOR)
+       ══════════════════════════════════════════════════════════════════ */
+    .timeline-year-card {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px !important;
+        box-shadow: 0 4px 18px -2px rgba(11, 41, 23, 0.05);
+    }
+    .timeline-year-nav {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+    }
+    .timeline-year-nav::-webkit-scrollbar {
+        display: none;
+    }
+    .btn-timeline-year {
+        border: 1px solid #e2e8f0 !important;
+        background: #ffffff !important;
+        color: #475569 !important;
+        font-weight: 600 !important;
+        font-size: 12.5px !important;
+        padding: 6px 16px !important;
+        border-radius: 24px !important;
+        white-space: nowrap !important;
+        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+        cursor: pointer;
+    }
+    .btn-timeline-year:hover {
+        background: #f0fdf4 !important;
+        color: #047857 !important;
+        border-color: #a7f3d0 !important;
+        transform: translateY(-1px);
+    }
+    .btn-timeline-year.active {
+        background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+        color: #ffffff !important;
+        border-color: #047857 !important;
+        box-shadow: 0 4px 12px rgba(4, 120, 87, 0.35) !important;
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       7. SPLIT-SCREEN GIS COMMAND CENTER: EKSPLORER PROGRAM (KIRI)
+       ══════════════════════════════════════════════════════════════════ */
+    .split-dashboard-row {
+        align-items: stretch;
+    }
+    .split-col-explorer,
+    .split-col-map {
+        display: flex;
+        flex-direction: column;
+    }
+    .program-explorer-card {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px !important;
+        box-shadow: 0 4px 18px -2px rgba(11, 41, 23, 0.05);
+        display: flex;
+        flex-direction: column;
+        height: 680px;
+        max-height: 680px;
+        overflow: hidden;
+    }
+    @media (max-width: 991.98px) {
+        .program-explorer-card {
+            height: 520px;
+            max-height: 520px;
+        }
+    }
+
+    /* Subsektor Filter Pills */
+    .subsektor-pill {
+        border: 1px solid #e2e8f0 !important;
+        background: #ffffff !important;
+        color: #64748b !important;
+        font-size: 11px !important;
+        font-weight: 600 !important;
+        padding: 3px 10px !important;
+        border-radius: 12px !important;
+        transition: all 0.15s ease !important;
+        cursor: pointer;
+    }
+    .subsektor-pill:hover {
+        background: #f1f5f9 !important;
+        color: #1e293b !important;
+        border-color: #cbd5e1 !important;
+    }
+    .subsektor-pill.active {
+        background: #047857 !important;
+        color: #ffffff !important;
+        border-color: #047857 !important;
+        box-shadow: 0 2px 6px rgba(4, 120, 87, 0.25) !important;
+    }
+
+    /* Scrollable Program Cards Area */
+    .program-cards-scroll {
+        overflow-y: auto !important;
+        flex: 1 1 auto;
+        scrollbar-width: thin;
+        scrollbar-color: #cbd5e1 #f8fafc;
+    }
+    .program-cards-scroll::-webkit-scrollbar {
+        width: 6px;
+    }
+    .program-cards-scroll::-webkit-scrollbar-track {
+        background: #f8fafc;
+        border-radius: 4px;
+    }
+    .program-cards-scroll::-webkit-scrollbar-thumb {
+        background: #cbd5e1;
+        border-radius: 4px;
+    }
+    .program-cards-scroll::-webkit-scrollbar-thumb:hover {
+        background: #94a3b8;
+    }
+
+    /* Rich Program Card */
+    .program-rich-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px !important;
+        padding: 11px 13px;
+        margin-bottom: 9px;
+        cursor: pointer;
+        transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+        user-select: none;
+        position: relative;
+    }
+    .program-rich-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px -2px rgba(0, 0, 0, 0.08);
+        border-color: #cbd5e1;
+        background: #fcfdfd;
+    }
+    .program-rich-card.selected-card {
+        background-color: #ecfdf5 !important;
+        border-color: #10b981 !important;
+        box-shadow: 0 4px 14px rgba(5, 150, 105, 0.22) !important;
+    }
+    .program-rich-card.selected-card .program-name-title {
+        color: #065f46 !important;
+        font-weight: 800 !important;
+    }
+    .program-rich-card .badge-filter-status {
+        font-size: 10px !important;
+        font-weight: 600 !important;
+        padding: 3px 8px !important;
+        border-radius: 6px !important;
+        background: #f1f5f9 !important;
+        color: #64748b !important;
+        border: 1px solid #e2e8f0 !important;
+        display: inline-flex;
+        align-items: center;
+        transition: all 0.15s ease;
+    }
+    .program-rich-card:hover .badge-filter-status {
+        background: #ecfdf5 !important;
+        color: #047857 !important;
+        border-color: #a7f3d0 !important;
+    }
+    .program-rich-card.selected-card .badge-filter-status {
+        display: none !important;
+    }
+    .program-rich-card .badge-filter-status-active {
+        font-size: 10px !important;
+        font-weight: 700 !important;
+        padding: 3px 8px !important;
+        border-radius: 6px !important;
+        background: #059669 !important;
+        color: #ffffff !important;
+        box-shadow: 0 2px 6px rgba(5, 150, 105, 0.28) !important;
+        display: none;
+        align-items: center;
+    }
+    .program-rich-card.selected-card .badge-filter-status-active {
+        display: inline-flex !important;
+    }
+
+    /* ══════════════════════════════════════════════════════════════════
+       8. SPLIT-SCREEN GIS COMMAND CENTER: PETA GEOSPASIAL (KANAN)
+       ══════════════════════════════════════════════════════════════════ */
+    .map-split-card {
+        background: #ffffff !important;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px !important;
+        box-shadow: 0 4px 18px -2px rgba(11, 41, 23, 0.05);
+        display: flex;
+        flex-direction: column;
+        height: 680px;
+        max-height: 680px;
+        overflow: hidden;
+    }
+    @media (max-width: 991.98px) {
+        .map-split-card {
+            height: 540px;
+            max-height: 540px;
+        }
+    }
+    #map-bantuan {
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 480px;
+        border-radius: 0 0 16px 16px;
+    }
 </style>
 @endpush
 
@@ -498,57 +707,220 @@
         </div>
     </div>
 
-    <!-- 3. PETA SPASIAL GEOGRAFIS BANTUAN & FILTER -->
-    <div class="row">
-        <div class="col-12 mb-4">
-            <div class="card-modern">
-                <div class="card-header border-bottom bg-white d-flex flex-column flex-md-row justify-content-between align-items-md-center py-3">
-                    <div class="mb-2 mb-md-0">
-                        <h5 class="m-0 font-weight-bold text-dark">
-                            <i class="fas fa-map-marked-alt mr-2" style="color: #059669;"></i> Peta Spasial Geografis Bantuan
-                        </h5>
-                        <small class="text-muted">Pilih mode tampilan untuk melihat sebaran titik bantuan atau analisis gap antar desa.</small>
+    <!-- 3. PITA TIMELINE TAHUN ANGGARAN (HORIZONTAL YEAR BAR) -->
+    <div class="timeline-year-card p-3 mb-4">
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between">
+            <div class="d-flex align-items-center mb-2 mb-md-0">
+                <span class="rounded p-1.5 mr-2 d-inline-flex align-items-center justify-content-center" style="background: #ecfdf5; color: #059669; width: 34px; height: 34px;">
+                    <i class="fas fa-calendar-alt" style="font-size: 15px;"></i>
+                </span>
+                <div>
+                    <h6 class="m-0 font-weight-bold text-dark" style="font-size: 13.5px;">Tahun Anggaran Program Bantuan</h6>
+                    <small class="text-muted" style="font-size: 11px;">Pilih tahun untuk memfilter daftar program dan sebaran titik bantuan di peta</small>
+                </div>
+            </div>
+
+            <!-- Year Pills Navigator -->
+            <div class="d-flex align-items-center flex-wrap timeline-year-nav" style="gap: 5px;">
+                <button type="button" class="btn btn-sm btn-timeline-year active" data-year="all">
+                    <i class="fas fa-globe mr-1"></i> Semua Tahun
+                </button>
+                @for ($i = date('Y'); $i >= 2020; $i--)
+                    <button type="button" class="btn btn-sm btn-timeline-year" data-year="{{ $i }}">
+                        {{ $i }}
+                    </button>
+                @endfor
+                <span class="badge badge-pill ml-2 font-weight-bold d-none d-xl-inline-flex align-items-center" id="timeline-active-count-badge" style="background: #f0fdf4; color: #047857; border: 1px solid #bbf7d0; font-size: 11.5px; padding: 6px 12px;">
+                    <i class="fas fa-layer-group mr-1.5"></i> {{ count($programs) }} Program Terdata
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. SPLIT-SCREEN GIS COMMAND CENTER (EKSPLORER PROGRAM + PETA SPASIAL) -->
+    <div class="row split-dashboard-row mb-4">
+        <!-- KOLOM KIRI: EKSPLORER PROGRAM BANTUAN -->
+        <div class="col-12 col-lg-5 col-xl-4 mb-4 mb-lg-0 split-col-explorer">
+            <div class="program-explorer-card">
+                <!-- Header Eksplorer -->
+                <div class="card-header bg-white border-bottom py-2.5 px-3 d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center">
+                        <span class="rounded p-1.5 mr-2 d-inline-flex align-items-center justify-content-center" style="background: #ecfdf5; color: #059669; width: 32px; height: 32px;">
+                            <i class="fas fa-boxes-stacked" style="font-size: 13px;"></i>
+                        </span>
+                        <div>
+                            <h6 class="m-0 font-weight-bold text-dark" style="font-size: 13.5px;">Eksplorer Program</h6>
+                            <small class="text-muted" style="font-size: 10.5px;">Klik kartu untuk menyorot sebaran di peta</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <span id="badge-total-programs" class="badge badge-pill font-weight-bold" style="font-size: 11px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
+                            {{ count($programs) }} Program
+                        </span>
+                        <button type="button" id="btn-reset-program-filter" class="btn btn-xs btn-outline-secondary ml-1 py-0.5 px-2" style="font-size: 10.5px; display: none; border-radius: 6px;" title="Reset filter program di peta">
+                            <i class="fas fa-undo"></i> Reset
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Live Search & Subsektor Pills -->
+                <div class="p-2.5 bg-light border-bottom">
+                    <div class="input-group input-group-sm mb-2">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text bg-white border-right-0 text-muted" style="border-radius: 8px 0 0 8px;">
+                                <i class="fas fa-search" style="font-size: 11px;"></i>
+                            </span>
+                        </div>
+                        <input type="text" id="program-search-box" class="form-control border-left-0 pl-0" placeholder="Cari nama program bantuan..." style="border-radius: 0 8px 8px 0; font-size: 12px; height: 34px;">
+                        <div class="input-group-append" id="btn-clear-search-group" style="display: none;">
+                            <button class="btn btn-white border border-left-0 text-muted" type="button" id="btn-clear-search" style="border-radius: 0 8px 8px 0;">
+                                <i class="fas fa-times-circle" style="font-size: 11px;"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Subsektor Pills -->
+                    <div class="d-flex align-items-center flex-wrap" id="subsektor-pills-bar" style="gap: 4px;">
+                        <button type="button" class="btn btn-xs subsektor-pill active" data-category="all">Semua</button>
+                        <button type="button" class="btn btn-xs subsektor-pill" data-category="alsintan">Alsintan</button>
+                        <button type="button" class="btn btn-xs subsektor-pill" data-category="benih">Benih/Bibit</button>
+                        <button type="button" class="btn btn-xs subsektor-pill" data-category="pupuk">Pupuk</button>
+                        <button type="button" class="btn btn-xs subsektor-pill" data-category="sarpras">Sarpras/Lainnya</button>
+                    </div>
+                </div>
+
+                <!-- Scrollable Program Cards List -->
+                <div class="p-2.5 program-cards-scroll" id="program-cards-container">
+                    @forelse ($programs as $index => $program)
+                        @php
+                            $progName = $program->name ?? '-';
+                            $progLower = strtolower($progName);
+                            $progColor = $program->color ?? '#059669';
+                            $category = 'sarpras';
+                            if (preg_match('/(traktor|cultivator|pompa|transplanter|combine|thresher|alsintan|mesin|sprayer)/i', $progLower)) {
+                                $category = 'alsintan';
+                            } elseif (preg_match('/(benih|bibit|inbrida|hibrida|varietas|semai)/i', $progLower)) {
+                                $category = 'benih';
+                            } elseif (preg_match('/(pupuk|npk|urea|organik|kompos|poc|nutrisi)/i', $progLower)) {
+                                $category = 'pupuk';
+                            }
+                        @endphp
+                        <div class="program-rich-card program-stat-card-item" 
+                             data-program-id="{{ $program->id }}" 
+                             data-program-name="{{ $progLower }}" 
+                             data-program-category="{{ $category }}"
+                             data-program-year="{{ $program->year ?? '' }}"
+                             style="border-left: 4px solid {{ $progColor }} !important;"
+                             title="Klik untuk memfilter sebaran bantuan di peta">
+                            <div class="d-flex align-items-start justify-content-between">
+                                <div class="d-flex align-items-center pr-2" style="flex: 1; min-width: 0;">
+                                    <div class="mr-2 flex-shrink-0" style="width: 12px; height: 12px; border-radius: 50%; background: {{ $progColor }}; border: 1.5px solid #fff; box-shadow: 0 0 0 1px {{ $progColor }};"></div>
+                                    <div class="text-truncate">
+                                        <div class="program-name-title font-weight-bold text-dark text-truncate" style="font-size: 13px; line-height: 1.3;" title="{{ $progName }}">
+                                            {{ $progName }}
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex-shrink-0 ml-1">
+                                    <span class="badge badge-filter-status">
+                                        <i class="fas fa-map-pin mr-1 text-muted"></i> Sorot
+                                    </span>
+                                    <span class="badge badge-filter-status-active">
+                                        <i class="fas fa-check-circle mr-1"></i> Aktif di Peta
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div class="d-flex align-items-center justify-content-between mt-2 pt-1.5 border-top" style="font-size: 11px;">
+                                <div class="d-flex align-items-center">
+                                    <span class="badge badge-light mr-1 px-1.5 py-0.5 border text-muted font-weight-normal">
+                                        <i class="far fa-calendar-alt mr-0.5 text-success"></i> {{ $program->year ?? '2024' }}
+                                    </span>
+                                    <span class="badge badge-light px-1.5 py-0.5 border text-muted font-weight-normal text-capitalize">
+                                        <i class="fas fa-tag mr-0.5 text-primary"></i> {{ $category }}
+                                    </span>
+                                </div>
+                                <div class="font-weight-bold" style="color: #047857;">
+                                    <i class="fas fa-user-check mr-1"></i> {{ number_format($program->jumlah_petani ?? 0) }} Petani
+                                </div>
+                            </div>
+                        </div>
+                    @empty
+                        <div class="text-center text-muted py-5">
+                            <i class="fas fa-info-circle mr-1"></i> Tidak ada data program bantuan.
+                        </div>
+                    @endforelse
+                </div>
+
+                <!-- Footer Summary Info -->
+                <div class="card-footer bg-white border-top py-2 px-3 d-flex align-items-center justify-content-between" style="font-size: 11.5px;">
+                    <span class="text-muted" id="program-cards-info">Menampilkan {{ count($programs) }} program</span>
+                    <span class="font-weight-bold text-dark" id="program-total-beneficiaries">Total: {{ number_format($programs->sum('jumlah_petani')) }} Petani</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- KOLOM KANAN: PETA SPASIAL GEOGRAFIS BANTUAN -->
+        <div class="col-12 col-lg-7 col-xl-8 split-col-map">
+            <div class="map-split-card">
+                <!-- Header Peta & Tab Mode -->
+                <div class="card-header border-bottom bg-white d-flex flex-column flex-sm-row justify-content-between align-items-sm-center py-2.5 px-3">
+                    <div class="d-flex align-items-center mb-2 mb-sm-0">
+                        <span class="rounded p-1.5 mr-2 d-inline-flex align-items-center justify-content-center" style="background: #ecfdf5; color: #059669; width: 32px; height: 32px;">
+                            <i class="fas fa-map-marked-alt" style="font-size: 14px;"></i>
+                        </span>
+                        <div>
+                            <h6 class="m-0 font-weight-bold text-dark" style="font-size: 13.5px;">Peta Spasial Bantuan</h6>
+                            <small class="text-muted" style="font-size: 10.5px;">Sebaran titik bantuan & analisis cakupan di Banyuwangi</small>
+                        </div>
                     </div>
 
                     <!-- TAB PILLS: PILIH MODE PETA -->
-                    <ul class="nav nav-pills tab-pills-mode" role="tablist">
-                        <li class="nav-item mr-2">
-                            <a class="nav-link active" id="tab-bantuan" data-toggle="pill" href="#mode-bantuan" role="tab">
-                                <i class="fas fa-map-pin mr-1"></i> Sebaran Bantuan
+                    <ul class="nav nav-pills tab-pills-mode m-0" role="tablist">
+                        <li class="nav-item mr-1.5">
+                            <a class="nav-link active py-1 px-2.5" id="tab-bantuan" data-toggle="pill" href="#mode-bantuan" role="tab" style="font-size: 11.5px;">
+                                <i class="fas fa-map-pin mr-1"></i> Sebaran Titik
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" id="tab-gap" data-toggle="pill" href="#mode-gap" role="tab">
+                            <a class="nav-link py-1 px-2.5" id="tab-gap" data-toggle="pill" href="#mode-gap" role="tab" style="font-size: 11.5px;">
                                 <i class="fas fa-chart-pie mr-1"></i> Gap Analysis Desa
                             </a>
                         </li>
                     </ul>
                 </div>
 
-                <div class="card-body bg-light border-bottom p-3">
+                <!-- Filter Controls Bar -->
+                <div class="card-body bg-light border-bottom p-2.5">
                     <div class="tab-content">
                         <!-- FILTER MODE BANTUAN SEBARAN -->
                         <div class="tab-pane fade show active" id="mode-bantuan" role="tabpanel">
-                            <div class="row">
-                                <div class="col-md-3 mb-2">
-                                    <label class="filter-label-clean">
-                                        <i class="fas fa-hand-holding-heart mr-1" style="color: #059669;"></i> Program Bantuan
-                                    </label>
-                                    <select id="filter" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Semua Program...">
-                                        @foreach ($programs as $program)
-                                            <option value="{{ $program->id }}">{{ $program->name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-                                <div class="col-md-3 mb-2">
-                                    <label class="filter-label-clean">
+                            <!-- Hidden Multi-Select Program (disinkronkan via klik kartu di sisi kiri) -->
+                            <div style="display: none;">
+                                <select id="filter" class="form-control" multiple="multiple">
+                                    @foreach ($programs as $program)
+                                        <option value="{{ $program->id }}">{{ $program->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+
+                            <div class="row align-items-center">
+                                <div class="col-md-5 mb-1 mb-md-0">
+                                    <label class="filter-label-clean mb-1" style="font-size: 11px;">
                                         <i class="fas fa-map-marker-alt mr-1" style="color: #059669;"></i> Kecamatan
                                     </label>
-                                    <select id="filter-map-district" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Pilih Kecamatan...">
+                                    <select id="filter-map-district" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Semua Kecamatan...">
                                     </select>
                                 </div>
-                                <div class="col-md-3 mb-2">
-                                    <label class="filter-label-clean">
+                                <div class="col-md-4 mb-1 mb-md-0">
+                                    <label class="filter-label-clean mb-1" style="font-size: 11px;">
+                                        <i class="fas fa-user-tie mr-1" style="color: #059669;"></i> Petugas Lapang
+                                    </label>
+                                    <select id="filter-map-officer" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Semua Petugas...">
+                                    </select>
+                                </div>
+                                <div class="col-md-3 mb-1 mb-md-0">
+                                    <label class="filter-label-clean mb-1" style="font-size: 11px;">
                                         <i class="fas fa-calendar mr-1" style="color: #059669;"></i> Tahun
                                     </label>
                                     <select id="filter-map-year" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Semua Tahun...">
@@ -557,86 +929,69 @@
                                         @endfor
                                     </select>
                                 </div>
-                                <div class="col-md-3 mb-2">
-                                    <label class="filter-label-clean">
-                                        <i class="fas fa-user-tie mr-1" style="color: #059669;"></i> Petugas Lapang
-                                    </label>
-                                    <select id="filter-map-officer" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Semua Petugas...">
-                                    </select>
-                                </div>
                             </div>
                         </div>
 
                         <!-- FILTER MODE GAP ANALYSIS -->
                         <div class="tab-pane fade" id="mode-gap" role="tabpanel">
-                            <div id="gap-info-banner">
+                            <div id="gap-info-banner" class="py-1 px-2.5 mb-2" style="font-size: 11.5px;">
                                 <i class="fas fa-info-circle mr-1"></i>
-                                <b>Mode Gap Analysis Desa</b> — menampilkan gradasi wilayah desa berdasarkan persentase kelompok tani yang belum terjangkau bantuan.
+                                <b>Mode Gap Analysis Desa</b> — gradasi warna desa berdasarkan persentase kelompok tani yang belum terjangkau bantuan.
                             </div>
 
-                            <!-- BARIS 1: Program + Tahun + Status Poktan -->
+                            <!-- Baris 1: Status Poktan & Program -->
                             <div class="row">
-                                <div class="col-md-4 mb-2">
-                                    <label class="filter-label-clean">
-                                        <i class="fas fa-hand-holding-heart mr-1" style="color: #059669;"></i> Program Bantuan <span class="text-muted small ml-1">(opsional)</span>
+                                <div class="col-md-6 mb-1">
+                                    <label class="filter-label-clean mb-0.5" style="font-size: 11px;">
+                                        <i class="fas fa-users mr-1" style="color: #059669;"></i> Status Poktan
+                                    </label>
+                                    <div class="btn-group btn-group-sm btn-group-toggle w-100" data-toggle="buttons" id="filter-poktan-status-group">
+                                        <label class="btn btn-outline-secondary active py-1" style="font-size: 11px;">
+                                            <input type="radio" name="poktan_status" id="poktan-status-all" value="all" checked autocomplete="off">
+                                            <i class="fas fa-globe mr-0.5"></i> Semua
+                                        </label>
+                                        <label class="btn btn-outline-success py-1" style="font-size: 11px;">
+                                            <input type="radio" name="poktan_status" id="poktan-status-sudah" value="sudah" autocomplete="off">
+                                            <i class="fas fa-check-circle mr-0.5"></i> Sudah
+                                        </label>
+                                        <label class="btn btn-outline-danger py-1" style="font-size: 11px;">
+                                            <input type="radio" name="poktan_status" id="poktan-status-belum" value="belum" autocomplete="off">
+                                            <i class="fas fa-exclamation-circle mr-0.5"></i> Belum
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-1">
+                                    <label class="filter-label-clean mb-0.5" style="font-size: 11px;">
+                                        <i class="fas fa-hand-holding-heart mr-1" style="color: #059669;"></i> Program (Opsional)
                                     </label>
                                     <select id="filter-gap-program" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Semua Program...">
                                         @foreach ($programs as $program)
                                             <option value="{{ $program->id }}">{{ $program->name }}</option>
                                         @endforeach
                                     </select>
-                                </div>
-                                <div class="col-md-3 mb-2">
-                                    <label class="filter-label-clean">
-                                        <i class="fas fa-calendar mr-1" style="color: #059669;"></i> Tahun <span class="text-muted small ml-1">(opsional)</span>
-                                    </label>
-                                    <select id="filter-gap-year" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Semua Tahun...">
+                                    <select id="filter-gap-year" style="display: none;" multiple="multiple">
                                         @for ($i = date('Y'); $i >= 2020; $i--)
                                             <option value="{{ $i }}">{{ $i }}</option>
                                         @endfor
                                     </select>
                                 </div>
-                                <div class="col-md-5 mb-2">
-                                    <label class="filter-label-clean d-block">
-                                        <i class="fas fa-users mr-1" style="color: #059669;"></i> Status Poktan
-                                    </label>
-                                    <div class="btn-group btn-group-sm btn-group-toggle" data-toggle="buttons" id="filter-poktan-status-group" style="margin-top:2px;">
-                                        <label class="btn btn-outline-secondary active">
-                                            <input type="radio" name="poktan_status" id="poktan-status-all" value="all" checked autocomplete="off">
-                                            <i class="fas fa-globe mr-1"></i> Semua
-                                        </label>
-                                        <label class="btn btn-outline-success">
-                                            <input type="radio" name="poktan_status" id="poktan-status-sudah" value="sudah" autocomplete="off">
-                                            <i class="fas fa-check-circle mr-1"></i> Sudah
-                                        </label>
-                                        <label class="btn btn-outline-danger">
-                                            <input type="radio" name="poktan_status" id="poktan-status-belum" value="belum" autocomplete="off">
-                                            <i class="fas fa-exclamation-circle mr-1"></i> Belum
-                                        </label>
-                                    </div>
-                                </div>
                             </div>
 
-                            <!-- BARIS 2: Kecamatan + Desa (CASCADE) + Reset Button -->
-                            <div class="row mt-2 pt-2 border-top">
-                                <div class="col-md-4 mb-2">
-                                    <label class="filter-label-clean">
-                                        <i class="fas fa-map-marker-alt mr-1" style="color: #059669;"></i> Kecamatan
-                                    </label>
+                            <!-- Baris 2: Kecamatan, Desa (Cascade) & Reset -->
+                            <div class="row mt-1 pt-1 border-top">
+                                <div class="col-md-5 mb-1 mb-md-0">
+                                    <label class="filter-label-clean mb-0" style="font-size: 10.5px;">Kecamatan</label>
                                     <select id="filter-gap-district" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Pilih Kecamatan..." disabled>
                                     </select>
                                 </div>
-                                <div class="col-md-6 mb-2">
-                                    <label class="filter-label-clean">
-                                        <i class="fas fa-map-pin mr-1" style="color: #059669;"></i> Desa
-                                    </label>
+                                <div class="col-md-5 mb-1 mb-md-0">
+                                    <label class="filter-label-clean mb-0" style="font-size: 10.5px;">Desa</label>
                                     <select id="filter-gap-subdistrict" class="form-control filter-peta-bersih" multiple="multiple" data-placeholder="Pilih kecamatan dulu..." disabled>
                                     </select>
                                 </div>
-                                <div class="col-md-2 mb-2">
-                                    <label class="font-weight-bold text-dark small text-uppercase mb-1 d-block">&nbsp;</label>
-                                    <button type="button" id="btn-reset-gap-filter" class="btn btn-sm btn-outline-secondary btn-block font-weight-bold" title="Reset filter">
-                                        <i class="fas fa-undo mr-1"></i> Reset
+                                <div class="col-md-2 d-flex align-items-end">
+                                    <button type="button" id="btn-reset-gap-filter" class="btn btn-sm btn-outline-secondary btn-block font-weight-bold py-1" style="font-size: 11px;" title="Reset filter">
+                                        <i class="fas fa-undo"></i> Reset
                                     </button>
                                 </div>
                             </div>
@@ -644,9 +999,9 @@
                     </div>
                 </div>
 
-                <!-- CONTAINER PETA LEAFLET -->
-                <div class="p-0 position-relative">
-                    <div id="map-bantuan" style="min-width: 100% !important; height: 580px; border-radius: 0 0 12px 12px;">
+                <!-- Container Canvas Peta Leaflet -->
+                <div class="p-0 position-relative flex-grow-1" style="min-height: 480px;">
+                    <div id="map-bantuan">
                         <div id="loading-overlay">
                             <div class="spinner"></div>
                         </div>
@@ -654,7 +1009,7 @@
 
                     <!-- LEGEND CHOROPLETH -->
                     <div id="gap-legend" style="display: none;">
-                        <h6><i class="fas fa-layer-group text-primary mr-1"></i> Legenda: Cakupan Bantuan</h6>
+                        <h6><i class="fas fa-layer-group text-primary mr-1"></i> Cakupan Bantuan</h6>
                         <div class="legend-row">
                             <span class="legend-swatch" style="background:#dc2626;"></span>
                             <span>Prioritas Tinggi (&gt; 60% belum)</span>
@@ -673,11 +1028,11 @@
                         </div>
                         <hr style="margin: 6px 0;">
                         <div class="legend-row">
-                            <span style="display:inline-block; width:12px; height:12px; background:#dc2626; border-radius:50%; margin-right:6px;"></span>
+                            <span style="display:inline-block; width:10px; height:10px; background:#dc2626; border-radius:50%; margin-right:6px;"></span>
                             <span>Poktan Belum Menerima</span>
                         </div>
                         <div class="legend-row">
-                            <span style="display:inline-block; width:12px; height:12px; background:#10b981; border-radius:50%; margin-right:6px;"></span>
+                            <span style="display:inline-block; width:10px; height:10px; background:#10b981; border-radius:50%; margin-right:6px;"></span>
                             <span>Poktan Sudah Terbantu</span>
                         </div>
                     </div>
@@ -686,121 +1041,7 @@
         </div>
     </div>
 
-    <!-- 4. REKAPITULASI PROGRAM BANTUAN PERTANIAN (TABEL RINGKAS DENGAN PAGINASI) -->
-    <div class="card-modern mb-4">
-        <!-- Header Rekapitulasi -->
-        <div class="card-header bg-white border-bottom d-flex flex-wrap align-items-center justify-content-between py-3 px-4">
-            <div>
-                <h6 class="m-0 font-weight-bold text-dark d-inline-flex align-items-center" style="font-size: 0.95rem;">
-                    <i class="fas fa-table-list mr-2" style="color: #059669;"></i> Rekapitulasi Program Bantuan Pertanian
-                    <span id="badge-total-programs" class="badge badge-pill ml-2 font-weight-bold" style="font-size: 11px; background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0;">
-                        {{ count($programs) }} Program
-                    </span>
-                </h6>
-                <small class="text-muted d-block mt-1" style="font-size: 0.8rem;">
-                    <i class="fas fa-mouse-pointer mr-1" style="color: #059669;"></i> Klik baris program untuk memfilter sebaran titik bantuan pada peta secara langsung
-                </small>
-            </div>
-            <div class="d-flex align-items-center mt-2 mt-md-0">
-                <button type="button" id="btn-reset-program-filter" class="btn btn-sm btn-outline-secondary py-1 px-3" style="font-size: 11.5px; display: none; border-radius: 8px;">
-                    <i class="fas fa-undo mr-1"></i> Reset Filter Peta
-                </button>
-            </div>
-        </div>
-
-        <!-- Tabel Ringkas Program Bantuan -->
-        <div class="table-responsive p-0">
-            <table class="table table-modern table-program-rekap mb-0" id="table-rekap-program" style="width: 100%;">
-                <thead>
-                    <tr>
-                        <th class="text-center" style="width: 50px;">No</th>
-                        <th class="text-center" style="width: 75px;">LOGO</th>
-                        <th>Nama Program Bantuan</th>
-                        <th class="text-center" style="width: 180px;">Penerima Bantuan</th>
-                        <th class="text-center" style="width: 140px;">Status Filter</th>
-                    </tr>
-                </thead>
-                <tbody id="program-summary-tbody">
-                    @forelse ($programs->take(6) as $index => $program)
-                        <tr class="program-stat-card-item program-table-row" data-program-id="{{ $program->id }}" title="Klik baris untuk memfilter sebaran bantuan di peta">
-                            <td class="text-center font-weight-bold text-muted col-no" style="font-size: 0.82rem;">{{ $index + 1 }}</td>
-                            <td class="text-center">
-                                <img src="{{ url('assets/images/logo-sinorma-crop.png') }}" alt="Ikon SINORMA" class="program-table-logo" style="width: 30px; height: 30px; object-fit: contain; vertical-align: middle;">
-                            </td>
-                            <td>
-                                <span class="program-name-text font-weight-bold" title="{{ $program->name }}">{{ $program->name }}</span>
-                            </td>
-                            <td class="text-center">
-                                <span class="badge badge-recipients font-weight-bold">
-                                    <i class="fas fa-user-check mr-1 text-success"></i> {{ number_format($program->jumlah_petani ?? 0) }} Petani
-                                </span>
-                            </td>
-                            <td class="text-center">
-                                <span class="badge badge-filter-status">
-                                    <i class="fas fa-map-pin mr-1 text-muted"></i> Filter Peta
-                                </span>
-                                <span class="badge badge-filter-status-active">
-                                    <i class="fas fa-check-circle mr-1"></i> Aktif di Peta
-                                </span>
-                            </td>
-                        </tr>
-                    @empty
-                        <tr>
-                            <td colspan="5" class="text-center text-muted py-4">
-                                <i class="fas fa-info-circle mr-1"></i> Tidak ada data program bantuan.
-                            </td>
-                        </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-
-        <!-- Footer Card dengan Kontrol Paginasi -->
-        <div class="card-footer bg-white border-top d-flex flex-column flex-md-row align-items-center justify-content-between py-2.5 px-4">
-            <div id="program-table-info" class="text-muted small mb-2 mb-md-0" style="font-size: 0.8rem;">
-                Menampilkan <span class="font-weight-bold text-dark">1</span> - <span class="font-weight-bold text-dark">{{ min(6, count($programs)) }}</span> dari <span class="font-weight-bold text-dark">{{ count($programs) }}</span> program
-            </div>
-            <nav aria-label="Navigasi halaman rekapitulasi program">
-                <ul id="program-table-pagination" class="pagination pagination-sm program-pagination m-0 d-flex align-items-center">
-                    @php
-                        $totalProgs = count($programs);
-                        $progPages = max(1, (int) ceil($totalProgs / 6));
-                    @endphp
-                    <li class="page-item disabled"><span class="page-link">&laquo;</span></li>
-                    <li class="page-item disabled"><span class="page-link">&lsaquo;</span></li>
-                    @for ($p = 1; $p <= min(5, $progPages); $p++)
-                        <li class="page-item {{ $p === 1 ? 'active' : '' }}">
-                            @if ($p === 1)
-                                <span class="page-link">1</span>
-                            @else
-                                <a class="page-link btn-program-page" href="javascript:void(0)" data-page="{{ $p }}">{{ $p }}</a>
-                            @endif
-                        </li>
-                    @endfor
-                    @if ($progPages > 5)
-                        <li class="page-item disabled"><span class="page-link border-0 bg-transparent text-muted px-1" style="min-width:auto;box-shadow:none;">...</span></li>
-                        <li class="page-item"><a class="page-link btn-program-page" href="javascript:void(0)" data-page="{{ $progPages }}">{{ $progPages }}</a></li>
-                    @endif
-                    <li class="page-item {{ $progPages > 1 ? '' : 'disabled' }}">
-                        @if ($progPages > 1)
-                            <a class="page-link btn-program-page" href="javascript:void(0)" data-page="2" title="Halaman Selanjutnya">&rsaquo;</a>
-                        @else
-                            <span class="page-link">&rsaquo;</span>
-                        @endif
-                    </li>
-                    <li class="page-item {{ $progPages > 1 ? '' : 'disabled' }}">
-                        @if ($progPages > 1)
-                            <a class="page-link btn-program-page" href="javascript:void(0)" data-page="{{ $progPages }}" title="Halaman Terakhir">&raquo;</a>
-                        @else
-                            <span class="page-link">&raquo;</span>
-                        @endif
-                    </li>
-                </ul>
-            </nav>
-        </div>
-    </div>
-
-    <!-- Data Awal Program untuk Paginasi Client-Side Instan -->
+    <!-- Data Awal Program untuk Paginasi & Filter Client-Side Instan -->
     @php
         $initialProgramsSummary = collect($programs)->map(function ($p) {
             $pObj = (object) $p;
@@ -808,6 +1049,7 @@
                 'id' => $pObj->id ?? null,
                 'name' => $pObj->name ?? '-',
                 'color' => $pObj->color ?? '#059669',
+                'year' => $pObj->year ?? null,
                 'jumlah_petani' => (int) ($pObj->jumlah_petani ?? 0),
             ];
         })->values();

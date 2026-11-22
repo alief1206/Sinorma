@@ -230,12 +230,34 @@ $(document).ready(function () {
 
     // Reset Filter Button
     $('#btn-reset-filter').on('click', function () {
+        $('.quick-pill').removeClass('active');
+        $('.quick-pill[data-filter-type="all"]').addClass('active');
         $('#filter-kecamatan').val(null).trigger('change.select2');
         $('#filter-desa').empty().val(null).trigger('change.select2');
         $('#filter-kondisi').val('').trigger('change.select2');
         $('#filter-status').val('').trigger('change.select2');
         $('#filter-tahun').val('');
-        table.ajax.reload();
+        table.search('').draw();
+    });
+
+    // 3.1 Quick Filter Pills Click Event
+    $(document).on('click', '.quick-pill', function (e) {
+        e.preventDefault();
+        $('.quick-pill').removeClass('active');
+        $(this).addClass('active');
+
+        var kondisi = $(this).data('filter-kondisi') || '';
+        var status = $(this).data('filter-status') || '';
+        var search = $(this).data('search-term') || '';
+
+        $('#filter-kondisi').val(kondisi).trigger('change.select2');
+        $('#filter-status').val(status).trigger('change.select2');
+
+        if (search) {
+            table.search(search).draw();
+        } else {
+            table.search('').draw();
+        }
     });
 
     // 4. Cascading Dropdown di Modal: Kecamatan -> Desa

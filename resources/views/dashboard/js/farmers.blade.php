@@ -353,6 +353,19 @@
                         }
                     });
                 });
+
+                // Quick Filter Pills Handler
+                $(document).on('click', '.quick-pill', function() {
+                    $('.quick-pill').removeClass('active');
+                    $(this).addClass('active');
+                    const filter = $(this).data('filter');
+                    const table = $(".table-main table.table").DataTable();
+                    if (filter === 'all') {
+                        table.search('').columns().search('').draw();
+                    } else {
+                        table.search(filter).draw();
+                    }
+                });
             }
 
             load_farmers() {

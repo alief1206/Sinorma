@@ -34,6 +34,71 @@
     #modalDetailAlsintan .modal-footer {
         flex-shrink: 0;
     }
+
+    /* ════════════════════════════════════════════════════
+       KARTU METRIK UTAMA & QUICK FILTER PILLS
+       ════════════════════════════════════════════════════ */
+    .hero-metric-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 14px !important;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+        transition: all 0.22s ease-in-out !important;
+    }
+    .hero-metric-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 10px 20px -3px rgba(0, 0, 0, 0.08) !important;
+        border-color: #cbd5e1 !important;
+    }
+    .hero-metric-icon {
+        width: 46px;
+        height: 46px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        flex-shrink: 0;
+    }
+    .hero-metric-title {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        margin-bottom: 2px;
+    }
+    .hero-metric-value {
+        font-size: 1.55rem;
+        font-weight: 800;
+        color: #0f172a;
+        line-height: 1.2;
+    }
+    .quick-pill {
+        border: 1px solid #e2e8f0 !important;
+        background: #ffffff !important;
+        color: #475569 !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        padding: 5px 14px !important;
+        border-radius: 20px !important;
+        transition: all 0.15s ease-in-out !important;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+    }
+    .quick-pill:hover {
+        background: #f0fdf4 !important;
+        color: #047857 !important;
+        border-color: #a7f3d0 !important;
+        transform: translateY(-1px);
+    }
+    .quick-pill.active {
+        background: #047857 !important;
+        color: #ffffff !important;
+        border-color: #047857 !important;
+        box-shadow: 0 2px 6px rgba(4, 120, 87, 0.25) !important;
+    }
 </style>
 @endpush
 
@@ -60,6 +125,81 @@
             <button type="button" class="btn btn-action-green" id="btn-export-excel">
                 <i class="fas fa-file-excel mr-1.5"></i> Export Data
             </button>
+        </div>
+    </div>
+
+    <!-- 2. KARTU METRIK UTAMA ALSINTAN -->
+    <div class="row mb-4">
+        <!-- Card 1: Total Alsintan -->
+        <div class="col-12 col-sm-6 col-lg-3 mb-3">
+            <div class="hero-metric-card p-3 h-100">
+                <div class="d-flex align-items-center">
+                    <div class="hero-metric-icon mr-3" style="background: #ecfdf5; color: #059669;">
+                        <i class="fas fa-cogs"></i>
+                    </div>
+                    <div>
+                        <div class="hero-metric-title">Total Alsintan</div>
+                        <div class="hero-metric-value">{{ number_format($stats['total'] ?? 0) }} <span style="font-size: 12px; font-weight: 600; color: #64748b;">Unit</span></div>
+                        <span class="badge badge-pill mt-1" style="background: #ecfdf5; color: #047857; font-size: 10.5px;">
+                            <i class="fas fa-clipboard-check mr-0.5"></i> Terdata di Sistem
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 2: Siap Operasi (Kondisi Baik) -->
+        <div class="col-12 col-sm-6 col-lg-3 mb-3">
+            <div class="hero-metric-card p-3 h-100">
+                <div class="d-flex align-items-center">
+                    <div class="hero-metric-icon mr-3" style="background: #f0fdf4; color: #16a34a;">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div>
+                        <div class="hero-metric-title">Kondisi Baik</div>
+                        <div class="hero-metric-value text-success">{{ number_format($stats['baik'] ?? 0) }} <span style="font-size: 12px; font-weight: 600; color: #64748b;">Unit</span></div>
+                        <span class="badge badge-pill mt-1" style="background: #dcfce7; color: #15803d; font-size: 10.5px;">
+                            <i class="fas fa-power-off mr-0.5"></i> Siap Pakai
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 3: Perlu Servis / Rusak -->
+        <div class="col-12 col-sm-6 col-lg-3 mb-3">
+            <div class="hero-metric-card p-3 h-100">
+                <div class="d-flex align-items-center">
+                    <div class="hero-metric-icon mr-3" style="background: #fef2f2; color: #dc2626;">
+                        <i class="fas fa-tools"></i>
+                    </div>
+                    <div>
+                        <div class="hero-metric-title">Perlu Servis</div>
+                        <div class="hero-metric-value text-danger">{{ number_format($stats['rusak'] ?? 0) }} <span style="font-size: 12px; font-weight: 600; color: #64748b;">Unit</span></div>
+                        <span class="badge badge-pill mt-1" style="background: #fee2e2; color: #b91c1c; font-size: 10.5px;">
+                            <i class="fas fa-wrench mr-0.5"></i> Rusak Ringan/Berat
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Card 4: Luas Lahan Terolah -->
+        <div class="col-12 col-sm-6 col-lg-3 mb-3">
+            <div class="hero-metric-card p-3 h-100">
+                <div class="d-flex align-items-center">
+                    <div class="hero-metric-icon mr-3" style="background: #f0fdfa; color: #0d9488;">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <div>
+                        <div class="hero-metric-title">Luas Terolah</div>
+                        <div class="hero-metric-value">{{ number_format($stats['totalLuasLahan'] ?? 0, 1, ',', '.') }} <span style="font-size: 13px; font-weight: 700; color: #0d9488;">Ha</span></div>
+                        <span class="badge badge-pill mt-1" style="background: #ccfbf1; color: #0f766e; font-size: 10.5px;">
+                            <i class="fas fa-tractor mr-0.5"></i> Akumulasi Olah Lahan
+                        </span>
+                    </div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -132,6 +272,19 @@
                 </div>
             </div>
         </div>
+    </div>
+
+    <!-- Quick Filter Pills Interaktif -->
+    <div class="d-flex align-items-center flex-wrap mb-3 px-1" style="gap: 6px;">
+        <span class="text-muted small font-weight-bold mr-1"><i class="fas fa-bolt text-warning mr-1"></i> Filter Cepat:</span>
+        <button type="button" class="btn btn-sm quick-pill active" data-filter-kondisi="" data-filter-status="" data-search-term="">Semua Data</button>
+        <button type="button" class="btn btn-sm quick-pill" data-filter-kondisi="Baik" data-filter-status="" data-search-term="">🟢 Kondisi Baik</button>
+        <button type="button" class="btn btn-sm quick-pill" data-filter-kondisi="Rusak Ringan" data-filter-status="" data-search-term="">🔴 Perlu Servis</button>
+        <button type="button" class="btn btn-sm quick-pill" data-filter-kondisi="" data-filter-status="Terverifikasi" data-search-term="">✅ Terverifikasi</button>
+        <button type="button" class="btn btn-sm quick-pill" data-filter-kondisi="" data-filter-status="Pending" data-search-term="">⏳ Menunggu Verifikasi</button>
+        <button type="button" class="btn btn-sm quick-pill" data-filter-kondisi="" data-filter-status="" data-search-term="Traktor">🚜 Traktor</button>
+        <button type="button" class="btn btn-sm quick-pill" data-filter-kondisi="" data-filter-status="" data-search-term="Pompa">💧 Pompa Air</button>
+        <button type="button" class="btn btn-sm quick-pill" data-filter-kondisi="" data-filter-status="" data-search-term="Combine">🌾 Combine Harvester</button>
     </div>
 
     <!-- Table Card dengan Horizontal Scrollbar Bersih & Mulus -->

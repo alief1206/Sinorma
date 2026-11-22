@@ -24,7 +24,16 @@ class AlsintanReportController extends Controller
         $user = FuncController::getUser();
         $districts = District::orderBy('name')->get();
 
-        return view('dashboard.alsintan.index', compact('user', 'districts'));
+        $stats = [
+            'total'          => AlsintanReport::count(),
+            'baik'           => AlsintanReport::where('condition', 'Baik')->count(),
+            'rusak'          => AlsintanReport::whereIn('condition', ['Rusak Ringan', 'Rusak Berat'])->count(),
+            'terverifikasi'  => AlsintanReport::where('status_verifikasi', 'Terverifikasi')->count(),
+            'pending'        => AlsintanReport::where('status_verifikasi', 'Pending')->count(),
+            'totalLuasLahan' => (float) (AlsintanReport::sum('total_area') ?: 0),
+        ];
+
+        return view('dashboard.alsintan.index', compact('user', 'districts', 'stats'));
     }
 
     /**

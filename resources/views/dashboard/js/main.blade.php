@@ -732,76 +732,124 @@
             paginationEl.html(html);
         }
 
-        function renderProgramSummaryTable(items, page = 1) {
+        function detectProgramCategory(name) {
+            const lower = (name || '').toLowerCase();
+            if (/(traktor|cultivator|pompa|transplanter|combine|thresher|alsintan|mesin|sprayer)/i.test(lower)) {
+                return 'alsintan';
+            } else if (/(benih|bibit|inbrida|hibrida|varietas|semai)/i.test(lower)) {
+                return 'benih';
+            } else if (/(pupuk|npk|urea|organik|kompos|poc|nutrisi)/i.test(lower)) {
+                return 'pupuk';
+            }
+            return 'sarpras';
+        }
+
+        let activeSubsektorFilter = 'all';
+
+        function renderProgramCards(items) {
             currentProgramSummaryList = items || [];
-            const total = currentProgramSummaryList.length;
-            const perPage = programItemsPerPage;
-            const totalPages = Math.max(1, Math.ceil(total / perPage));
+            const container = $('#program-cards-container');
+            if (!container.length) return;
 
-            if (page < 1) page = 1;
-            if (page > totalPages) page = totalPages;
-            currentProgramPage = page;
+            const searchQuery = ($('#program-search-box').val() || '').trim().toLowerCase();
+            const activeYearPill = $('.btn-timeline-year.active').data('year');
+            const targetYear = (activeYearPill && activeYearPill !== 'all') ? String(activeYearPill) : null;
 
-            $('#badge-total-programs').text(total + ' Program');
+            // Filter items by search query, category, and optionally year
+            let filtered = currentProgramSummaryList.filter(function (item) {
+                const name = (item.name || '').toLowerCase();
+                if (searchQuery && !name.includes(searchQuery)) {
+                    return false;
+                }
+                const category = detectProgramCategory(item.name);
+                if (activeSubsektorFilter !== 'all' && category !== activeSubsektorFilter) {
+                    return false;
+                }
+                if (targetYear && item.year && String(item.year) !== targetYear) {
+                    return false;
+                }
+                return true;
+            });
 
-            const tbody = $('#program-summary-tbody');
-            if (!tbody.length) return;
+            container.empty();
 
-            tbody.empty();
+            $('#badge-total-programs').text(filtered.length + ' Program');
+            $('#program-cards-info').text('Menampilkan ' + filtered.length + ' program');
 
-            if (total === 0) {
-                tbody.append(`
-                    <tr>
-                        <td colspan="5" class="text-center text-muted py-4">
-                            <i class="fas fa-info-circle mr-1"></i> Tidak ada data program bantuan untuk filter ini.
-                        </td>
-                    </tr>
+            let totalBeneficiaries = 0;
+
+            if (filtered.length === 0) {
+                container.append(`
+                    <div class="text-center text-muted py-5">
+                        <i class="fas fa-search-minus fa-2x mb-2 text-muted" style="opacity: 0.5;"></i>
+                        <div class="font-weight-bold" style="font-size: 13px;">Tidak ada program ditemukan</div>
+                        <small class="text-muted">Coba ubah kata kunci pencarian atau kategori filter.</small>
+                    </div>
                 `);
-                $('#program-table-info').html('Menampilkan <span class="font-weight-bold text-dark">0</span> dari <span class="font-weight-bold text-dark">0</span> program');
-                renderProgramPaginationControls(0, 1);
+                $('#program-total-beneficiaries').text('Total: 0 Petani');
+                syncSelectedProgramCards();
                 return;
             }
 
-            const startIndex = (page - 1) * perPage;
-            const endIndex = Math.min(startIndex + perPage, total);
-            const pageItems = currentProgramSummaryList.slice(startIndex, endIndex);
-
-            pageItems.forEach(function (item, idx) {
-                const itemNo = startIndex + idx + 1;
+            filtered.forEach(function (item) {
                 const safeName = escapeHtml(item.name || '-');
                 const safeColor = item.color || '#059669';
                 const formatted = formatNumber(item.jumlah_petani || 0);
+                const category = detectProgramCategory(item.name);
+                const displayYear = item.year || '2024';
+                totalBeneficiaries += (item.jumlah_petani || 0);
 
-                tbody.append(`
-                    <tr class="program-stat-card-item program-table-row" data-program-id="${item.id}" title="Klik baris untuk memfilter sebaran bantuan di peta">
-                        <td class="text-center font-weight-bold text-muted col-no" style="font-size: 0.82rem;">${itemNo}</td>
-                        <td class="text-center">
-                            <img src="{{ url('assets/images/logo-sinorma-crop.png') }}" alt="Ikon SINORMA" class="program-table-logo" style="width: 30px; height: 30px; object-fit: contain; vertical-align: middle;">
-                        </td>
-                        <td>
-                            <span class="program-name-text font-weight-bold" title="${safeName}">${safeName}</span>
-                        </td>
-                        <td class="text-center">
-                            <span class="badge badge-recipients font-weight-bold">
-                                <i class="fas fa-user-check mr-1 text-success"></i> ${formatted} Petani
-                            </span>
-                        </td>
-                        <td class="text-center">
-                            <span class="badge badge-filter-status">
-                                <i class="fas fa-map-pin mr-1 text-muted"></i> Filter Peta
-                            </span>
-                            <span class="badge badge-filter-status-active">
-                                <i class="fas fa-check-circle mr-1"></i> Aktif di Peta
-                            </span>
-                        </td>
-                    </tr>
+                container.append(`
+                    <div class="program-rich-card program-stat-card-item" 
+                         data-program-id="${item.id}" 
+                         data-program-name="${safeName.toLowerCase()}" 
+                         data-program-category="${category}"
+                         data-program-year="${item.year || ''}"
+                         style="border-left: 4px solid ${safeColor} !important;"
+                         title="Klik untuk memfilter sebaran bantuan di peta">
+                        <div class="d-flex align-items-start justify-content-between">
+                            <div class="d-flex align-items-center pr-2" style="flex: 1; min-width: 0;">
+                                <div class="mr-2 flex-shrink-0" style="width: 12px; height: 12px; border-radius: 50%; background: ${safeColor}; border: 1.5px solid #fff; box-shadow: 0 0 0 1px ${safeColor};"></div>
+                                <div class="text-truncate">
+                                    <div class="program-name-title font-weight-bold text-dark text-truncate" style="font-size: 13px; line-height: 1.3;" title="${safeName}">
+                                        ${safeName}
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex-shrink-0 ml-1">
+                                <span class="badge badge-filter-status">
+                                    <i class="fas fa-map-pin mr-1 text-muted"></i> Sorot
+                                </span>
+                                <span class="badge badge-filter-status-active">
+                                    <i class="fas fa-check-circle mr-1"></i> Aktif di Peta
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="d-flex align-items-center justify-content-between mt-2 pt-1.5 border-top" style="font-size: 11px;">
+                            <div class="d-flex align-items-center">
+                                <span class="badge badge-light mr-1 px-1.5 py-0.5 border text-muted font-weight-normal">
+                                    <i class="far fa-calendar-alt mr-0.5 text-success"></i> ${displayYear}
+                                </span>
+                                <span class="badge badge-light px-1.5 py-0.5 border text-muted font-weight-normal text-capitalize">
+                                    <i class="fas fa-tag mr-0.5 text-primary"></i> ${category}
+                                </span>
+                            </div>
+                            <div class="font-weight-bold" style="color: #047857;">
+                                <i class="fas fa-user-check mr-1"></i> ${formatted} Petani
+                            </div>
+                        </div>
+                    </div>
                 `);
             });
 
-            $('#program-table-info').html(`Menampilkan <span class="font-weight-bold text-dark">${startIndex + 1}</span> - <span class="font-weight-bold text-dark">${endIndex}</span> dari <span class="font-weight-bold text-dark">${total}</span> program`);
-
-            renderProgramPaginationControls(totalPages, currentProgramPage);
+            $('#program-total-beneficiaries').text('Total: ' + formatNumber(totalBeneficiaries) + ' Petani');
             syncSelectedProgramCards();
+        }
+
+        function renderProgramSummaryTable(items, page = 1) {
+            currentProgramSummaryList = items || [];
+            renderProgramCards(currentProgramSummaryList);
         }
 
         function updateProgramSummary() {
@@ -1467,6 +1515,50 @@
                     }
                 });
 
+                // Live search program di panel kiri
+                $(document).on('input', '#program-search-box', function () {
+                    const q = ($(this).val() || '').trim();
+                    if (q.length > 0) {
+                        $('#btn-clear-search-group').show();
+                    } else {
+                        $('#btn-clear-search-group').hide();
+                    }
+                    renderProgramCards(currentProgramSummaryList);
+                });
+
+                $(document).on('click', '#btn-clear-search', function () {
+                    $('#program-search-box').val('');
+                    $('#btn-clear-search-group').hide();
+                    renderProgramCards(currentProgramSummaryList);
+                });
+
+                // Filter Subsektor di panel kiri
+                $(document).on('click', '.subsektor-pill', function (e) {
+                    e.preventDefault();
+                    $('.subsektor-pill').removeClass('active');
+                    $(this).addClass('active');
+                    activeSubsektorFilter = $(this).data('category') || 'all';
+                    renderProgramCards(currentProgramSummaryList);
+                });
+
+                // Klik Navigator Pita Timeline Tahun
+                $(document).on('click', '.btn-timeline-year', function (e) {
+                    e.preventDefault();
+                    $('.btn-timeline-year').removeClass('active');
+                    $(this).addClass('active');
+
+                    const yearVal = $(this).data('year');
+                    if (yearVal === 'all') {
+                        $('#filter-map-year').val(null).trigger('change');
+                        $('#filter-gap-year').val(null).trigger('change');
+                        $('#timeline-active-count-badge').html('<i class="fas fa-layer-group mr-1.5"></i> ' + (currentProgramSummaryList.length) + ' Program Terdata');
+                    } else {
+                        $('#filter-map-year').val([String(yearVal)]).trigger('change');
+                        $('#filter-gap-year').val([String(yearVal)]).trigger('change');
+                        $('#timeline-active-count-badge').html('<i class="fas fa-calendar-check mr-1.5"></i> Tahun ' + yearVal);
+                    }
+                });
+
                 // Klik kartu program untuk memfilter peta secara instan
                 $(document).on('click', '.program-stat-card-item', function (e) {
                     const progId = $(this).data('program-id');
@@ -1487,10 +1579,12 @@
                             $('#tab-bantuan').tab('show');
                         }
 
-                        // Gulir halus ke peta agar perubahan titik peta langsung terlihat
-                        const mapEl = $('#map-bantuan');
-                        if (mapEl.length) {
-                            $('html, body').animate({ scrollTop: mapEl.offset().top - 70 }, 400);
+                        // Gulir halus ke peta HANYA pada layar mobile (< 992px)
+                        if ($(window).width() < 992) {
+                            const mapEl = $('#map-bantuan');
+                            if (mapEl.length) {
+                                $('html, body').animate({ scrollTop: mapEl.offset().top - 70 }, 400);
+                            }
                         }
                     }
                 });
@@ -1532,6 +1626,12 @@
                         switchMapMode('gap', globalMap);
                     } else {
                         switchMapMode('bantuan', globalMap);
+                    }
+
+                    if (globalMap) {
+                        setTimeout(function () {
+                            try { globalMap.invalidateSize(); } catch (e) {}
+                        }, 150);
                     }
 
                     updateProgramSummary();
