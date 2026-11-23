@@ -16,6 +16,7 @@
                     $('#modalCRUD .nama').html('');
                     $('#modalCRUD form')[0].reset();
                     $('#subdistrict_ids').empty(); // Kosongkan opsi desa saat tambah baru
+                    $('#modalCRUD [name=kategori_jabatan]').val('Penyuluh Pertanian (PPL)');
                     // Setting Konfirmasi
                     $('#modalCRUD .btn-tambah-data').removeClass('d-none');
                     $('#modalCRUD .btn-ubah-data').addClass('d-none');
@@ -28,6 +29,7 @@
                         email: $('#modalCRUD [name=email]').val(),
                         password: $('#modalCRUD [name=password]').val(),
                         role: $('#modalCRUD [name=role]').val(),
+                        kategori_jabatan: $('#modalCRUD [name=kategori_jabatan]').val() || 'Penyuluh Pertanian (PPL)',
                         id_district: $('#modalCRUD [name=id_district]').val() || '',
                         subdistrict_ids: $('#modalCRUD #subdistrict_ids').val() || [] // MENGIRIM ARRAY DESA
                     };
@@ -41,6 +43,7 @@
                     $('#modalCRUD [name=email]').val(data.email);
                     $('#modalCRUD [name=password]').val(''); // Kosongkan password saat edit
                     $('#modalCRUD [name=role]').val(data.role).trigger('change');
+                    $('#modalCRUD [name=kategori_jabatan]').val(data.kategori_jabatan || 'Penyuluh Pertanian (PPL)');
                     $('#modalCRUD [name=id_district]').val(data.id_district);
 
                     // Memuat desa untuk kecamatan pegawai ini dan mencentang yang sudah dipegang
@@ -61,6 +64,7 @@
                         email: $('#modalCRUD [name=email]').val(),
                         password: $('#modalCRUD [name=password]').val(),
                         role: $('#modalCRUD [name=role]').val(),
+                        kategori_jabatan: $('#modalCRUD [name=kategori_jabatan]').val() || 'Penyuluh Pertanian (PPL)',
                         id_district: $('#modalCRUD [name=id_district]').val() || '',
                         subdistrict_ids: $('#modalCRUD #subdistrict_ids').val() || [] // MENGIRIM ARRAY DESA SAAT UPDATE
                     };
@@ -96,6 +100,19 @@
                         this.loadSubdistricts(districtId, []);
                     } else {
                         $('#subdistrict_ids').empty();
+                    }
+                });
+
+                // Quick Filter Pills Handler
+                $(document).on('click', '.quick-pill', function() {
+                    $('.quick-pill').removeClass('active');
+                    $(this).addClass('active');
+                    const filter = $(this).data('filter');
+                    const table = $(".table-main table.table").DataTable();
+                    if (filter === 'all') {
+                        table.search('').columns().search('').draw();
+                    } else {
+                        table.search(filter).draw();
                     }
                 });
             }
@@ -162,11 +179,28 @@
                             data: 'role',
                             render: function(data, type, row) {
                                 if (data == 1) {
-                                    return 'Admin Kabupaten';
+                                    return '<span class="badge badge-primary">Admin Kabupaten</span>';
                                 } else if (data == 2) {
-                                    return 'Admin Kecamatan';
+                                    return '<span class="badge badge-secondary">Admin Kecamatan</span>';
                                 } else {
-                                    return 'Unknown Role';
+                                    return '<span class="badge badge-light">Unknown Role</span>';
+                                }
+                            }
+                        },
+                        {
+                            data: 'kategori_jabatan',
+                            render: function(data, type, row) {
+                                if (!data) return '<span class="badge badge-light text-muted">-</span>';
+                                if (data === 'Koordinator BPP') {
+                                    return `<span class="badge" style="background-color: #059669; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-user-tie mr-1"></i>${data}</span>`;
+                                } else if (data === 'Dokter Hewan / Medik Veteriner') {
+                                    return `<span class="badge" style="background-color: #0284c7; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-stethoscope mr-1"></i>${data}</span>`;
+                                } else if (data === 'Paramedik / Petugas RPH') {
+                                    return `<span class="badge" style="background-color: #d97706; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-clinic-medical mr-1"></i>${data}</span>`;
+                                } else if (data === 'Staf Teknis Dinas') {
+                                    return `<span class="badge" style="background-color: #64748b; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-building mr-1"></i>${data}</span>`;
+                                } else {
+                                    return `<span class="badge" style="background-color: #10b981; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-seedling mr-1"></i>${data}</span>`;
                                 }
                             }
                         },

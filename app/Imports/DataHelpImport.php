@@ -154,7 +154,16 @@ class DataHelpImport implements ToCollection, WithChunkReading, ShouldQueue
         $coord = trim($coord, " \t\n\r\x0B,.");
         $coord = preg_replace('/,\s*/', ', ', $coord);
         
-        $validPattern = '/^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$/';
-        return preg_match($validPattern, $coord) ? $coord : null;
+        $validPattern = '/^([-+]?([1-8]?\d(?:\.\d+)?|90(?:\.0+)?)),\s*([-+]?(?:180(?:\.0+)?|(?:(?:1[0-7]\d)|(?:[1-9]?\d))(?:\.\d+)?))$/';
+        if (preg_match($validPattern, $coord, $m)) {
+            $lat = (float) $m[1];
+            $lng = (float) $m[3];
+            // Otomatis ubah lintang positif Banyuwangi (7.0 - 9.5) menjadi negatif
+            if ($lat > 7.0 && $lat < 9.5) {
+                $lat = -$lat;
+            }
+            return round($lat, 6) . ', ' . round($lng, 6);
+        }
+        return null;
     }
 }

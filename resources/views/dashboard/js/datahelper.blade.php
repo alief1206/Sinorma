@@ -271,14 +271,36 @@
             }
 
             load_datahelper() {
-                $(".table-main table.table").DataTable().destroy();
-                $(".table-main table.table").DataTable({
+                if (this.table) {
+                    this.table.ajax.reload(null, false);
+                    return;
+                }
+
+                this.table = $(".table-main table.table").DataTable({
                     "deferRender": true,
-                    "responsive": true,
+                    "responsive": false,
+                    "scrollX": true,
+                    "autoWidth": false,
                     'serverSide': true,
                     'processing': true,
                     "ordering": false,
                     "searching": true,
+                    "language": {
+                        "processing": '<div class="spinner-border text-success spinner-border-sm" role="status"></div> <span class="ml-2 font-weight-bold text-success">Memuat data bantuan...</span>',
+                        "search": "Cari Bantuan:",
+                        "searchPlaceholder": "Ketik nama petani / NIK / poktan / program...",
+                        "lengthMenu": "Tampilkan _MENU_ baris",
+                        "info": "Menampilkan _START_ s/d _END_ dari _TOTAL_ data bantuan",
+                        "infoEmpty": "Tidak ada data bantuan",
+                        "infoFiltered": "(disaring dari _MAX_ total data)",
+                        "zeroRecords": "Tidak ditemukan data bantuan yang sesuai filter",
+                        "paginate": {
+                            "first": '<i class="fas fa-angle-double-left"></i>',
+                            "last": '<i class="fas fa-angle-double-right"></i>',
+                            "next": '<i class="fas fa-angle-right"></i>',
+                            "previous": '<i class="fas fa-angle-left"></i>'
+                        }
+                    },
                     "ajax": {
                         "url": "{{ route('api.datahelper.index') }}",
                         "type": "GET",
@@ -300,47 +322,135 @@
                     "columns": [
                         {
                             data: null,
+                            className: 'text-center font-weight-bold text-muted',
                             render: function(data, type, row, meta) {
-                                return meta.row + meta.settings._iDisplayStart + 1 + '.';
+                                return (meta.row + meta.settings._iDisplayStart + 1) + '.';
                             }
                         },
-                        { data: 'district' },
-                        { data: 'subdistrict' },
-                        { data: 'farmer_name' },
-                        { data: 'farmer_nik' },
-                        { data: 'farmer_group' },
-                        { data: 'program_name' },
+                        {
+                            data: 'district',
+                            render: function(data) {
+                                if (data && data !== 'null' && data !== '-') {
+                                    return `<span class="font-weight-bold text-dark">${escapeHtml(data)}</span>`;
+                                }
+                                return `<span class="text-muted">-</span>`;
+                            }
+                        },
+                        {
+                            data: 'subdistrict',
+                            render: function(data) {
+                                if (data && data !== 'null' && data !== '-') {
+                                    return `<span class="badge badge-light border text-dark" style="font-size: 11.5px; font-weight: 500;">${escapeHtml(data)}</span>`;
+                                }
+                                return `<span class="text-muted">-</span>`;
+                            }
+                        },
+                        {
+                            data: 'farmer_name',
+                            render: function(data, type, row) {
+                                if (!row.farmer_id || !data || data === '-' || data === 'null') {
+                                    return `<span class="badge badge-light border text-primary" style="font-size: 11px; padding: 4px 8px; font-weight: 600;">
+                                        <i class="fas fa-users text-primary mr-1"></i>Bantuan Poktan
+                                    </span>`;
+                                }
+                                return `<div class="font-weight-bold text-dark" style="font-size: 13px;"><i class="fas fa-user text-muted mr-1"></i>${escapeHtml(data)}</div>`;
+                            }
+                        },
+                        {
+                            data: 'farmer_nik',
+                            render: function(data) {
+                                if (data && data !== 'null' && data !== '-' && String(data).trim() !== '') {
+                                    return `<code style="font-size: 11.5px; color: #475569; background: #f1f5f9; padding: 2px 6px; border-radius: 4px;">${escapeHtml(data)}</code>`;
+                                }
+                                return `<span class="badge badge-light text-muted" style="font-size: 10px;">Lembaga</span>`;
+                            }
+                        },
+                        {
+                            data: 'farmer_group',
+                            render: function(data) {
+                                if (data && data !== 'null' && data !== '-') {
+                                    return `<div class="font-weight-bold text-success" style="font-size: 12.5px;"><i class="fas fa-layer-group text-success mr-1"></i>${escapeHtml(data)}</div>`;
+                                }
+                                return `<span class="text-muted">-</span>`;
+                            }
+                        },
+                        {
+                            data: 'program_name',
+                            render: function(data, type, row) {
+                                let color = row.program_color || '#059669';
+                                let name = data ?? '-';
+                                return `<span class="badge" style="background-color: ${color}15; color: ${color}; border: 1px solid ${color}40; font-size: 12px; font-weight: 600; padding: 5px 9px;">${escapeHtml(name)}</span>`;
+                            }
+                        },
                         { 
                             data: 'unit',
                             render: function(data, type, row) {
-                                let valUnit = data ?? '-';
+                                let valUnit = (data !== null && data !== undefined && data !== '') ? data : '-';
                                 let valSatuan = (row.satuan && row.satuan !== 'null') ? row.satuan : '';
-                                return `${valUnit} ${valSatuan}`.trim();
+                                return `<span class="font-weight-bold text-dark">${escapeHtml(String(valUnit))}</span> <small class="text-muted font-weight-bold">${escapeHtml(valSatuan)}</small>`;
                             }
                         },
-                        { data: 'year' },
-                        { data: 'status' },
-                        { data: 'koordinat' },
+                        {
+                            data: 'year',
+                            className: 'text-center',
+                            render: function(data) {
+                                return `<span class="badge badge-light border text-secondary font-weight-bold" style="font-size: 11.5px;">${escapeHtml(data ?? '-')}</span>`;
+                            }
+                        },
+                        {
+                            data: 'status',
+                            className: 'text-center',
+                            render: function(data) {
+                                let val = data ? String(data).trim() : '-';
+                                if (/selesai|realisasi|disetujui|cair|diterima/i.test(val)) {
+                                    return `<span class="badge px-2 py-1" style="font-size: 11.5px; font-weight: 600; background-color: #d1fae5; color: #065f46; border: 1px solid #a7f3d0;"><i class="fas fa-check-circle mr-1"></i>${escapeHtml(val)}</span>`;
+                                } else if (/usulan|pengajuan|verifikasi|proses|persiapan/i.test(val)) {
+                                    return `<span class="badge px-2 py-1" style="font-size: 11.5px; font-weight: 600; background-color: #fef3c7; color: #92400e; border: 1px solid #fde68a;"><i class="fas fa-clock mr-1"></i>${escapeHtml(val)}</span>`;
+                                } else if (/tolak|batal/i.test(val)) {
+                                    return `<span class="badge px-2 py-1" style="font-size: 11.5px; font-weight: 600; background-color: #fee2e2; color: #991b1b; border: 1px solid #fecaca;"><i class="fas fa-times-circle mr-1"></i>${escapeHtml(val)}</span>`;
+                                }
+                                return `<span class="badge badge-light border text-dark px-2 py-1" style="font-size: 11.5px;">${escapeHtml(val)}</span>`;
+                            }
+                        },
+                        {
+                            data: 'koordinat',
+                            render: function(data) {
+                                let coord = sanitizeCoordinate(data);
+                                if (coord) {
+                                    return `<a href="https://maps.google.com/?q=${encodeURIComponent(coord)}" target="_blank" class="badge badge-light border text-success" title="Buka di Google Maps" style="font-size: 11px; font-weight: 500; text-decoration: none; padding: 4px 7px;">
+                                        <i class="fas fa-map-pin mr-1 text-danger"></i>${escapeHtml(coord)}
+                                    </a>`;
+                                }
+                                return `<span class="badge badge-light border text-warning" style="font-size: 11px; padding: 4px 7px;">
+                                    <i class="fas fa-map-marker-alt mr-1"></i>Default Desa
+                                </span>`;
+                            }
+                        },
                         {
                             data: 'picture',
-                            render: function(data, type, row) {
-                                if (data && data !== 'null' && data.trim() !== '') {
-                                    return `<a href="/uploads/${data}" data-lightbox="activity-photo" data-title="Foto Kegiatan"><img src="/uploads/${data}" alt="Activity Photo" style="width: 100px; height: 100px; object-fit: cover; border-radius:4px;" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\\'text-danger small\\'><i>Foto tidak ditemukan</i></span>';"></a>`;
-                                } else {
-                                    return '<span>Belum ada foto kegiatan</span>';
+                            className: 'text-center',
+                            render: function(data) {
+                                if (data && data !== 'null' && String(data).trim() !== '') {
+                                    return `<a href="/uploads/${escapeHtml(data)}" data-lightbox="activity-photo" data-title="Foto Kegiatan">
+                                        <img src="/uploads/${escapeHtml(data)}" alt="Foto Kegiatan" style="width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0; transition: transform 0.2s;" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'" onerror="this.onerror=null; this.parentElement.innerHTML='<span class=\\'text-danger small\\'><i>Foto rusak</i></span>';">
+                                    </a>`;
                                 }
+                                return `<span class="text-muted" style="font-size: 11px; font-style: italic;"><i class="fas fa-camera-slash mr-1 text-black-50"></i>Belum ada</span>`;
                             }
                         },
                         {
                             data: null,
+                            className: 'text-center',
                             render: function(data, type, row) {
                                 return `
-                                    <button class="btn m-2 btn-primary btn-sm btn-ubah" data-bantuan="${encodeData(row)}" data-toggle="modal" data-target="#modalCRUD">
-                                        <i class="fas fa-edit"></i>
-                                    </button>
-                                    <button class="btn btn-danger btn-sm btn-hapus" data-bantuan="${encodeData(row)}" href="javascript:void(0)">
-                                        <i class="fas fa-trash"></i>
-                                    </button>
+                                    <div class="d-flex align-items-center justify-content-center" style="gap: 4px;">
+                                        <button class="btn btn-outline-primary btn-sm btn-ubah" data-bantuan="${encodeData(row)}" data-toggle="modal" data-target="#modalCRUD" title="Ubah Data" style="padding: 3px 8px; border-radius: 6px;">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn btn-outline-danger btn-sm btn-hapus" data-bantuan="${encodeData(row)}" href="javascript:void(0)" title="Hapus Data" style="padding: 3px 8px; border-radius: 6px;">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
                                 `;
                             }
                         }
@@ -619,7 +729,7 @@
                     $.each(listData, function(index, item) {
                         select.append(`<option value="${item.id}">${item.name}</option>`);
                     });
-                    select.trigger('change');
+                    select.trigger('change.select2');
                 }
             });
         }
@@ -642,7 +752,7 @@
                     $.each(listData, function(index, item) {
                         select.append(`<option value="${item.id}">${item.name}</option>`);
                     });
-                    select.trigger('change');
+                    select.trigger('change.select2');
                 }
             });
         }
@@ -659,7 +769,7 @@
                     $.each(listData, function(index, item) {
                         select.append(`<option value="${item.id}">${item.name}</option>`);
                     });
-                    select.trigger('change');
+                    select.trigger('change.select2');
                 }
             });
         }
@@ -682,7 +792,7 @@
                         if (item.subdistrict) label += ` — ${item.subdistrict}`;
                         select.append(`<option value="${item.id}">${label}</option>`);
                     });
-                    select.trigger('change');
+                    select.trigger('change.select2');
                 }
             });
         }
@@ -694,7 +804,7 @@
             for (let y = currentYear; y >= 2020; y--) {
                 select.append(`<option value="${y}">${y}</option>`);
             }
-            select.trigger('change');
+            select.trigger('change.select2');
         }
 
         function loadProgramFilter() {
@@ -709,13 +819,13 @@
                     $.each(listData, function(index, item) {
                         select.append(`<option value="${item.id}">${item.name}</option>`);
                     });
-                    select.trigger('change');
+                    select.trigger('change.select2');
                 }
             });
         }
 
         function resetAllFilters() {
-            $('#filter-district, #filter-subdistrict, #filter-subdistrict2, #filter-farmer-group, #filter-year, #filter-program').val(null).trigger('change');
+            $('#filter-district, #filter-subdistrict, #filter-subdistrict2, #filter-farmer-group, #filter-year, #filter-program').val(null).trigger('change.select2');
             let districtIds = $('#filter-district').val() || [];
             loadSubdistrictFilter(districtIds);
             loadFarmerGroupFilter(getActiveSubdistrictValues());
@@ -987,8 +1097,8 @@
             $('#filter-district').on('change', function() {
                 let districtIds = $(this).val() || [];
                 loadSubdistrictFilter(districtIds);
-                $('#filter-subdistrict').val(null).trigger('change');
-                $('#filter-farmer-group').val(null).trigger('change');
+                $('#filter-subdistrict').val(null).trigger('change.select2');
+                $('#filter-farmer-group').val(null).trigger('change.select2');
             });
 
             $('#filter-subdistrict, #filter-subdistrict2').on('change', function() {
@@ -996,23 +1106,26 @@
                 loadFarmerGroupFilter(subIds);
             });
 
+            let filterReloadDebounce = null;
+            function triggerFilterReload() {
+                clearTimeout(filterReloadDebounce);
+                filterReloadDebounce = setTimeout(function() {
+                    if (window.datahelperManager) {
+                        window.datahelperManager.load_datahelper();
+                    }
+                    if (typeof globalMap !== 'undefined' && globalMap) {
+                        loadMapData(globalMap);
+                    }
+                }, 300);
+            }
+
             $('#filter-district, #filter-subdistrict, #filter-subdistrict2, #filter-farmer-group, #filter-year, #filter-program').on('change', function() {
-                if (window.datahelperManager) {
-                    window.datahelperManager.load_datahelper();
-                }
-                if (typeof globalMap !== 'undefined' && globalMap) {
-                    loadMapData(globalMap);
-                }
+                triggerFilterReload();
             });
 
             $('#btn-reset-filter').on('click', function() {
                 resetAllFilters();
-                if (window.datahelperManager) {
-                    window.datahelperManager.load_datahelper();
-                }
-                if (typeof globalMap !== 'undefined' && globalMap) {
-                    loadMapData(globalMap);
-                }
+                triggerFilterReload();
             });
 
             if ($('#map-bantuan').length > 0) {

@@ -34,6 +34,19 @@ return [
     'gemini' => [
         'api_key' => env('GEMINI_API_KEY'),
         'model' => env('GEMINI_MODEL', 'gemini-3.8-flash'),
+        'driver' => env('AI_DRIVER', 'gemini'),
+    ],
+
+    'google' => [
+        'maps_api_key' => env('GOOGLE_MAPS_API_KEY'),
+        'places_api_key' => env('GOOGLE_PLACES_API_KEY'),
+    ],
+
+    'copernicus_cdse' => [
+        'client_id' => env('COPERNICUS_CDSE_CLIENT_ID'),
+        'client_secret' => env('COPERNICUS_CDSE_CLIENT_SECRET'),
+        'token_url' => env('COPERNICUS_CDSE_TOKEN_URL', 'https://identity.dataspace.copernicus.eu/auth/realms/CDSE/protocol/openid-connect/token'),
+        'stat_url' => env('COPERNICUS_CDSE_STAT_URL', 'https://sh.dataspace.copernicus.eu/api/v1/statistics'),
     ],
 
 ];

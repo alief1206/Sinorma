@@ -487,8 +487,10 @@
 
         if (!districts || districts.length === 0) return;
 
-        // Ambil Top 8 Kecamatan dengan Surplus Tertinggi & 4 Kecamatan Defisit
-        const sorted = [...districts].sort((a, b) => b.neraca_beras_ton - a.neraca_beras_ton);
+        // Ambil Top 8 Kecamatan dengan Surplus Tertinggi & 4 Kecamatan Defisit (toSorted modern safe)
+        const sorted = typeof districts.toSorted === 'function' 
+            ? districts.toSorted((a, b) => b.neraca_beras_ton - a.neraca_beras_ton)
+            : [...districts].sort((a, b) => b.neraca_beras_ton - a.neraca_beras_ton);
         const topSurplus = sorted.slice(0, 7);
         const topDeficit = sorted.slice(-4);
         const selected = [...topSurplus, ...topDeficit];
@@ -526,7 +528,7 @@
 
     function renderValidationTable(districts) {
         const tbody = document.getElementById('tbody-validation');
-        tbody.innerHTML = '';
+        tbody.replaceChildren();
 
         if (!districts || districts.length === 0) return;
 

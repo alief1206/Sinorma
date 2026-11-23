@@ -353,6 +353,19 @@
                         }
                     });
                 });
+
+                // Quick Filter Pills Handler
+                $(document).on('click', '.quick-pill', function() {
+                    $('.quick-pill').removeClass('active');
+                    $(this).addClass('active');
+                    const filter = $(this).data('filter');
+                    const table = $(".table-main table.table").DataTable();
+                    if (filter === 'all') {
+                        table.search('').columns().search('').draw();
+                    } else {
+                        table.search(filter).draw();
+                    }
+                });
             }
 
             load_farmers() {
@@ -382,7 +395,7 @@
                     "columns": [
                         {
                             data: null,
-                            class: 'text-center',
+                            class: 'text-center col-no',
                             render: function(data, type, row, meta) {
                                 return meta.row + meta.settings._iDisplayStart + 1 + '.';
                             }
@@ -403,7 +416,7 @@
                         { data: 'nik' },
                         {
                             data: 'desil',
-                            class: 'text-center',
+                            class: 'text-center col-desil',
                             render: data => data ? `<strong>${data}</strong>` : '-'
                         },
                         { data: 'address' },
@@ -413,7 +426,7 @@
                         },
                         {
                             data: 'land_area',
-                            class: 'text-center',
+                            class: 'text-right col-number font-weight-bold',
                             render: function(data) {
                                 return data ? parseFloat(data).toFixed(2) : '0.00';
                             }
@@ -432,19 +445,24 @@
                         },
                         {
                             data: null,
-                            class: 'text-center',
+                            class: 'text-center col-action',
                             render: function(res) {
                                 let btn_ubah = `
-                                    <a class="btn btn-sm btn-primary mb-1 btn-ubah" data-farmer="${encodeData(res)}" data-toggle="modal" data-target="#modalCRUD">
-                                        <i class="fa fa-pencil"></i>
+                                    <a class="btn btn-action-table btn-action-edit btn-ubah" data-farmer="${encodeData(res)}" data-toggle="modal" data-target="#modalCRUD" title="Edit Data Petani">
+                                        <i class="fas fa-pencil-alt text-white" style="font-size: 12px;"></i>
+                                    </a>
+                                `;
+                                let btn_pupuk = `
+                                    <a class="btn btn-action-table btn-action-green btn-pupuk" href="{{ route('dashboard.fertilizer.index') }}?nik=${res.nik}" target="_blank" title="Buku Kontrol Pupuk Bersubsidi (e-RDKK & iPubers)" style="background-color: #059669; border-color: #059669; margin: 0 3px;">
+                                        <i class="fas fa-leaf text-white" style="font-size: 12px;"></i>
                                     </a>
                                 `;
                                 let btn_hapus = `
-                                    <a class="btn btn-sm btn-danger mb-1 btn-hapus" data-farmer="${encodeData(res)}" href="javascript:void(0)">
-                                        <i class="fa fa-trash"></i>
+                                    <a class="btn btn-action-table btn-action-delete btn-hapus" data-farmer="${encodeData(res)}" href="javascript:void(0)" title="Hapus Data Petani">
+                                        <i class="fas fa-trash-alt text-white" style="font-size: 12px;"></i>
                                     </a>
                                 `;
-                                return `${btn_ubah} ${btn_hapus}`;
+                                return `<div class="d-inline-flex align-items-center justify-content-center">${btn_ubah}${btn_pupuk}${btn_hapus}</div>`;
                             }
                         }
                     ]

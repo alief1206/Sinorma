@@ -83,7 +83,8 @@ class EmployeeController extends Controller
             'email' => $request->email,
             'id_district' => $request->id_district,
             'password' => bcrypt($request->password),  // Hash password
-            'role' => 2,
+            'role' => $request->input('role', 2),
+            'kategori_jabatan' => $request->input('kategori_jabatan', 'Penyuluh Pertanian (PPL)'),
         ]);
 
         // 2. LOGIKA BARU: Jika ada array subdistrict_ids yang dipilih, update tabel subdistricts
@@ -167,6 +168,7 @@ class EmployeeController extends Controller
             'name' => ucwords($request->input('name', $employee->name)),
             'email' => $request->input('email', $employee->email),
             'role' => $request->input('role', $employee->role),
+            'kategori_jabatan' => $request->input('kategori_jabatan', $employee->kategori_jabatan ?: 'Penyuluh Pertanian (PPL)'),
             'id_district' => $request->input('id_district', $employee->id_district),
         ];
 

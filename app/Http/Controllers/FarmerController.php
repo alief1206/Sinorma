@@ -21,17 +21,22 @@ class FarmerController extends Controller
             return redirect()->route('test-login')->withErrors(['message' => 'Anda harus login terlebih dahulu']);
         }
 
-        $farmers = Farmer::whereHas('subdistrict.district', function ($query) use ($user) {
-            $query->where('id_district', $user->id_district);
-        })->get();
-
-        // Jika tidak ada data yang ditemukan, tampilkan pesan
-        if ($farmers->isEmpty()) {
-            return view('dashboard.farmers', ['farmers' => $farmers,'user' => $user, 'message' => 'Tidak ada data petani yang sesuai dengan wilayah Anda.']);
+        $query = Farmer::with(['subdistrict.district', 'farmerGroup']);
+        if ($user && $user->role == '2' && !empty($user->id_district)) {
+            $query->whereHas('subdistrict.district', function ($q) use ($user) {
+                $q->where('id_district', $user->id_district);
+            });
         }
-        // dd($farmers)->toSql();
-        // Jika ada data yang ditemukan, tampilkan data farmers
-        return view('dashboard.farmers', compact(['farmers', 'user']));
+        $farmers = $query->get();
+
+        $stats = [
+            'totalPetani'    => $farmers->count(),
+            'totalLuasLahan' => (float) $farmers->sum('land_area'),
+            'totalDtsen'     => $farmers->filter(fn($f) => !empty($f->desil) && in_array($f->desil, ['1', '2', '3', '4', 1, 2, 3, 4]))->count(),
+            'totalPoktan'    => $farmers->pluck('farmer_group_id')->filter()->unique()->count(),
+        ];
+
+        return view('dashboard.farmers', compact(['farmers', 'user', 'stats']));
     }
 
 

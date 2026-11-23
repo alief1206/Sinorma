@@ -52,20 +52,20 @@
 @section('content')
 <div class="main-content-container container-fluid px-4 py-3">
     <!-- Header Halaman -->
-    <div class="page-header row no-gutters py-3 align-items-center border-bottom mb-3">
-        <div class="col-12 col-md-8">
-            <span class="text-uppercase page-subtitle text-muted font-weight-bold">Produksi &amp; Komoditas Pertanian</span>
-            <h4 class="page-title font-weight-bold text-dark m-0 d-flex align-items-center">
-                <span>🌾 LUAS TAMBAH TANAM (LTT) BANYUWANGI</span>
-                <span class="badge badge-success ml-2 font-weight-normal" style="font-size: 0.72rem; border-radius: 8px;">13.800 Data Terpadu</span>
-            </h4>
+    <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 mt-2">
+        <div>
+            <span class="text-uppercase page-subtitle font-weight-bold" style="color: #64748b; font-size: 11px; letter-spacing: 1px;">DASHBOARD</span>
+            <h3 class="page-title font-weight-bold m-0" style="color: #0f172a; font-size: 1.65rem; letter-spacing: 0.5px;">LUAS TAMBAH TANAM (LTT) BANYUWANGI</h3>
+            <p class="text-muted small m-0 mt-1">
+                Rekapitulasi dan pemetaan spasial realisasi tanam komoditas pangan utama se-Kabupaten Banyuwangi.
+            </p>
         </div>
-        <div class="col-12 col-md-4 text-md-right mt-2 mt-md-0">
-            <button class="btn btn-outline-secondary btn-sm shadow-sm mr-1" id="btn-reset-filter">
+        <div class="d-flex align-items-center flex-wrap gap-2 mt-3 mt-md-0">
+            <button class="btn btn-outline-secondary btn-sm shadow-sm mr-2" id="btn-reset-filter" style="height: 38px; border-radius: 8px;">
                 <i class="fas fa-undo mr-1"></i> Reset Filter
             </button>
-            <button class="btn btn-success btn-sm shadow-sm" id="btn-export-ltt">
-                <i class="fas fa-file-excel mr-1"></i> Unduh Data
+            <button class="btn btn-action-green btn-sm shadow-sm" id="btn-export-ltt" style="height: 38px;">
+                <i class="fas fa-file-excel mr-1.5"></i> Unduh Data
             </button>
         </div>
     </div>
@@ -274,11 +274,11 @@
             <div id="table-info-counter" class="small text-muted font-weight-bold"></div>
         </div>
         <div class="card-body p-0">
-            <div class="table-responsive">
-                <table class="table table-hover table-striped mb-0 text-left align-middle" id="ltt-table">
-                    <thead class="bg-light text-uppercase font-weight-bold text-muted small">
+            <div class="table-responsive table-responsive-modern">
+                <table class="table table-farmers-clean mb-0 text-left align-middle" id="ltt-table" style="white-space: nowrap;">
+                    <thead>
                         <tr>
-                            <th class="py-3 px-3">No</th>
+                            <th class="py-3 px-3 col-no text-center" style="width: 45px;">No</th>
                             <th class="py-3 px-3">Periode Bulan</th>
                             <th class="py-3 px-3">Kecamatan</th>
                             <th class="py-3 px-3">Komoditi</th>

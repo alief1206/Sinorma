@@ -2,6 +2,88 @@
 
 @section('title', 'Data Bantuan')
 
+@push('style')
+<style>
+    .hero-metric-card {
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 1.15rem 1.25rem;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .hero-metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+    }
+    .hero-metric-card .metric-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.35rem;
+        flex-shrink: 0;
+    }
+    .hero-metric-card .metric-value {
+        font-size: 1.55rem;
+        font-weight: 800;
+        line-height: 1.1;
+        color: #0f172a;
+    }
+    .hero-metric-card .metric-label {
+        font-size: 12px;
+        font-weight: 600;
+        color: #64748b;
+        margin-top: 3px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+    .card-table-clean {
+        background: #ffffff;
+        border-radius: 16px;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
+    }
+    .table-farmers-clean thead th {
+        background-color: #f1f5f9 !important;
+        color: #1e293b !important;
+        font-weight: 700 !important;
+        font-size: 0.78rem !important;
+        text-transform: uppercase !important;
+        letter-spacing: 0.6px !important;
+        padding: 12px 14px !important;
+        border-bottom: 2px solid #cbd5e1 !important;
+        vertical-align: middle !important;
+    }
+    .table-farmers-clean tbody td {
+        padding: 12px 14px !important;
+        vertical-align: middle !important;
+        font-size: 0.85rem !important;
+        border-top: 1px solid #f1f5f9 !important;
+        color: #334155;
+    }
+    .table-farmers-clean tbody tr:hover {
+        background-color: #f8fafc !important;
+    }
+    div.dataTables_wrapper div.dataTables_processing {
+        background: rgba(255, 255, 255, 0.92) !important;
+        border-radius: 12px !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08) !important;
+        border: 1px solid #e2e8f0 !important;
+        padding: 12px 24px !important;
+        z-index: 99 !important;
+    }
+    .dataTables_scrollHeadInner, .dataTables_scrollHeadInner table {
+        width: 100% !important;
+    }
+</style>
+@endpush
+
 @push('script')
     @include('dashboard.js.datahelper')
     <!-- Load Library EXIF-JS untuk membaca data GPS pada foto -->
@@ -9,29 +91,82 @@
 @endpush
 
 @section('content')
-    <div class="main-content-container container-fluid px-4 m-2">
-        <!-- Page Header -->
-        <div class="page-header row no-gutters py-4">
-            <div class="col-12 col-sm-4 text-sm-left mb-0">
-                <span class="text-uppercase page-subtitle">Dashboard</span>
-                <h3 class="page-title">DATA BANTUAN</h3>
+
+    <div class="main-content-container container-fluid px-4 py-3">
+        <!-- Page Header & Action Buttons -->
+        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-4 mt-2">
+            <div>
+                <span class="text-uppercase page-subtitle font-weight-bold" style="color: #64748b; font-size: 11px; letter-spacing: 1px;">DASHBOARD</span>
+                <h3 class="page-title font-weight-bold m-0" style="color: #0f172a; font-size: 1.65rem; letter-spacing: 0.5px;">DATA BANTUAN</h3>
+            </div>
+            <div class="d-flex align-items-center flex-wrap gap-2 mt-3 mt-md-0">
+                <button type="button" class="btn btn-action-green btn-tambah mr-2" data-toggle="modal" data-target="#modalCRUD">
+                    <i class="fas fa-plus mr-1.5"></i> Tambah Data
+                </button>
+                <button type="button" class="btn btn-action-green mr-2" data-toggle="modal" data-target="#modalImport">
+                    <i class="fas fa-file-import mr-1.5"></i> Import Data
+                </button>
+                <button type="button" class="btn btn-action-green" onclick="window.location.href='{{ route('auth.datahelper.export') }}'">
+                    <i class="fas fa-file-export mr-1.5"></i> Export Data
+                </button>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col">
-                <div class="card card-small mb-4">
-                    <div class="card-header border-bottom text-right">
-                        <button type="button" class="btn btn-primary btn-tambah" data-toggle="modal" data-target="#modalCRUD">
-                            <i class="fas fa-plus"></i> Tambah Data
-                        </button>
-                        <button type="button" class="btn btn-outline-primary" data-toggle="modal" data-target="#modalImport">
-                            <i class="fas fa-file-import"></i> Import Data
-                        </button>
-                        <button type="button" class="btn btn-outline-primary" onclick="window.location.href='{{ route('auth.datahelper.export') }}'">
-                            <i class="fas fa-file-export"></i> Export Data
-                        </button>
+        <!-- HERO METRIC CARDS -->
+        @if(isset($stats))
+        <div class="row mb-4">
+            <div class="col-6 col-lg-3 mb-3 mb-lg-0">
+                <div class="hero-metric-card">
+                    <div class="metric-icon" style="background: rgba(5, 150, 105, 0.1); color: #059669;">
+                        <i class="fas fa-hand-holding-heart"></i>
                     </div>
+                    <div>
+                        <div class="metric-value">{{ number_format($stats['total'] ?? 0, 0, ',', '.') }}</div>
+                        <div class="metric-label">Total Realisasi Bantuan</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3 mb-3 mb-lg-0">
+                <div class="hero-metric-card">
+                    <div class="metric-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
+                        <i class="fas fa-map-marker-alt"></i>
+                    </div>
+                    <div>
+                        <div class="metric-value">{{ number_format($stats['berkoordinat'] ?? 0, 0, ',', '.') }}</div>
+                        <div class="metric-label">Validasi GPS Titik Lahan</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="hero-metric-card">
+                    <div class="metric-icon" style="background: rgba(245, 158, 11, 0.1); color: #d97706;">
+                        <i class="fas fa-camera"></i>
+                    </div>
+                    <div>
+                        <div class="metric-value">{{ number_format($stats['bergambar'] ?? 0, 0, ',', '.') }}</div>
+                        <div class="metric-label">Foto Dokumentasi</div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-6 col-lg-3">
+                <div class="hero-metric-card">
+                    <div class="metric-icon" style="background: rgba(59, 130, 246, 0.1); color: #2563eb;">
+                        <i class="fas fa-boxes"></i>
+                    </div>
+                    <div>
+                        <div class="metric-value">{{ number_format($stats['programs'] ?? 0, 0, ',', '.') }}</div>
+                        <div class="metric-label">Ragam Program Bantuan</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        @endif
+
+        <div class="row">
+
+            <div class="col-12">
+                <div class="card card-table-clean mb-4">
+
 
                     <!-- Filter Section (Clean Modern Styling) -->
                     <div class="card-header border-bottom bg-white py-3">
@@ -90,12 +225,14 @@
                         </div>
                     </div>
 
-                    <!-- Table Data -->
-                    <div class="card-body p-3 text-center table-responsive table-main">
-                        <table class="table table-striped" id="table-1">
+
+                    <!-- Table Data dengan Horizontal Scrollbar Mulus -->
+                    <div class="card-body p-3 table-responsive table-responsive-modern table-main">
+                        <table class="table table-farmers-clean text-left" id="table-1" style="width: 100%; white-space: nowrap;">
                             <thead>
                                 <tr>
-                                    <th class="text-center">No</th>
+                                    <th class="text-center col-no" style="width: 45px;">No</th>
+
                                     <th>Kecamatan</th>
                                     <th>Desa</th>
                                     <th>Nama Petani</th>
@@ -107,7 +244,9 @@
                                     <th>Status</th>
                                     <th>Koordinat</th>
                                     <th>Foto Kegiatan</th>
-                                    <th>Aksi</th>
+
+                                    <th class="text-center col-action" style="width: 90px;">Aksi</th>
+
                                 </tr>
                             </thead>
                         </table>
@@ -128,7 +267,7 @@
                     </button>
                 </div>
                 <div class="modal-body">
-                    <form class="needs-validation" novalidate="" enctype="multipart/form-data">
+                    <form class="needs-validation" novalidate="" enctype="multipart/form-data" action="javascript:void(0);" onsubmit="event.preventDefault();">
                         
                         <!-- KECAMATAN: PRIMARY FILTER -->
                         <div class="mb-3">
@@ -295,7 +434,7 @@
                     </button>
                 </div>
                 <div class="p-3">
-                    <form action="">
+                    <form action="javascript:void(0);" onsubmit="event.preventDefault();">
                         <div id="file--upload" class="w-100 mb-3"></div>
                         <a href="/template/template.xlsx" class="btn btn-info text-white mb-3" download>
                             <i class="fas fa-file-download"></i> Template Excel

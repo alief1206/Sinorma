@@ -50,12 +50,17 @@ class DataHelpController extends Controller
             'farmer.subdistrict.user',
             'farmer.subdistrict.district',
             'farmer.farmerGroup',
+            'farmerGroup.subdistrict.district',
             'program'
         ]);
 
         if ($user && $user->role == '2') {
-            $query->whereHas('farmer.subdistrict.district', function ($q) use ($user) {
-                $q->where('id', $user->id_district);
+            $query->where(function ($q) use ($user) {
+                $q->whereHas('farmer.subdistrict.district', function ($q2) use ($user) {
+                    $q2->where('id', $user->id_district);
+                })->orWhereHas('farmerGroup.subdistrict.district', function ($q2) use ($user) {
+                    $q2->where('id', $user->id_district);
+                });
             });
         }
 
@@ -65,20 +70,31 @@ class DataHelpController extends Controller
         }
 
         if (!empty($selectedDistricts)) {
-            $query->whereHas('farmer.subdistrict.district', function ($q) use ($selectedDistricts) {
-                $q->whereIn('id', $selectedDistricts);
+            $query->where(function ($q) use ($selectedDistricts) {
+                $q->whereHas('farmer.subdistrict.district', function ($q2) use ($selectedDistricts) {
+                    $q2->whereIn('id', $selectedDistricts);
+                })->orWhereHas('farmerGroup.subdistrict.district', function ($q2) use ($selectedDistricts) {
+                    $q2->whereIn('id', $selectedDistricts);
+                });
             });
         }
 
         if (!empty($selectedSubdistricts)) {
-            $query->whereHas('farmer.subdistrict', function ($q) use ($selectedSubdistricts) {
-                $q->whereIn('id', $selectedSubdistricts);
+            $query->where(function ($q) use ($selectedSubdistricts) {
+                $q->whereHas('farmer.subdistrict', function ($q2) use ($selectedSubdistricts) {
+                    $q2->whereIn('id', $selectedSubdistricts);
+                })->orWhereHas('farmerGroup.subdistrict', function ($q2) use ($selectedSubdistricts) {
+                    $q2->whereIn('id', $selectedSubdistricts);
+                });
             });
         }
 
         if (!empty($selectedFarmerGroups)) {
-            $query->whereHas('farmer.farmerGroup', function ($q) use ($selectedFarmerGroups) {
-                $q->whereIn('id', $selectedFarmerGroups);
+            $query->where(function ($q) use ($selectedFarmerGroups) {
+                $q->whereIn('data_helps.farmer_group_id', $selectedFarmerGroups)
+                  ->orWhereHas('farmer.farmerGroup', function ($q2) use ($selectedFarmerGroups) {
+                      $q2->whereIn('id', $selectedFarmerGroups);
+                  });
             });
         }
 
@@ -94,20 +110,32 @@ class DataHelpController extends Controller
 
         // --- FILTER PENCARIAN PER KOLOM ---
         if ($filterDistrict) {
-            $query->whereHas('farmer.subdistrict.district', function ($q) use ($filterDistrict) {
-                $q->where('name', 'LIKE', "%{$filterDistrict}%");
+            $query->where(function ($q) use ($filterDistrict) {
+                $q->whereHas('farmer.subdistrict.district', function ($q2) use ($filterDistrict) {
+                    $q2->where('name', 'LIKE', "%{$filterDistrict}%");
+                })->orWhereHas('farmerGroup.subdistrict.district', function ($q2) use ($filterDistrict) {
+                    $q2->where('name', 'LIKE', "%{$filterDistrict}%");
+                });
             });
         }
 
         if ($filterSubdistrict) {
-            $query->whereHas('farmer.subdistrict', function ($q) use ($filterSubdistrict) {
-                $q->where('name', 'LIKE', "%{$filterSubdistrict}%");
+            $query->where(function ($q) use ($filterSubdistrict) {
+                $q->whereHas('farmer.subdistrict', function ($q2) use ($filterSubdistrict) {
+                    $q2->where('name', 'LIKE', "%{$filterSubdistrict}%");
+                })->orWhereHas('farmerGroup.subdistrict', function ($q2) use ($filterSubdistrict) {
+                    $q2->where('name', 'LIKE', "%{$filterSubdistrict}%");
+                });
             });
         }
 
         if ($filterFarmerGroup) {
-            $query->whereHas('farmer.farmerGroup', function ($q) use ($filterFarmerGroup) {
-                $q->where('name', 'LIKE', "%{$filterFarmerGroup}%");
+            $query->where(function ($q) use ($filterFarmerGroup) {
+                $q->whereHas('farmerGroup', function ($q2) use ($filterFarmerGroup) {
+                    $q2->where('name', 'LIKE', "%{$filterFarmerGroup}%");
+                })->orWhereHas('farmer.farmerGroup', function ($q2) use ($filterFarmerGroup) {
+                    $q2->where('name', 'LIKE', "%{$filterFarmerGroup}%");
+                });
             });
         }
 
@@ -119,10 +147,14 @@ class DataHelpController extends Controller
         if ($searchValue) {
             $query->where(function ($q) use ($searchValue) {
                 $q->whereHas('farmer', function ($query) use ($searchValue) {
-                    $query->where('nik', 'LIKE', "%{$searchValue}%");
-                })->orWhereHas('farmer', function ($query) use ($searchValue) {
+                    $query->where('nik', 'LIKE', "%{$searchValue}%")
+                          ->orWhere('name', 'LIKE', "%{$searchValue}%");
+                })->orWhereHas('farmerGroup', function ($query) use ($searchValue) {
                     $query->where('name', 'LIKE', "%{$searchValue}%");
-                });
+                })->orWhereHas('program', function ($query) use ($searchValue) {
+                    $query->where('name', 'LIKE', "%{$searchValue}%");
+                })->orWhere('data_helps.year', 'LIKE', "%{$searchValue}%")
+                  ->orWhere('data_helps.status', 'LIKE', "%{$searchValue}%");
             });
         }
 
@@ -140,28 +172,50 @@ class DataHelpController extends Controller
             'recordsTotal'    => $totalRecords,
             'recordsFiltered' => $totalRecords,
             'data'            => $data->map(function ($item) {
+                $groupName = optional($item->farmerGroup)->name 
+                    ?? (optional(optional($item->farmer)->farmerGroup)->name 
+                    ?? (optional($item->farmer)->farmer_group ?? '-'));
+
+                $districtName = optional(optional(optional($item->farmer)->subdistrict)->district)->name 
+                    ?: (optional(optional(optional($item->farmerGroup)->subdistrict)->district)->name ?: '-');
+
+                $subdistrictName = optional(optional($item->farmer)->subdistrict)->name 
+                    ?: (optional(optional($item->farmerGroup)->subdistrict)->name ?: '-');
+
+                $districtId = optional(optional(optional($item->farmer)->subdistrict)->district)->id 
+                    ?? optional(optional(optional($item->farmerGroup)->subdistrict)->district)->id;
+
+                $subdistrictId = optional(optional($item->farmer)->subdistrict)->id 
+                    ?? optional(optional($item->farmerGroup)->subdistrict)->id;
+
+                $farmerName = optional($item->farmer)->name ?: '-';
+                $farmerNik  = optional($item->farmer)->nik ?: '-';
+
                 return [
                     'id'                      => $item->id,
                     'farmer_id'               => $item->farmer_id ?? '',
                     'program_id'              => $item->program_id ?? '',
-                    'farmer_name'             => optional($item->farmer)->name ?? '',
-                    'farmer_nik'              => optional($item->farmer)->nik ?? '',
-                    'farmer_group'            => optional(optional($item->farmer)->farmerGroup)->name ?? (optional($item->farmer)->farmer_group ?? ''),
-                    'district'                => optional(optional(optional($item->farmer)->subdistrict)->district)->name ?? '',
-                    'subdistrict'             => optional(optional($item->farmer)->subdistrict)->name ?? '',
-                    'subdistrict_id'          => optional(optional($item->farmer)->subdistrict)->id ?? null,
-                    'district_id'             => optional(optional(optional($item->farmer)->subdistrict)->district)->id ?? null,
-                    'program_name'            => optional($item->program)->name ?? '',
-                    'program_color'           => optional($item->program)->color ?? '#3caea3',
+                    'farmer_name'             => $farmerName,
+                    'farmer_nik'              => $farmerNik,
+                    'farmer_group'            => $groupName,
+                    'district'                => $districtName,
+                    'subdistrict'             => $subdistrictName,
+                    'subdistrict_id'          => $subdistrictId,
+                    'district_id'             => $districtId,
+                    'program_name'            => optional($item->program)->name ?? '-',
+                    'program_color'           => optional($item->program)->color ?? '#059669',
                     'unit'                    => $item->unit,
                     'year'                    => $item->year,
                     'status'                  => $item->status,
                     'satuan'                  => $item->satuan,
                     'koordinat'               => $item->koordinat,
-                    'farmer_group_coordinate' => optional(optional($item->farmer)->farmerGroup)->coordinate ?: (
-                        optional(FarmerGroup::where('name', optional($item->farmer)->farmer_group)->first())->coordinate ?? ''
+                    'farmer_group_coordinate' => optional($item->farmerGroup)->coordinate ?: (
+                        optional(optional($item->farmer)->farmerGroup)->coordinate ?: (
+                            optional(FarmerGroup::where('name', optional($item->farmer)->farmer_group)->first())->coordinate ?? ''
+                        )
                     ),
-                    'subdistrict_coordinate'  => optional(optional($item->farmer)->subdistrict)->coordinate ?? '',
+                    'subdistrict_coordinate'  => optional(optional($item->farmer)->subdistrict)->coordinate 
+                        ?: (optional(optional($item->farmerGroup)->subdistrict)->coordinate ?? ''),
                     'picture'                 => $item->picture,
                     'officer_name'            => optional(optional(optional($item->farmer)->subdistrict)->user)->name ?? '-',
                 ];
@@ -185,7 +239,9 @@ class DataHelpController extends Controller
 
         $aggregate = DataHelper::query()
             ->leftJoin('farmers', 'farmers.id', '=', 'data_helps.farmer_id')
-            ->leftJoin('farmer_groups', 'farmer_groups.id', '=', 'farmers.farmer_group_id')
+            ->leftJoin('farmer_groups', function ($join) {
+                $join->on('farmer_groups.id', '=', DB::raw('COALESCE(data_helps.farmer_group_id, farmers.farmer_group_id)'));
+            })
             ->leftJoin('subdistricts', 'subdistricts.id', '=', 'farmers.id_subdistrict')
             ->leftJoin('districts', 'districts.id', '=', 'subdistricts.id_district')
             ->leftJoin('users as officers', 'officers.id', '=', 'subdistricts.user_id')
@@ -201,7 +257,7 @@ class DataHelpController extends Controller
             ->pluck('jumlah_petani', 'pid');
 
         $programQuery = Program::query()
-            ->select('id', 'name', 'color')
+            ->select('id', 'name', 'color', 'year')
             ->orderBy('name');
 
         if (!empty($selectedPrograms)) {
@@ -215,6 +271,7 @@ class DataHelpController extends Controller
                 'id'            => $program->id,
                 'name'          => $program->name,
                 'color'         => $program->color ?? '#007bff',
+                'year'          => $program->year,
                 'jumlah_petani' => (int) ($aggregate[$program->id] ?? 0),
             ];
         });

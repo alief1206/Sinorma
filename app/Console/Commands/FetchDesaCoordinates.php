@@ -47,7 +47,7 @@ class FetchDesaCoordinates extends Command
      */
     public function handle()
     {
-        $apiKey = env('GOOGLE_PLACES_API_KEY');
+        $apiKey = config('services.google.places_api_key') ?: env('GOOGLE_PLACES_API_KEY');
 
         if (empty($apiKey)) {
             $this->error('GOOGLE_PLACES_API_KEY tidak ditemukan di environment (.env). Pastikan key sudah diatur.');

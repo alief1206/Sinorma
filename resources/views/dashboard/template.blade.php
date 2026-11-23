@@ -20,12 +20,11 @@
 
 
 
-    <!-- 1. Font & Icons -->
-
-    <link href="https://use.fontawesome.com/releases/v5.0.6/css/all.css" rel="stylesheet">
-
+    <!-- 1. Font & Icons: Plus Jakarta Sans & FontAwesome 6 & Material Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
-
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" integrity="sha512-SnH5WK+bZxgPHs44uWIX+LLJAJ9/2PkPKZ5QiAj6Ta86w+fsb2TkcmfRyVX3pBnMFcV7oQPJkl9QevSCWr3W6A==" crossorigin="anonymous" referrerpolicy="no-referrer" />
 
 
@@ -75,8 +74,163 @@
 
 
     <!-- CSS Custom: Header Transparan Floating & Penyesuaian Layout -->
-
     <style>
+        /* ════════════════════════════════════════════════════
+           0. TIPOGRAFI MODERN: PLUS JAKARTA SANS & BASE RESET
+           ════════════════════════════════════════════════════ */
+        body, button, input, select, textarea, table, .table,
+        h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+        }
+
+        /* Latar Belakang Area Konten Utama: Soft Sage / Earthy Mint Green */
+        body,
+        .main-content,
+        .main-content-container,
+        .main-content-container.container-fluid {
+            background-color: #EDF2EE !important;
+        }
+
+        /* ════════════════════════════════════════════════════
+           0.1 HORIZONTAL SCROLLBAR BERSIH & VISIBLE UNTUK SEMUA TABEL
+           ════════════════════════════════════════════════════ */
+        .content-auto {
+            content-visibility: auto;
+            contain-intrinsic-size: auto none auto 400px;
+        }
+
+        .table-responsive-modern,
+        .table-responsive,
+        .table-main,
+        .dataTables_wrapper .dataTables_scrollBody {
+            overflow-x: auto !important;
+            display: block !important;
+            width: 100% !important;
+            -webkit-overflow-scrolling: touch !important;
+            scrollbar-width: thin !important;
+            scrollbar-color: #10b981 #f1f5f9 !important;
+        }
+
+        .table-responsive-modern::-webkit-scrollbar,
+        .table-responsive::-webkit-scrollbar,
+        .table-main::-webkit-scrollbar,
+        .dataTables_wrapper .dataTables_scrollBody::-webkit-scrollbar {
+            height: 9px !important;
+            width: 9px !important;
+        }
+
+        .table-responsive-modern::-webkit-scrollbar-track,
+        .table-responsive::-webkit-scrollbar-track,
+        .table-main::-webkit-scrollbar-track,
+        .dataTables_wrapper .dataTables_scrollBody::-webkit-scrollbar-track {
+            background: #f1f5f9 !important;
+            border-radius: 6px !important;
+        }
+
+        .table-responsive-modern::-webkit-scrollbar-thumb,
+        .table-responsive::-webkit-scrollbar-thumb,
+        .table-main::-webkit-scrollbar-thumb,
+        .dataTables_wrapper .dataTables_scrollBody::-webkit-scrollbar-thumb {
+            background: #10b981 !important;
+            border-radius: 6px !important;
+            border: 2px solid #f1f5f9 !important;
+        }
+
+        .table-responsive-modern::-webkit-scrollbar-thumb:hover,
+        .table-responsive::-webkit-scrollbar-thumb:hover,
+        .table-main::-webkit-scrollbar-thumb:hover,
+        .dataTables_wrapper .dataTables_scrollBody::-webkit-scrollbar-thumb:hover {
+            background: #059669 !important;
+        }
+
+        /* ════════════════════════════════════════════════════
+           0.2 TOMBOL HIJAU SOLID & KARTU MODERN STANDARD
+           ════════════════════════════════════════════════════ */
+        .btn-action-green,
+        .btn-success-solid {
+            background-color: #059669 !important;
+            border-color: #059669 !important;
+            color: #ffffff !important;
+            font-weight: 600 !important;
+            font-size: 0.85rem !important;
+            padding: 8px 16px !important;
+            border-radius: 8px !important;
+            box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25) !important;
+            transition: all 0.2s ease-in-out !important;
+            display: inline-flex;
+            align-items: center;
+            text-decoration: none !important;
+        }
+        .btn-action-green:hover,
+        .btn-success-solid:hover {
+            background-color: #047857 !important;
+            border-color: #047857 !important;
+            color: #ffffff !important;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(4, 120, 87, 0.35) !important;
+        }
+
+        .card-modern,
+        .card-table-clean,
+        .card-white-clean,
+        .hero-metric-card {
+            background: #ffffff !important;
+            border: 1px solid #e2e8f0 !important;
+            border-radius: 16px !important; /* rounded-2xl */
+            box-shadow: 0 4px 18px -2px rgba(11, 41, 23, 0.05) !important;
+            overflow: hidden;
+        }
+
+        /* ════════════════════════════════════════════════════
+           0.3 STANDARISASI TABEL: HEADER SOFT GREY-GREEN & LOOSE PADDING
+           ════════════════════════════════════════════════════ */
+        .table-farmers-clean,
+        .table-modern,
+        table.table {
+            border-collapse: separate !important;
+            border-spacing: 0 !important;
+            width: 100% !important;
+        }
+
+        .table-farmers-clean thead th,
+        .table-modern thead th,
+        .card-table-clean table thead th,
+        .card-modern table thead th,
+        table.dataTable thead th,
+        table.table thead th {
+            background-color: #EAEFEA !important;
+            color: #1e293b !important;
+            font-weight: 700 !important;
+            font-size: 0.8rem !important;
+            text-transform: uppercase !important;
+            letter-spacing: 0.6px !important;
+            padding: 13px 16px !important;
+            border-top: none !important;
+            border-bottom: 1.5px solid #cbd5e1 !important;
+            vertical-align: middle !important;
+            white-space: nowrap !important;
+        }
+
+        .table-farmers-clean tbody td,
+        .table-modern tbody td,
+        .card-table-clean table tbody td,
+        .card-modern table tbody td,
+        table.dataTable tbody td,
+        table.table tbody td {
+            padding: 13px 16px !important;
+            font-size: 0.86rem !important;
+            color: #334155 !important;
+            border-top: 1px solid #f1f5f9 !important;
+            border-bottom: none !important;
+            vertical-align: middle !important;
+        }
+
+        .table-farmers-clean tbody tr:hover,
+        .table-modern tbody tr:hover,
+        table.dataTable tbody tr:hover,
+        table.table tbody tr:hover {
+            background-color: #f8fafc !important;
+        }
 
         /* ════════════════════════════════════════════════════
            1. TOP NAVBAR SOLID PUTIH MODERN (STANDAR SAAS)
@@ -119,7 +273,7 @@
         }
 
         .main-navbar .nav-link:hover {
-            color: #0d9488 !important;
+            color: #059669 !important;
         }
 
         .main-navbar__search {
@@ -212,39 +366,39 @@
 
         @media (min-width: 768px) {
 
-            /* 1. Default (Sidebar TERBUKA: Lebar Otomatis min 240px & max 280px) */
+
+            /* 1. Default (Sidebar TERBUKA: LEBAR PROPORSIONAL 280px) */
+
 
             .main-sidebar,
-
             aside.main-sidebar {
-
-                width: max-content !important;
-
-                min-width: 240px !important;
-
+                width: 280px !important;
+                min-width: 280px !important;
                 max-width: 280px !important;
-
+                flex: 0 0 280px !important;
                 transform: translateX(0);
-
                 box-shadow: 0 0 15px rgba(0, 0, 0, 0.04) !important;
-
             }
 
 
 
-            /* 2. GESER KONTEN UTAMA SECARA FLEKSIBEL SESUAI LEBAR AKTUAL SIDEBAR */
+
+            /* 2. GESER KONTEN UTAMA AGAR NAIK PENUH KE ATAS DAN RAPI (280px) */
+
 
             .main-content,
 
             main.main-content {
 
-                margin-left: var(--sidebar-actual-width, 255px) !important;
 
-                width: calc(100% - var(--sidebar-actual-width, 255px)) !important;
+                margin-left: 280px !important;
 
-                max-width: calc(100% - var(--sidebar-actual-width, 255px)) !important;
+                width: calc(100% - 280px) !important;
 
-                flex: 0 0 calc(100% - var(--sidebar-actual-width, 255px)) !important;
+                max-width: calc(100% - 280px) !important;
+
+                flex: 0 0 calc(100% - 280px) !important;
+
 
                 padding-top: 0 !important;
 
@@ -290,33 +444,31 @@
 
 
 
-            /* Tata Letak Item Menu Sidebar: Flex, Teks Auto & Badge Rapi */
+
+            /* Tata letak item menu sidebar proporsional tanpa scroll horizontal */
+
+            .main-sidebar .nav-wrapper,
+            .sidebar-nav-scroll-wrapper {
+                overflow-x: hidden !important;
+                overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch !important;
+            }
+
+            .main-sidebar .nav {
+                min-width: 100% !important;
+                width: 100% !important;
+            }
 
             .main-sidebar .nav .nav-item .nav-link {
 
-                padding: 0.65rem 0.95rem !important;
+                padding: 0.62rem 0.85rem !important;
 
-                font-size: 0.83rem !important;
-
-                display: flex !important;
-
-                align-items: center !important;
-
-            }
-
-
-
-            .main-sidebar .nav .nav-item .nav-link > span:not(.sidebar-badge-pill) {
+                font-size: 0.835rem !important;
 
                 white-space: nowrap !important;
 
-                overflow: hidden !important;
+                width: 100% !important;
 
-                text-overflow: ellipsis !important;
-
-                flex: 1 1 auto !important;
-
-                min-width: 0 !important;
 
             }
 
@@ -326,19 +478,7 @@
 
                 margin-right: 10px !important;
 
-                flex-shrink: 0 !important;
 
-            }
-
-
-
-            .sidebar-badge-pill {
-
-                flex-shrink: 0 !important;
-
-                margin-left: 8px !important;
-
-                white-space: nowrap !important;
 
             }
 
@@ -355,6 +495,10 @@
             }
 
             .main-sidebar {
+
+                width: 280px !important;
+
+                max-width: 85vw !important;
 
                 transform: translateX(-100%);
 
@@ -943,6 +1087,62 @@
         .select2-container--default .select2-selection--single .select2-selection__clear:hover {
             color: #e11d48 !important;
         }
+
+        /* ════════════════════════════════════════════════════
+           GLOBAL SIDEBAR OVERRIDE (HIJAU TUA & ACTIVE STATE TANPA KOTAK PUTIH)
+           ════════════════════════════════════════════════════ */
+        .main-sidebar,
+        aside.main-sidebar,
+        .sidebar-sinorma-dark {
+            background-color: #064e3b !important;
+            background: #064e3b !important;
+            border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+        }
+
+        .main-sidebar .nav,
+        .main-sidebar .nav .nav-item,
+        .main-sidebar .nav-item {
+            background: transparent !important;
+            background-color: transparent !important;
+            box-shadow: none !important;
+            border: none !important;
+        }
+        .main-sidebar .nav .nav-item:hover,
+        .main-sidebar .nav-item:hover,
+        .main-sidebar .nav .nav-item.active,
+        .main-sidebar .nav-item.active {
+            background: transparent !important;
+            background-color: transparent !important;
+            box-shadow: none !important;
+        }
+
+        .main-sidebar .nav .nav-item .nav-link.active,
+        .main-sidebar .nav-item .nav-link.active,
+        .main-sidebar .nav .nav-item .nav-link:active,
+        .main-sidebar .nav-item .nav-link:active,
+        .main-sidebar .nav .nav-item .nav-link:focus,
+        .main-sidebar .nav-item .nav-link:focus,
+        .main-sidebar .nav .nav-item.active > .nav-link,
+        .main-sidebar .nav-item.active > .nav-link {
+            color: #ffffff !important;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+            background-color: #10b981 !important;
+            font-weight: 700 !important;
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.42), 0 2px 6px rgba(0, 0, 0, 0.15) !important;
+            border-radius: 16px !important; /* rounded-2xl pill container */
+            border: 1px solid rgba(255, 255, 255, 0.22) !important;
+            transform: translateY(-1px);
+        }
+        .main-sidebar .nav .nav-item .nav-link.active i,
+        .main-sidebar .nav-item .nav-link.active i,
+        .main-sidebar .nav .nav-item .nav-link:active i,
+        .main-sidebar .nav-item .nav-link:active i,
+        .main-sidebar .nav .nav-item .nav-link:focus i,
+        .main-sidebar .nav-item .nav-link:focus i,
+        .main-sidebar .nav .nav-item.active > .nav-link i,
+        .main-sidebar .nav-item.active > .nav-link i {
+            color: #ffffff !important;
+        }
     </style>
 
 
@@ -993,12 +1193,12 @@
                                 <ol class="breadcrumb m-0 p-0 bg-transparent align-items-center" style="font-size: 13px;">
                                     <li class="breadcrumb-item">
                                         <a href="{{ url('/dashboard') }}" class="text-secondary d-inline-flex align-items-center font-weight-medium" style="text-decoration: none; color: #64748b;">
-                                            <i class="fas fa-home mr-1.5" style="color: #94a3b8; font-size: 12px;"></i>
+                                            <i class="fas fa-home mr-1.5" style="color: #059669; font-size: 12px;"></i>
                                             <span>Utama</span>
                                         </a>
                                     </li>
                                     <li class="breadcrumb-item active d-inline-flex align-items-center" aria-current="page">
-                                        <span class="badge px-2.5 py-1 font-weight-bold" style="background-color: #f0fdfa; color: #0f766e; border: 1px solid #99f6e4; font-size: 12px; border-radius: 6px;">
+                                        <span class="badge px-2.5 py-1 font-weight-bold" style="background-color: #ecfdf5; color: #047857; border: 1.5px solid #a7f3d0; font-size: 12px; border-radius: 6px;">
                                             @yield('title', 'Dashboard')
                                         </span>
                                     </li>
@@ -1006,46 +1206,27 @@
                             </nav>
                         </div>
 
-                        <!-- 2. BAGIAN KANAN: Profil & Logo Banyuwangi -->
-
+                        <!-- 2. BAGIAN KANAN: Profil Pengguna (Admin Dinas Pertanian) & Logo -->
                         <ul class="navbar-nav border-left flex-row ml-auto">
-
                             <li class="nav-item dropdown">
-
-                                <a class="nav-link dropdown-toggle text-nowrap px-3" data-toggle="dropdown" href="#" role="button" aria-haspopup="true" aria-expanded="false">
-
-                                    
-
-                                    <!-- Menampilkan Logo Banyuwangi -->
-
-                                    <img class="user-avatar mr-2" src="/images/logo-banyuwangi.png" alt="Logo Banyuwangi" style="width: 35px; height: 35px; object-fit: contain;">
-
-                                    
-
-                                    <span class="d-none d-md-inline-block">{{ $user->name ?? 'Admin' }}</span>
-
+                                <a class="nav-link dropdown-toggle text-nowrap px-3 d-flex align-items-center" data-toggle="dropdown" href="#" role="button" aria-haspopup="true" aria-expanded="false">
+                                    <!-- Menampilkan Logo Banyuwangi / Avatar -->
+                                    <img class="user-avatar mr-2 rounded-circle border shadow-sm" src="/images/logo-banyuwangi.png" alt="Logo Banyuwangi" style="width: 34px; height: 34px; object-fit: contain; background: #ffffff; padding: 2px;">
+                                    <div class="d-none d-md-flex flex-column text-left mr-1" style="line-height: 1.2;">
+                                        <span class="font-weight-bold text-dark" style="font-size: 13px;">{{ $user->name ?? 'Admin Dinas Pertanian' }}</span>
+                                        <span class="text-muted" style="font-size: 10.5px; font-weight: 500;">Admin Dinas Pertanian</span>
+                                    </div>
                                 </a>
-
-                                <div class="dropdown-menu dropdown-menu-small">
-
-                                    <a class="dropdown-item" href="#" data-toggle="modal" data-target="#profile">
-
-                                        <i class="material-icons">&#xE7FD;</i> Profile
-
+                                <div class="dropdown-menu dropdown-menu-small dropdown-menu-right">
+                                    <a class="dropdown-item" href="{{ route('dashboard.profile') }}">
+                                        <i class="material-icons">&#xE7FD;</i> Profile Saya
                                     </a>
-
                                     <div class="dropdown-divider"></div>
-
                                     <a class="dropdown-item text-danger btn-logout" href="javascript:void(0)">
-
                                         <i class="material-icons text-danger">&#xE879;</i> Logout
-
                                     </a>
-
                                 </div>
-
                             </li>
-
                         </ul>
 
                         <nav class="nav">
@@ -1118,9 +1299,7 @@
 
 
 
-    <!-- 2. Popper.js & Bootstrap 4 Bundle -->
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/popper.js/1.14.3/umd/popper.min.js" integrity="sha384-ZMP7rVo3mIykV+2+9J3UJ46jBk0WLaUAdn689aCwoqbBJiSnjAK/l8WvCWPIPm49" crossorigin="anonymous"></script>
+    <!-- 2. Bootstrap 4 Bundle (Sudah termasuk Popper.js secara native) -->
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js" integrity="sha384-Fy6S3B9q64WdZWQUiU+q4/2Lc9npb8tCaSX9FK7E8HnRr0Jz8D6OP9dO5Vg3Q9ct" crossorigin="anonymous"></script>
 
@@ -1149,8 +1328,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.7.1/Chart.min.js"></script>
 
     <script src="https://unpkg.com/shards-ui@latest/dist/js/shards.min.js"></script>
-
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sharrre/2.0.1/jquery.sharrre.min.js"></script>
 
     <script src="{{ url('assets/scripts/extras.1.1.0.min.js') }}"></script>
 
@@ -1227,8 +1404,6 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/js/lightbox.min.js"></script>
 
     <script src="{{ url('assets/scripts/file-upload.js') }}"></script>
-
-    <script async defer src="https://buttons.github.io/buttons.js"></script>
 
 
 

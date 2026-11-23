@@ -71,24 +71,29 @@ class FarmerGroupController extends Controller
         $groupIds = $groups->pluck('id')->toArray();
         $spatialStatuses = [];
         if (!empty($groupIds)) {
-            $spatialStatuses = DB::table('farmer_groups as fg')
-                ->whereIn('fg.id', $groupIds)
-                ->leftJoin('subdistricts as sd', 'sd.id', '=', 'fg.id_subdistrict')
-                ->leftJoin('subdistrict_boundaries as sb', 'sb.subdistrict_id', '=', 'fg.id_subdistrict')
-                ->groupBy('fg.id', 'fg.coordinate', 'sd.coordinate')
-                ->select(
-                    'fg.id',
-                    DB::raw("
-                        CASE 
-                            WHEN fg.coordinate IS NULL OR fg.coordinate = '' OR fg.coordinate = 'Belum ada koordinat' THEN 'unassigned'
-                            WHEN sd.coordinate IS NOT NULL AND REPLACE(fg.coordinate, ' ', '') = REPLACE(sd.coordinate, ' ', '') THEN 'default_village'
-                            WHEN MAX(CASE WHEN sb.geom IS NOT NULL AND fg.geom IS NOT NULL AND ST_Contains(sb.geom, fg.geom) THEN 1 ELSE 0 END) = 1 THEN 'inside'
-                            ELSE 'outside'
-                        END as coord_status
-                    ")
-                )
-                ->pluck('coord_status', 'id')
-                ->toArray();
+            try {
+                $spatialStatuses = DB::table('farmer_groups as fg')
+                    ->whereIn('fg.id', $groupIds)
+                    ->leftJoin('subdistricts as sd', 'sd.id', '=', 'fg.id_subdistrict')
+                    ->leftJoin('subdistrict_boundaries as sb', 'sb.subdistrict_id', '=', 'fg.id_subdistrict')
+                    ->groupBy('fg.id', 'fg.coordinate', 'sd.coordinate')
+                    ->select(
+                        'fg.id',
+                        DB::raw("
+                            CASE 
+                                WHEN fg.coordinate IS NULL OR fg.coordinate = '' OR fg.coordinate = 'Belum ada koordinat' THEN 'unassigned'
+                                WHEN sd.coordinate IS NOT NULL AND REPLACE(fg.coordinate, ' ', '') = REPLACE(sd.coordinate, ' ', '') THEN 'default_village'
+                                WHEN MAX(CASE WHEN sb.geom IS NOT NULL AND fg.geom IS NOT NULL AND ST_Contains(ST_SRID(sb.geom, 0), ST_SRID(fg.geom, 0)) THEN 1 ELSE 0 END) = 1 THEN 'inside'
+                                ELSE 'outside'
+                            END as coord_status
+                        ")
+                    )
+                    ->pluck('coord_status', 'id')
+                    ->toArray();
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning('Gagal menghitung spatial status poktan: ' . $e->getMessage());
+                $spatialStatuses = [];
+            }
         }
 
         return response()->json([
@@ -372,7 +377,7 @@ class FarmerGroupController extends Controller
                 sd.id,
                 sd.name as subdistrict_name,
                 d.name as district_name,
-                COALESCE(MAX(CASE WHEN sb.geom IS NOT NULL AND ST_Contains(sb.geom, ST_PointFromText(?, 4326)) THEN 1 ELSE 0 END), 0) as is_inside
+                COALESCE(MAX(CASE WHEN sb.geom IS NOT NULL AND ST_Contains(ST_SRID(sb.geom, 0), ST_SRID(ST_PointFromText(?, 4326), 0)) THEN 1 ELSE 0 END), 0) as is_inside
             FROM subdistricts sd
             LEFT JOIN districts d ON d.id = sd.id_district
             LEFT JOIN subdistrict_boundaries sb ON sb.subdistrict_id = sd.id
