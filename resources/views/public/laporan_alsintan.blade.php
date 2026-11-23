@@ -461,6 +461,25 @@
                             <i class="fas fa-info-circle section-tooltip-icon ml-2" data-toggle="tooltip" data-placement="top" title="Pilih kecamatan, desa, dan masukkan nama kelompok tani pemanfaat sesuai lokasi unit alsintan"></i>
                         </div>
 
+                        <!-- Input NIK Pemohon & Auto-Fetch Petani (e-RDKK) -->
+                        <div class="form-group mb-3 p-3 rounded-lg border bg-light">
+                            <label class="form-label-custom d-flex justify-content-between align-items-center mb-1">
+                                <span><i class="fas fa-id-card text-success mr-1"></i> NIK Pemohon (Petani Terdaftar) <span class="required-star">*</span></span>
+                                <small class="text-muted"><i class="fas fa-bolt text-warning mr-1"></i> Auto-fill Identitas & Batas Luas Lahan</small>
+                            </label>
+                            <div class="input-group">
+                                <input type="number" id="inputNikPemohon" name="nik" class="form-control form-control-custom font-weight-bold" placeholder="Ketik 16 Digit NIK Anda untuk Cek Hak Pinjam..." required>
+                                <div class="input-group-append">
+                                    <button class="btn btn-success font-weight-bold" type="button" id="btnCekNikPemohon">
+                                        <i class="fas fa-search mr-1"></i> Verifikasi Petani
+                                    </button>
+                                </div>
+                            </div>
+                            <small id="feedbackNikPemohon" class="form-text mt-1 text-muted">
+                                Masukkan NIK Anda. Sistem akan memverifikasi kepemilikan lahan sah dari database e-RDKK Kabupaten Banyuwangi.
+                            </small>
+                        </div>
+
                         <!-- Baris 1: 3 Kolom Sama Lebar (Kecamatan, Desa, Kelompok Tani) -->
                         <div class="form-row">
                             <div class="form-group col-12 col-md-4 mb-3">
@@ -514,8 +533,14 @@
                         <!-- Baris 2: 3 Kolom Sama Lebar (Total Area, Kondisi Fisik, Biaya Sewa) -->
                         <div class="form-row">
                             <div class="form-group col-12 col-md-4 mb-3">
-                                <label class="form-label-custom">Total Area Dikerjakan (Ha) <span class="required-star">*</span></label>
-                                <input type="number" step="0.01" name="total_area" class="form-control form-control-custom w-100" placeholder="Misal: 12.5" required>
+                                <label class="form-label-custom d-flex justify-content-between align-items-center">
+                                    <span>Total Luas Lahan (Ha) <span class="required-star">*</span></span>
+                                    <span id="badgeMaxLahan" class="badge badge-success px-2 py-1" style="display: none; font-size: 0.72rem;">Maks: - Ha</span>
+                                </label>
+                                <input type="number" step="0.01" id="inputTotalArea" name="total_area" class="form-control form-control-custom w-100" placeholder="Misal: 0.50" required>
+                                <small id="feedbackTotalArea" class="form-text small text-danger font-weight-bold d-none">
+                                    <i class="fas fa-exclamation-triangle mr-1"></i> Luas melebihi kuota lahan sah terdaftar!
+                                </small>
                             </div>
                             <div class="form-group col-12 col-md-4 mb-3">
                                 <label class="form-label-custom">Kondisi Fisik Alsintan <span class="required-star">*</span></label>
@@ -534,7 +559,7 @@
                         <!-- Pengguna dan Lokasi Kerja -->
                         <div class="form-group mb-3">
                             <label class="form-label-custom">Pengguna dan Lokasi Kerja <span class="required-star">*</span></label>
-                            <textarea name="user_and_location" rows="2" class="form-control form-control-custom w-100" placeholder="Sebutkan blok sawah/wilayah dan anggota petani yang dilayani unit ini..." required></textarea>
+                            <textarea id="inputUserAndLocation" name="user_and_location" rows="2" class="form-control form-control-custom w-100" placeholder="Sebutkan blok sawah/wilayah dan anggota petani yang dilayani unit ini..." required></textarea>
                         </div>
 
                         <!-- Perawatan / Servis -->
@@ -703,6 +728,161 @@
             } else {
                 subSelect.empty().append('<option value="">Pilih Desa...</option>').prop('disabled', true);
             }
+        });
+
+        // ========================================================
+        // 2B. AUTO-VERIFIKASI NIK PETANI & VALIDASI BATAS LUAS LAHAN
+        // ========================================================
+        window.maxRegisteredLandArea = 0;
+
+        function verifikasiNikPetani() {
+            let nikVal = $.trim($('#inputNikPemohon').val());
+            if (!nikVal) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'NIK Kosong',
+                    text: 'Silakan ketik 16 digit NIK Anda terlebih dahulu.',
+                    confirmButtonColor: '#047857'
+                });
+                return;
+            }
+
+            let btn = $('#btnCekNikPemohon');
+            let origHtml = btn.html();
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Memeriksa...');
+            $('#feedbackNikPemohon').html('<span class="text-info"><i class="fas fa-spinner fa-spin mr-1"></i> Menghubungkan ke basis data e-RDKK...</span>');
+
+            $.ajax({
+                url: "{{ route('layanan-mandiri.cek-petani') }}",
+                type: 'POST',
+                data: JSON.stringify({ nik: nikVal }),
+                contentType: 'application/json',
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(res) {
+                    btn.prop('disabled', false).html(origHtml);
+                    if (res.success) {
+                        // 1. Auto-fill data identitas
+                        if (res.farmer_group) $('#inputPoktan').val(res.farmer_group);
+                        if (res.name) {
+                            let locStr = res.name + ' (NIK: ' + (res.masked_nik || nikVal) + ')';
+                            if (res.subdistricts) locStr += ' - Lahan Desa ' + res.subdistricts;
+                            $('#inputUserAndLocation').val(locStr);
+                        }
+
+                        // 2. Auto-select Kecamatan & Desa
+                        if (res.districts) {
+                            $('#inputDistrict option').filter(function() {
+                                return $(this).text().trim().toLowerCase() === res.districts.toLowerCase();
+                            }).prop('selected', true);
+
+                            let districtId = $('#inputDistrict').find(':selected').data('id');
+                            let params = districtId ? { id_district: districtId } : { district: res.districts };
+
+                            $.ajax({
+                                url: "{{ url('/api/subdistric') }}",
+                                type: 'GET',
+                                data: params,
+                                success: function(subRes) {
+                                    let subSelect = $('#inputSubdistrict');
+                                    subSelect.empty().append('<option value="">Pilih Desa...</option>');
+                                    let dataList = subRes.data ? subRes.data : subRes;
+                                    $.each(dataList, function(i, item) {
+                                        let isSel = (res.subdistricts && item.name.toLowerCase() === res.subdistricts.toLowerCase());
+                                        subSelect.append(`<option value="${item.name}" ${isSel ? 'selected' : ''}>${item.name}</option>`);
+                                    });
+                                    subSelect.prop('disabled', false);
+                                }
+                            });
+                        }
+
+                        // 3. Set batas luas lahan terdaftar
+                        let maxArea = parseFloat(res.max_allowed_area || res.total_land_area || res.land_area || 0);
+                        window.maxRegisteredLandArea = maxArea;
+
+                        if (maxArea > 0) {
+                            $('#badgeMaxLahan').text('Maks e-RDKK: ' + maxArea.toFixed(2) + ' Ha').fadeIn();
+                            $('#feedbackNikPemohon').html(
+                                `<span class="text-success font-weight-bold"><i class="fas fa-check-circle"></i> Petani Terverifikasi: <strong>${res.name}</strong> (${res.masked_nik}) &bull; Poktan: <strong>${res.farmer_group || '-'}</strong> &bull; Kuota Garapan Sah: <strong>${maxArea.toFixed(2)} Ha</strong></span>`
+                            );
+                        } else {
+                            $('#badgeMaxLahan').hide();
+                            $('#feedbackNikPemohon').html(
+                                `<span class="text-success font-weight-bold"><i class="fas fa-check-circle"></i> Petani Terverifikasi: <strong>${res.name}</strong> (${res.masked_nik}) &bull; Poktan: <strong>${res.farmer_group || '-'}</strong></span>`
+                            );
+                        }
+
+                        // Jalankan validasi luas lahan jika sudah diisi sebelumnya
+                        cekBatasLuasLahan();
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Data Petani Ditemukan!',
+                            html: `<strong>${res.name}</strong> terdaftar di Poktan <strong>${res.farmer_group || '-'}</strong>.<br>Batas luas kepemilikan lahan sah Anda: <strong>${maxArea > 0 ? maxArea.toFixed(2) + ' Ha' : 'Sesuai Pengajuan'}</strong>.`,
+                            confirmButtonColor: '#047857'
+                        });
+                    } else {
+                        window.maxRegisteredLandArea = 0;
+                        $('#badgeMaxLahan').hide();
+                        $('#feedbackNikPemohon').html('<span class="text-danger"><i class="fas fa-times-circle"></i> NIK tidak ditemukan dalam pangkalan data e-RDKK Kabupaten Banyuwangi.</span>');
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Petani Tidak Terdaftar',
+                            text: 'NIK Anda belum tercatat dalam data definitif kelompok tani e-RDKK. Silakan hubungi Penyuluh Pertanian Lapangan (PPL) setempat.',
+                            confirmButtonColor: '#dc3545'
+                        });
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).html(origHtml);
+                    window.maxRegisteredLandArea = 0;
+                    $('#badgeMaxLahan').hide();
+                    $('#feedbackNikPemohon').html('<span class="text-danger"><i class="fas fa-exclamation-triangle"></i> Gagal memverifikasi NIK. Pastikan koneksi internet stabil.</span>');
+                }
+            });
+        }
+
+        // Listener tombol dan auto-check saat 16 digit terketik
+        $('#btnCekNikPemohon').on('click', function() {
+            verifikasiNikPetani();
+        });
+
+        $('#inputNikPemohon').on('input', function() {
+            let val = $(this).val();
+            if (val.length === 16) {
+                verifikasiNikPetani();
+            }
+        });
+
+        // 2C. REAL-TIME VALIDASI LUAS LAHAN YANG DIAJUKAN TERHADAP KUOTA e-RDKK
+        function cekBatasLuasLahan() {
+            let areaVal = parseFloat($('#inputTotalArea').val());
+            if (isNaN(areaVal) || areaVal <= 0) {
+                $('#inputTotalArea').removeClass('is-invalid');
+                $('#feedbackTotalArea').addClass('d-none');
+                $('#btnSubmitLaporan').prop('disabled', false);
+                return;
+            }
+
+            if (window.maxRegisteredLandArea > 0) {
+                let maxToleransi = parseFloat((window.maxRegisteredLandArea * 1.05).toFixed(2)); // Toleransi 5%
+                if (areaVal > maxToleransi) {
+                    $('#inputTotalArea').addClass('is-invalid');
+                    $('#feedbackTotalArea').removeClass('d-none').html(
+                        `<i class="fas fa-exclamation-triangle mr-1"></i> <strong>Pengajuan Ditolak!</strong> Luas yang Anda ajukan (<strong>${areaVal} Ha</strong>) melebihi batas kepemilikan lahan sah Anda di e-RDKK (<strong>${window.maxRegisteredLandArea.toFixed(2)} Ha</strong>)!`
+                    );
+                    $('#btnSubmitLaporan').prop('disabled', true);
+                } else {
+                    $('#inputTotalArea').removeClass('is-invalid');
+                    $('#feedbackTotalArea').addClass('d-none');
+                    $('#btnSubmitLaporan').prop('disabled', false);
+                }
+            }
+        }
+
+        $('#inputTotalArea').on('input change', function() {
+            cekBatasLuasLahan();
         });
 
         // ========================================================

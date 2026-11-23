@@ -6,6 +6,7 @@ use App\Exports\AlsintanReportExport;
 use App\Models\AlsintanReport;
 use App\Models\AssistanceVoucher;
 use App\Models\District;
+use App\Models\Farmer;
 use App\Models\Subdistrict;
 use App\Services\VoucherSecurityService;
 use Illuminate\Http\JsonResponse;
@@ -382,6 +383,7 @@ class AlsintanReportController extends Controller
     public function publicStore(Request $request): JsonResponse
     {
         $validator = Validator::make($request->all(), [
+            'nik'               => 'nullable|string|max:25',
             'alsintan_name'     => 'required|string|max:255',
             'district'          => 'required_without:kecamatan|string|max:100',
             'kecamatan'         => 'sometimes|string|max:100',
@@ -390,7 +392,7 @@ class AlsintanReportController extends Controller
             'kelompok_tani'     => 'required|string|max:255',
             'start_date'        => 'required|date',
             'end_date'          => 'required|date|after_or_equal:start_date',
-            'total_area'        => 'required|numeric|min:0',
+            'total_area'        => 'required|numeric|min:0.01',
             'condition'         => 'required|in:Baik,Rusak Ringan,Rusak Berat',
             'maintenance_done'  => 'required|string',
             'user_and_location' => 'required|string',
@@ -425,7 +427,25 @@ class AlsintanReportController extends Controller
         $userAndLocation = strip_tags(trim((string)$request->user_and_location));
         $description     = $request->filled('description') ? strip_tags(trim((string)$request->description)) : null;
 
-        // Validasi Konflik Jadwal: Cegah tabrakan booking pada unit & poktan yang sama dalam rentang tanggal yang bersinggungan
+        // 1. Validasi Batas Luas Lahan Terdaftar di e-RDKK (Jika NIK disediakan)
+        $farmer = null;
+        if ($request->filled('nik')) {
+            $farmer = Farmer::where('nik', trim($request->nik))->first();
+            if ($farmer) {
+                $registeredMax = (float)($farmer->total_land_area ?: $farmer->land_area ?: 0);
+                if ($registeredMax > 0) {
+                    $allowedLimit = round($registeredMax * 1.05, 2); // Toleransi 5%
+                    if ((float)$request->total_area > $allowedLimit) {
+                        return response()->json([
+                            'status'  => false,
+                            'message' => "Pengajuan peminjaman ditolak! Luas lahan yang Anda ajukan ({$request->total_area} Ha) melebihi batas luas kepemilikan lahan sah Anda yang terdaftar pada sistem ({$registeredMax} Ha). Harap sesuaikan permohonan dengan luas lahan garapan Anda.",
+                        ], 422);
+                    }
+                }
+            }
+        }
+
+        // 2. Validasi Konflik Jadwal: Cegah tabrakan booking pada unit & poktan yang sama dalam rentang tanggal yang bersinggungan
         $hasConflict = AlsintanReport::where('alsintan_name', $alsintanName)
             ->where('kelompok_tani', $kelompokTani)
             ->where('status_verifikasi', '!=', 'Ditolak')
@@ -468,17 +488,17 @@ class AlsintanReportController extends Controller
 
         // Terbitkan Tiket / Voucher Peminjaman Traktor Mandiri secara otomatis
         $voucherCode = VoucherSecurityService::generateCode('PEMINJAMAN_TRAKTOR');
-        $targetLoc = "Desa {$desa}, Kec. {$kecamatan} - {$kelompokTani}";
+        $targetLoc = "Desa {$desa}, Kec. {$kecamatan} - {$kelompokTani}" . ($farmer ? " (NIK: " . VoucherSecurityService::maskNik($farmer->nik) . ")" : "");
         $signature = VoucherSecurityService::generateSignature(
             $voucherCode,
-            null,
+            optional($farmer)->id,
             'PEMINJAMAN_TRAKTOR',
             $targetLoc
         );
 
         $voucher = AssistanceVoucher::create([
             'voucher_code'      => $voucherCode,
-            'farmer_id'         => null,
+            'farmer_id'         => optional($farmer)->id,
             'voucher_type'      => 'PEMINJAMAN_TRAKTOR',
             'reference_id'      => $report->id,
             'item_name'         => $alsintanName,

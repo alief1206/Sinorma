@@ -48,8 +48,15 @@ Route::get('/welcome', function () {
     return view('welcome');
 })->name('welcome');
 
-Route::post('/search-nik', [SearchController::class, 'searchByNik'])
-    ->middleware(['check.token', 'permission:1,2', 'throttle:20,1']);
+// ROUTE LAYANAN MANDIRI PETANI (PUBLIK / TANPA LOGIN)
+Route::post('/search-nik', [SearchController::class, 'searchByNik'])->middleware('throttle:30,1');
+Route::post('/layanan-mandiri/cek-petani', [SearchController::class, 'searchByNik'])->middleware('throttle:30,1')->name('layanan-mandiri.cek-petani');
+Route::post('/layanan-mandiri/generate-voucher-pupuk', [SearchController::class, 'generatePublicVoucher'])->middleware('throttle:20,1')->name('layanan-mandiri.generate-voucher-pupuk');
+
+// ROUTE KIOS PENGECER PUPUK RESMI (SCAN & TEBUS VOUCHER)
+Route::get('/kios/scan-voucher', [SearchController::class, 'kioskScanPage'])->name('kios.scan-page');
+Route::post('/kios/verify-voucher', [DataHelpController::class, 'verifyVoucher'])->middleware('throttle:30,1')->name('kios.verify-voucher');
+Route::post('/kios/redeem-voucher', [DataHelpController::class, 'redeemVoucher'])->middleware('throttle:20,1')->name('kios.redeem-voucher');
 
 Route::middleware('check.token')->group(function () {
     Route::get('/auth/login', function () {

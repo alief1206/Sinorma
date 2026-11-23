@@ -452,6 +452,60 @@
             transform: translateY(-1px) scale(0.99);
         }
 
+        .btn-gradient-gold-mandiri {
+            background: linear-gradient(135deg, #d97706 0%, #b45309 50%, #78350f 100%);
+            border: 1px solid rgba(253, 230, 138, 0.4);
+            color: #ffffff !important;
+            font-weight: 800;
+            font-size: 1.05rem;
+            letter-spacing: 0.2px;
+            padding: 16px 36px;
+            border-radius: 14px;
+            text-align: center;
+            text-decoration: none !important;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 280px;
+            box-shadow: 0 10px 25px -4px rgba(217, 119, 6, 0.45), 0 4px 12px -2px rgba(120, 53, 15, 0.35);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .btn-gradient-gold-mandiri:hover {
+            transform: translateY(-3px) scale(1.01);
+            box-shadow: 0 16px 35px -5px rgba(245, 158, 11, 0.6), 0 8px 20px -3px rgba(120, 53, 15, 0.45);
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #92400e 100%);
+            color: #ffffff !important;
+        }
+
+        .btn-gradient-gold-mandiri:active {
+            transform: translateY(-1px) scale(0.99);
+        }
+
+        /* Printable Slip CSS */
+        @media print {
+            body * {
+                visibility: hidden !important;
+            }
+            #printableVoucherArea, #printableVoucherArea * {
+                visibility: visible !important;
+            }
+            #printableVoucherArea {
+                position: absolute !important;
+                left: 0 !important;
+                top: 0 !important;
+                width: 100% !important;
+                margin: 0 !important;
+                padding: 10px !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+
         /* Tombol QR Code Frosted Glass */
         .btn-qr-scan-glass {
             background: rgba(255, 255, 255, 0.08);
@@ -1102,7 +1156,7 @@
          1. HEADER NAVIGASI (Minimalis & Bersih: Identitas Instansi)
     ============================================================= -->
     <header class="header-solid-dark">
-        <div class="container d-flex align-items-center">
+        <div class="container d-flex align-items-center justify-content-between">
             
             <!-- Sisi Kiri: Logo Pemkab Banyuwangi & Logo SINORMATANI -->
             <a href="{{ url('/') }}" class="header-brand-wrap">
@@ -1117,6 +1171,19 @@
                     <div class="header-brand-sub">Dinas Pertanian dan Pangan &bull; SINORMATANI</div>
                 </div>
             </a>
+
+            <!-- Sisi Kanan: Menu Cepat Layanan Mandiri Petani & Kios -->
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-warning btn-sm rounded-pill fw-bold text-dark px-3 py-1 shadow-sm" data-bs-toggle="modal" data-bs-target="#modalLayananMandiriPupuk">
+                    <i class="fas fa-ticket-alt me-1 text-dark"></i> E-Voucher Pupuk
+                </button>
+                <a href="{{ route('alsintan.public.create') }}" class="btn btn-outline-success btn-sm rounded-pill fw-bold text-white px-3 py-1">
+                    <i class="fas fa-tractor me-1 text-success"></i> Pinjam Traktor
+                </a>
+                <a href="{{ route('kios.scan-page') }}" class="btn btn-outline-light btn-sm rounded-pill fw-bold px-2 py-1" title="Portal Kios Pengecer Resmi">
+                    <i class="fas fa-store text-warning"></i> <span class="d-none d-lg-inline">Kios</span>
+                </a>
+            </div>
 
         </div>
     </header>
@@ -1196,10 +1263,17 @@
 
                     <!-- Tombol 2: Buka Form Laporan Alsintan (Publik) - Gradasi Earthy Green Harmonis -->
                     <a href="{{ route('alsintan.public.create') }}" class="btn-gradient-earthy-secondary">
-                        <i class="fas fa-file-signature me-2"></i>
-                        <span>Form Laporan Alsintan</span>
-                        <i class="fas fa-tractor ms-2"></i>
+                        <i class="fas fa-tractor me-2"></i>
+                        <span>Layanan Pinjam Alsintan</span>
+                        <i class="fas fa-arrow-right ms-2 btn-arrow-icon"></i>
                     </a>
+
+                    <!-- Tombol 3: Terbitkan E-Voucher Pupuk Subsidi (Mandiri) -->
+                    <button type="button" class="btn-gradient-gold-mandiri" data-bs-toggle="modal" data-bs-target="#modalLayananMandiriPupuk">
+                        <i class="fas fa-ticket-alt me-2 text-warning"></i>
+                        <span>Terbitkan E-Voucher Pupuk</span>
+                        <i class="fas fa-barcode ms-2"></i>
+                    </button>
                 </div>
 
                 <!-- Tombol Scan QR Code Pelaporan Cepat (Frosted Glass Pill) -->
@@ -1889,11 +1963,181 @@
     </div>
 
     <!-- =============================================================
-         SCRIPTS: Bootstrap 5, Leaflet JS, SweetAlert2
+         MODAL 1: FORM PENERBITAN MANDIRI E-VOUCHER PUPUK SUBSIDI
     ============================================================= -->
+    <div class="modal fade" id="modalLayananMandiriPupuk" tabindex="-1" aria-labelledby="modalLayananMandiriPupukLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px;">
+                <div class="modal-header border-bottom-0 pb-0 pt-4 px-4">
+                    <h5 class="modal-title fw-bold" id="modalLayananMandiriPupukLabel">
+                        <i class="fas fa-ticket-alt text-warning me-2"></i> Layanan Mandiri E-Voucher Pupuk
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="alert alert-success d-flex align-items-center mb-3 py-2 px-3 small border-0 bg-success-subtle text-success-emphasis" style="border-radius: 12px;">
+                        <i class="fas fa-shield-alt fs-5 me-2 text-success"></i>
+                        <div>
+                            Verifikasi instan basis data <strong>e-RDKK Kabupaten Banyuwangi</strong>. Barcode &amp; QR Code terbit langsung tanpa birokrasi.
+                        </div>
+                    </div>
+
+                    <form id="formGenerateVoucherMandiri">
+                        <!-- Input NIK -->
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-dark small mb-1">
+                                <i class="fas fa-id-card text-success me-1"></i> Nomor Induk Kependudukan (NIK) <span class="text-danger">*</span>
+                            </label>
+                            <input type="number" id="inputVoucherNik" name="nik" class="form-control fw-bold form-control-lg font-monospace" placeholder="Ketik 16 Digit NIK Anda..." required>
+                            <small class="text-muted" style="font-size: 0.76rem;">Pastikan 16 digit sesuai e-KTP kepala keluarga/petani terdaftar.</small>
+                        </div>
+
+                        <!-- Input Nama Petani -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold text-dark small mb-1">
+                                <i class="fas fa-user text-success me-1"></i> Nama Lengkap Petani <span class="text-danger">*</span>
+                            </label>
+                            <input type="text" id="inputVoucherNama" name="name" class="form-control form-control-lg fw-semibold" placeholder="Nama lengkap sesuai KTP..." required>
+                            <small class="text-muted" style="font-size: 0.76rem;">Nama pemegang hak alokasi pupuk bersubsidi.</small>
+                        </div>
+
+                        <button type="submit" class="btn btn-success fw-bold w-100 py-3 rounded-3 shadow-sm" id="btnSubmitVoucherMandiri">
+                            <i class="fas fa-barcode me-2"></i> Periksa Hak &amp; Terbitkan E-Voucher
+                        </button>
+                    </form>
+
+                    <div class="text-center mt-3 pt-2 border-top">
+                        <small class="text-muted">
+                            Pemilik Kios Pengecer Resmi? 
+                            <a href="{{ route('kios.scan-page') }}" class="text-success fw-bold text-decoration-none">
+                                <i class="fas fa-store me-1"></i> Buka Portal Scanner Kios
+                            </a>
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================================================
+         MODAL 2: SLIP RESMI E-VOUCHER PUPUK SUBSIDI (BARCODE & QR CODE)
+    ============================================================= -->
+    <div class="modal fade" id="modalSlipVoucherPupuk" tabindex="-1" aria-labelledby="modalSlipVoucherPupukLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-md">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 20px; overflow: hidden;">
+                <div class="modal-header bg-success text-white py-3 px-4">
+                    <h5 class="modal-title fw-bold" id="modalSlipVoucherPupukLabel">
+                        <i class="fas fa-certificate me-2 text-warning"></i> E-Voucher Pupuk Bersubsidi Sah
+                    </h5>
+                    <button type="button" class="btn-close btn-close-white no-print" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                
+                <div class="modal-body p-4 position-relative" id="printableVoucherArea">
+                    <!-- Kop Surat Tiket -->
+                    <div class="text-center border-bottom pb-3 mb-3">
+                        <div class="d-flex align-items-center justify-content-center gap-2 mb-1">
+                            <img src="/images/logo-banyuwangi.png" alt="Logo Banyuwangi" style="height: 42px;">
+                            <img src="/assets/images/logo-sinorma-crop.png" alt="Logo Sinorma" style="height: 32px;">
+                        </div>
+                        <h6 class="fw-bold text-uppercase mb-0 text-dark" style="letter-spacing: 0.5px;">Dinas Pertanian dan Pangan Kab. Banyuwangi</h6>
+                        <small class="text-muted">Bukti Hak Penebusan Pupuk Bersubsidi &bull; e-RDKK Tahun 2026</small>
+                    </div>
+
+                    <!-- Barcode 1D Code128 -->
+                    <div class="text-center bg-white p-2 rounded border mb-3">
+                        <small class="text-muted d-block fw-bold mb-1" style="font-size: 0.75rem;">KODE BARCODE RESMI (SCAN DI KIOS):</small>
+                        <svg id="svgBarcodePupuk" style="width: 100%; max-height: 80px;"></svg>
+                    </div>
+
+                    <!-- 2D QR Code & Identitas Petani -->
+                    <div class="row align-items-center mb-3 g-2">
+                        <div class="col-5 text-center">
+                            <img id="imgQrPupuk" src="" alt="QR Code Voucher" class="img-thumbnail shadow-sm" style="width: 125px; height: 125px;">
+                            <div class="mt-1">
+                                <span class="badge bg-success px-2 py-1" style="font-size: 0.7rem;">STATUS: AKTIF</span>
+                            </div>
+                        </div>
+                        <div class="col-7">
+                            <small class="text-muted d-block">Nomor Registrasi Voucher:</small>
+                            <h6 class="fw-bold text-success mb-1 font-monospace" id="lblVoucherCode">PUPUK-XXXX-XXXX</h6>
+                            
+                            <small class="text-muted d-block mt-2">Nama Penerima Hak:</small>
+                            <strong class="text-dark d-block" id="lblVoucherFarmerName">-</strong>
+                            
+                            <small class="text-muted d-block mt-1">NIK Petani:</small>
+                            <code class="fw-bold" id="lblVoucherMaskedNik">-</code>
+                        </div>
+                    </div>
+
+                    <!-- Tabel Rincian Jatah Pupuk -->
+                    <div class="bg-light p-3 rounded border mb-3">
+                        <table class="table table-sm table-borderless m-0 small">
+                            <tr>
+                                <td style="width: 38%;" class="fw-bold text-secondary">Kelompok Tani</td>
+                                <td style="width: 4%;">:</td>
+                                <td id="lblVoucherPoktan" class="fw-semibold text-dark">-</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-secondary">Wilayah Kios</td>
+                                <td>:</td>
+                                <td id="lblVoucherWilayah" class="fw-semibold text-dark">-</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-secondary">Alokasi Pupuk</td>
+                                <td>:</td>
+                                <td id="lblVoucherItemName" class="fw-bold text-success">-</td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-secondary">Total Kuota</td>
+                                <td>:</td>
+                                <td><span class="badge bg-success" id="lblVoucherQuantity">-</span></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-secondary">Masa Berlaku</td>
+                                <td>:</td>
+                                <td id="lblVoucherValidDates" class="text-primary fw-semibold">-</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <!-- Kriptografi Segel Digital -->
+                    <div class="border rounded p-2 text-center bg-white">
+                        <small class="text-muted d-block font-italic" style="font-size: 0.7rem;">
+                            <i class="fas fa-shield-alt text-success me-1"></i> Keabsahan Kriptografis HMAC-SHA256 Anti-Pemalsuan
+                        </small>
+                        <code class="d-block text-truncate text-muted small mt-1" id="lblVoucherSignature" style="font-size: 0.65rem;">-</code>
+                    </div>
+
+                    <div class="alert alert-info py-2 px-3 mt-3 mb-0 small border-0 bg-info-subtle text-info-emphasis">
+                        <i class="fas fa-info-circle me-1"></i> Tunjukkan tampilan layar HP atau cetakan voucher ini kepada pemilik Kios Pengecer Resmi untuk penebusan pupuk fisik.
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light no-print justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">
+                        <i class="fas fa-times me-1"></i> Tutup
+                    </button>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-primary btn-sm rounded-pill px-3" id="btnDownloadBarcode">
+                            <i class="fas fa-download me-1"></i> Simpan Barcode
+                        </button>
+                        <button type="button" class="btn btn-success btn-sm rounded-pill px-3 fw-bold" onclick="window.print()">
+                            <i class="fas fa-print me-1"></i> Cetak E-Voucher
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================================================
+         SCRIPTS: jQuery, Bootstrap 5, Leaflet JS, SweetAlert2, JsBarcode
+    ============================================================= -->
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
 
     <script>
         // Salin Tautan Form Alsintan
@@ -1916,6 +2160,159 @@
                 });
             }
         }
+
+        // =============================================================
+        // LAYANAN MANDIRI: PENERBITAN E-VOUCHER PUPUK SUBSIDI PETANI
+        // =============================================================
+        $('#formGenerateVoucherMandiri').on('submit', function(e) {
+            e.preventDefault();
+
+            let nik = $.trim($('#inputVoucherNik').val());
+            let name = $.trim($('#inputVoucherNama').val());
+
+            if (!nik || nik.length < 16) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'NIK Tidak Lengkap',
+                    text: 'Silakan masukkan 16 digit NIK Anda sesuai KTP.',
+                    confirmButtonColor: '#059669'
+                });
+                return;
+            }
+
+            if (!name) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Nama Wajib Diisi',
+                    text: 'Silakan ketik nama lengkap Anda sesuai KTP.',
+                    confirmButtonColor: '#059669'
+                });
+                return;
+            }
+
+            let btn = $('#btnSubmitVoucherMandiri');
+            let origHtml = btn.html();
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-2"></i> Memverifikasi e-RDKK & Menerbitkan...');
+
+            $.ajax({
+                url: "{{ route('layanan-mandiri.generate-voucher-pupuk') }}",
+                type: 'POST',
+                data: JSON.stringify({
+                    nik: nik,
+                    name: name
+                }),
+                contentType: 'application/json',
+                headers: {
+                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                },
+                success: function(res) {
+                    btn.prop('disabled', false).html(origHtml);
+
+                    if (res.status && res.voucher) {
+                        let v = res.voucher;
+                        
+                        // Tutup modal input
+                        let modalInputEl = document.getElementById('modalLayananMandiriPupuk');
+                        let modalInput = bootstrap.Modal.getInstance(modalInputEl);
+                        if (modalInput) modalInput.hide();
+
+                        // Isi data modal slip voucher
+                        $('#lblVoucherCode').text(v.voucher_code);
+                        $('#lblVoucherFarmerName').text(v.farmer_name);
+                        $('#lblVoucherMaskedNik').text(v.masked_nik);
+                        $('#lblVoucherPoktan').text(v.farmer_group || '-');
+                        $('#lblVoucherWilayah').text('Desa ' + (v.desa || '-') + ', Kec. ' + (v.kecamatan || '-'));
+                        $('#lblVoucherItemName').text(v.item_name);
+                        $('#lblVoucherQuantity').text(v.quantity);
+                        $('#lblVoucherValidDates').text((v.start_date || 'Hari ini') + ' s.d. ' + (v.end_date || '3 Bulan'));
+                        $('#lblVoucherSignature').text(v.signature_hash || '-');
+
+                        // Render Barcode Code128 menggunakan JsBarcode
+                        try {
+                            JsBarcode("#svgBarcodePupuk", v.barcode_value || v.voucher_code, {
+                                format: "CODE128",
+                                width: 2,
+                                height: 50,
+                                displayValue: true,
+                                fontSize: 13,
+                                textMargin: 4,
+                                lineColor: "#0f172a"
+                            });
+                        } catch (err) {
+                            console.error("Gagal merender barcode:", err);
+                        }
+
+                        // Render QR Code (berisi Kode Voucher & HMAC Token)
+                        let qrPayload = encodeURIComponent(v.qr_data || v.voucher_code);
+                        $('#imgQrPupuk').attr('src', 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + qrPayload);
+
+                        // Tampilkan modal slip voucher
+                        let modalSlip = new bootstrap.Modal(document.getElementById('modalSlipVoucherPupuk'));
+                        modalSlip.show();
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'E-Voucher Berhasil Diterbitkan!',
+                            text: res.message || 'E-Voucher pupuk bersubsidi Anda siap digunakan di kios resmi.',
+                            confirmButtonColor: '#059669',
+                            confirmButtonText: 'Buka Voucher'
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Gagal Menerbitkan E-Voucher',
+                            text: res.message || 'Data tidak memenuhi syarat alokasi pupuk bersubsidi.',
+                            confirmButtonColor: '#dc3545'
+                        });
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).html(origHtml);
+                    let msg = 'Terjadi kesalahan sistem saat memverifikasi data.';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        msg = xhr.responseJSON.message;
+                    }
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Pengajuan Tidak Dapat Diproses',
+                        text: msg,
+                        confirmButtonColor: '#dc3545'
+                    });
+                }
+            });
+        });
+
+        // Unduh Barcode sebagai Gambar PNG
+        $('#btnDownloadBarcode').on('click', function() {
+            let svgElement = document.getElementById('svgBarcodePupuk');
+            if (!svgElement) return;
+
+            let svgString = new XMLSerializer().serializeToString(svgElement);
+            let svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+            let URL = window.URL || window.webkitURL || window;
+            let blobURL = URL.createObjectURL(svgBlob);
+            
+            let image = new Image();
+            image.onload = function() {
+                let canvas = document.createElement('canvas');
+                canvas.width = image.width || 360;
+                canvas.height = image.height || 100;
+                let context = canvas.getContext('2d');
+                context.fillStyle = '#ffffff';
+                context.fillRect(0, 0, canvas.width, canvas.height);
+                context.drawImage(image, 0, 0);
+                
+                let png = canvas.toDataURL('image/png');
+                let downloadLink = document.createElement('a');
+                let vCode = $('#lblVoucherCode').text() || 'barcode_pupuk';
+                downloadLink.download = 'Barcode_' + vCode + '.png';
+                downloadLink.href = png;
+                document.body.appendChild(downloadLink);
+                downloadLink.click();
+                document.body.removeChild(downloadLink);
+            };
+            image.src = blobURL;
+        });
 
         // =============================================================
         // Inisialisasi Peta Interaktif Leaflet Web GIS Banyuwangi
