@@ -147,6 +147,7 @@ Route::middleware('check.token')->group(function () {
         Route::get('fertilizer', [FertilizerMonitoringController::class, 'index'])->name('dashboard.fertilizer.index');
         Route::get('fertilizer/stats', [FertilizerMonitoringController::class, 'getStats'])->name('dashboard.fertilizer.stats');
         Route::get('fertilizer/district-comparison', [FertilizerMonitoringController::class, 'getDistrictComparison'])->name('dashboard.fertilizer.district-comparison');
+        Route::get('fertilizer/kiosk-comparison', [FertilizerMonitoringController::class, 'getKioskComparison'])->name('dashboard.fertilizer.kiosk-comparison');
         Route::get('fertilizer/monthly-trend', [FertilizerMonitoringController::class, 'getMonthlyTrend'])->name('dashboard.fertilizer.monthly-trend');
         Route::get('fertilizer/village-geojson', [FertilizerMonitoringController::class, 'getVillageGeojson'])->name('dashboard.fertilizer.village-geojson');
         Route::get('fertilizer/kiosks', [FertilizerMonitoringController::class, 'getKiosks'])->name('dashboard.fertilizer.kiosks');

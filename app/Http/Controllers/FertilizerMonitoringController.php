@@ -283,6 +283,164 @@ class FertilizerMonitoringController extends Controller
     }
 
     /**
+     * API: Rekapitulasi Alokasi SK Prorata vs Realisasi Penebusan per Kios Pengecer Resmi
+     */
+    public function getKioskComparison(Request $request): JsonResponse
+    {
+        $year = (int) $request->input('year', 2026);
+        $districtId = $request->input('district_id');
+        $search = trim($request->input('search', ''));
+
+        $cacheKey = "fert_kiosk_comparison_v3_{$year}_{$districtId}";
+
+        $data = Cache::remember($cacheKey, 1800, function () use ($year, $districtId) {
+            // 1. Ambil Data Kios
+            $kiosksQuery = DB::table('retail_kiosks as k')
+                ->leftJoin('districts as d', 'd.id', '=', 'k.id_district')
+                ->leftJoin('subdistricts as s', 's.id', '=', 'k.id_subdistrict')
+                ->select(
+                    'k.code',
+                    'k.name as kiosk_name',
+                    'k.distributor',
+                    'k.address',
+                    'k.id_district',
+                    'k.id_subdistrict',
+                    'd.name as district_name',
+                    's.name as village_name'
+                );
+
+            if ($districtId) {
+                $kiosksQuery->where('k.id_district', $districtId);
+            }
+
+            $kiosks = $kiosksQuery->orderBy('k.name')->get();
+            if ($kiosks->isEmpty()) {
+                return [];
+            }
+
+            $kioskCodes = $kiosks->pluck('code')->toArray();
+
+            // 2. Usulan e-RDKK per Kios
+            $erdkkByKiosk = DB::table('farmer_allocations')
+                ->where('year', $year)
+                ->where('is_subsidized', 1)
+                ->whereIn('kiosk_code', $kioskCodes)
+                ->groupBy('kiosk_code')
+                ->selectRaw('
+                    kiosk_code,
+                    COUNT(DISTINCT farmer_id) as farmers_count,
+                    COALESCE(SUM(total_urea), 0) / 1000 as erdkk_urea,
+                    COALESCE(SUM(total_npk), 0) / 1000 as erdkk_npk,
+                    COALESCE(SUM(total_organik), 0) / 1000 as erdkk_organik,
+                    COALESCE(SUM(total_za), 0) / 1000 as erdkk_za,
+                    COALESCE(SUM(total_urea + total_npk + total_organik + total_za), 0) / 1000 as erdkk_total
+                ')
+                ->get()
+                ->keyBy('kiosk_code');
+
+            // 3. Realisasi Penebusan per Kios
+            $redemptByKiosk = DB::table('fertilizer_redemptions')
+                ->where('year', $year)
+                ->whereIn('kiosk_code', $kioskCodes)
+                ->groupBy('kiosk_code')
+                ->selectRaw('
+                    kiosk_code,
+                    COUNT(DISTINCT nik) as redeemed_farmers,
+                    COUNT(id) as trx_count,
+                    COALESCE(SUM(urea), 0) / 1000 as tebus_urea,
+                    COALESCE(SUM(npk), 0) / 1000 as tebus_npk,
+                    COALESCE(SUM(organik), 0) / 1000 as tebus_organik,
+                    COALESCE(SUM(za), 0) / 1000 as tebus_za,
+                    COALESCE(SUM(urea + npk + organik + za), 0) / 1000 as tebus_total
+                ')
+                ->get()
+                ->keyBy('kiosk_code');
+
+            // 4. Kuota SK Kecamatan & Total e-RDKK Kecamatan untuk Prorata Kios
+            $skFinalByDist = DB::table('district_fertilizer_allocations')
+                ->where('year', $year)
+                ->where('stage', 'final')
+                ->pluck('total_ton', 'district_id');
+
+            $erdkkDistTotal = DB::table('farmer_allocations as fa')
+                ->join('farmers as f', 'f.id', '=', 'fa.farmer_id')
+                ->join('subdistricts as s', 's.id', '=', 'f.id_subdistrict')
+                ->where('fa.year', $year)
+                ->where('fa.is_subsidized', 1)
+                ->groupBy('s.id_district')
+                ->selectRaw('s.id_district, SUM(fa.total_urea + fa.total_npk + fa.total_organik + fa.total_za) / 1000 as dist_erdkk')
+                ->pluck('dist_erdkk', 'id_district');
+
+            $list = [];
+            foreach ($kiosks as $k) {
+                $code = $k->code;
+                $er = $erdkkByKiosk->get($code);
+                $rd = $redemptByKiosk->get($code);
+
+                $erdkkTotal = round((float) ($er->erdkk_total ?? 0), 2);
+                $farmersCount = (int) ($er->farmers_count ?? 0);
+
+                $distId = $k->id_district;
+                $distSk = (float) ($skFinalByDist[$distId] ?? 0);
+                $distEr = (float) ($erdkkDistTotal[$distId] ?? 0);
+
+                // Prorata SK Resmi Kios
+                $skTotal = ($distEr > 0 && $distSk > 0)
+                    ? round(($erdkkTotal / $distEr) * $distSk, 2)
+                    : $erdkkTotal;
+
+                $tebusUrea = round((float) ($rd->tebus_urea ?? 0), 2);
+                $tebusNpk = round((float) ($rd->tebus_npk ?? 0), 2);
+                $tebusOrganik = round((float) ($rd->tebus_organik ?? 0), 2);
+                $tebusZa = round((float) ($rd->tebus_za ?? 0), 2);
+                $tebusTotal = round((float) ($rd->tebus_total ?? 0), 2);
+                $trxCount = (int) ($rd->trx_count ?? 0);
+                $redeemedFarmers = (int) ($rd->redeemed_farmers ?? 0);
+
+                $sisaSk = max(0, round($skTotal - $tebusTotal, 2));
+                $pctSerapSk = $skTotal > 0 ? round(($tebusTotal / $skTotal) * 100, 2) : 0;
+                $pctSerapErdkk = $erdkkTotal > 0 ? round(($tebusTotal / $erdkkTotal) * 100, 2) : 0;
+
+                $list[] = [
+                    'code' => $code,
+                    'name' => $k->kiosk_name ?: 'Kios Pengecer ' . $code,
+                    'district_name' => $k->district_name ?: '-',
+                    'village_name' => $k->village_name ?: '-',
+                    'distributor' => $k->distributor ?: '-',
+                    'farmers_count' => $farmersCount,
+                    'redeemed_farmers' => $redeemedFarmers,
+                    'trx_count' => $trxCount,
+                    'erdkk_total' => $erdkkTotal,
+                    'sk_total' => $skTotal,
+                    'tebus_urea' => $tebusUrea,
+                    'tebus_npk' => $tebusNpk,
+                    'tebus_organik' => $tebusOrganik,
+                    'tebus_za' => $tebusZa,
+                    'tebus_total' => $tebusTotal,
+                    'sisa_sk' => $sisaSk,
+                    'serapan_sk_pct' => $pctSerapSk,
+                    'serapan_erdkk_pct' => $pctSerapErdkk,
+                ];
+            }
+
+            return $list;
+        });
+
+        // Filter pencarian jika diisi
+        if ($search !== '') {
+            $searchLower = strtolower($search);
+            $data = array_values(array_filter($data, function ($item) use ($searchLower) {
+                return str_contains(strtolower($item['name']), $searchLower)
+                    || str_contains(strtolower($item['code']), $searchLower)
+                    || str_contains(strtolower($item['village_name']), $searchLower)
+                    || str_contains(strtolower($item['district_name']), $searchLower);
+            }));
+        }
+
+        return response()->json($data);
+    }
+
+    /**
      * API: Tren Penebusan Bulanan (Januari - Desember)
      */
     public function getMonthlyTrend(Request $request): JsonResponse
@@ -354,7 +512,7 @@ class FertilizerMonitoringController extends Controller
         $year = (int) $request->input('year', 2026);
         $districtId = $request->input('district_id');
 
-        $cacheKey = "fert_village_geojson_{$year}_{$districtId}";
+        $cacheKey = "fert_village_geojson_v3_{$year}_{$districtId}";
 
         $features = Cache::remember($cacheKey, 1800, function () use ($year, $districtId) {
             // 1. Agregasi e-RDKK per Desa
@@ -389,7 +547,23 @@ class FertilizerMonitoringController extends Controller
                 ->get()
                 ->keyBy('id_subdistrict');
 
-            // 3. Ambil Boundary Desa
+            // 3. SK Alokasi Final per Kecamatan (untuk Prorata Alokasi Resmi SK ke Desa)
+            $skFinalByDist = DB::table('district_fertilizer_allocations')
+                ->where('year', $year)
+                ->where('stage', 'final')
+                ->pluck('total_ton', 'district_id');
+
+            // Hitung total e-RDKK per kecamatan
+            $subDistMap = DB::table('subdistricts')->pluck('id_district', 'id');
+            $erdkkByDistrict = [];
+            foreach ($allocBySub as $sId => $al) {
+                $dId = $subDistMap[$sId] ?? null;
+                if ($dId) {
+                    $erdkkByDistrict[$dId] = ($erdkkByDistrict[$dId] ?? 0) + (float) ($al->alloc_ton ?? 0);
+                }
+            }
+
+            // 4. Ambil Boundary Desa
             $boundariesQuery = DB::table('subdistrict_boundaries as sb')
                 ->join('subdistricts as s', 's.id', '=', 'sb.subdistrict_id')
                 ->join('districts as d', 'd.id', '=', 's.id_district')
@@ -398,7 +572,8 @@ class FertilizerMonitoringController extends Controller
                     'sb.village_name',
                     'sb.district_name',
                     'sb.geojson',
-                    's.coordinate as village_center'
+                    's.coordinate as village_center',
+                    's.id_district'
                 );
 
             if ($districtId) {
@@ -408,6 +583,20 @@ class FertilizerMonitoringController extends Controller
             $boundaries = $boundariesQuery->get();
             $featureList = [];
 
+            $getColorCategory = function ($pct, $base) {
+                if ($base <= 0) {
+                    return ['#94a3b8', 'Tanpa Alokasi'];
+                } elseif ($pct >= 80) {
+                    return ['#059669', 'Sangat Tinggi (≥80%)'];
+                } elseif ($pct >= 60) {
+                    return ['#10b981', 'Baik (60-79%)'];
+                } elseif ($pct >= 40) {
+                    return ['#f59e0b', 'Sedang (40-59%)'];
+                } else {
+                    return ['#ef4444', 'Rendah (<40%)'];
+                }
+            };
+
             foreach ($boundaries as $b) {
                 $geom = json_decode($b->geojson, true);
                 if (!$geom) continue;
@@ -416,31 +605,34 @@ class FertilizerMonitoringController extends Controller
                 $al = $allocBySub->get($subId);
                 $rd = $redemptBySub->get($subId);
 
-                $allocTon = round((float) ($al->alloc_ton ?? 0), 2);
+                $erdkkTon = round((float) ($al->alloc_ton ?? 0), 2);
                 $tebusTon = round((float) ($rd->tebus_ton ?? 0), 2);
                 $farmersCount = (int) ($al->total_farmers ?? 0);
                 $redeemedFarmers = (int) ($rd->redeemed_farmers ?? 0);
                 $trxCount = (int) ($rd->trx_count ?? 0);
 
-                $pct = $allocTon > 0 ? round(($tebusTon / $allocTon) * 100, 1) : 0;
+                // Prorata Alokasi Resmi SK Dinas untuk desa ini
+                $distId = $b->id_district ?? ($subDistMap[$subId] ?? null);
+                $distSk = (float) ($skFinalByDist[$distId] ?? 0);
+                $distEr = (float) ($erdkkByDistrict[$distId] ?? 0);
 
-                // Skema warna serapan pupuk
-                if ($allocTon == 0) {
-                    $color = '#94a3b8'; // Abu-abu: tidak ada alokasi
-                    $category = 'Tanpa Alokasi';
-                } elseif ($pct >= 80) {
-                    $color = '#059669'; // Hijau tua: serapan sangat baik
-                    $category = 'Sangat Tinggi (≥80%)';
-                } elseif ($pct >= 60) {
-                    $color = '#10b981'; // Hijau: serapan baik
-                    $category = 'Baik (60-79%)';
-                } elseif ($pct >= 40) {
-                    $color = '#f59e0b'; // Amber: serapan sedang
-                    $category = 'Sedang (40-59%)';
-                } else {
-                    $color = '#ef4444'; // Merah: serapan rendah / kritis
-                    $category = 'Rendah (<40%)';
-                }
+                $skProrataTon = ($distEr > 0 && $distSk > 0)
+                    ? round(($erdkkTon / $distEr) * $distSk, 2)
+                    : $erdkkTon;
+
+                // Hitung kedua persentase serapan
+                $pctSk = $skProrataTon > 0 ? round(($tebusTon / $skProrataTon) * 100, 1) : 0;
+                $pctErdkk = $erdkkTon > 0 ? round(($tebusTon / $erdkkTon) * 100, 1) : 0;
+
+                // Sisa kuota
+                $sisaSkTon = max(0, round($skProrataTon - $tebusTon, 2));
+                $sisaErdkkTon = max(0, round($erdkkTon - $tebusTon, 2));
+
+                // Rasio persetujuan SK terhadap e-RDKK
+                $skRatioPct = $erdkkTon > 0 ? round(($skProrataTon / $erdkkTon) * 100, 1) : 100;
+
+                [$colorSk, $categorySk] = $getColorCategory($pctSk, $skProrataTon);
+                [$colorErdkk, $categoryErdkk] = $getColorCategory($pctErdkk, $erdkkTon);
 
                 $featureList[] = [
                     'type' => 'Feature',
@@ -449,16 +641,32 @@ class FertilizerMonitoringController extends Controller
                         'subdistrict_id' => $subId,
                         'village_name' => $b->village_name,
                         'district_name' => $b->district_name,
+                        'district_id' => $distId,
                         'center' => $b->village_center,
                         'farmers_count' => $farmersCount,
                         'redeemed_farmers' => $redeemedFarmers,
                         'trx_count' => $trxCount,
-                        'alloc_ton' => $allocTon,
+                        // Data e-RDKK
+                        'erdkk_ton' => $erdkkTon,
+                        'alloc_ton' => $erdkkTon,
+                        'sisa_erdkk_ton' => $sisaErdkkTon,
+                        'absorption_erdkk_pct' => $pctErdkk,
+                        'color_erdkk' => $colorErdkk,
+                        'category_erdkk' => $categoryErdkk,
+                        // Data SK Resmi Dinas Prorata
+                        'sk_ton' => $skProrataTon,
+                        'sisa_sk_ton' => $sisaSkTon,
+                        'absorption_sk_pct' => $pctSk,
+                        'color_sk' => $colorSk,
+                        'category_sk' => $categorySk,
+                        'sk_ratio_pct' => $skRatioPct,
+                        // Realisasi
                         'tebus_ton' => $tebusTon,
-                        'sisa_ton' => max(0, round($allocTon - $tebusTon, 2)),
-                        'absorption_pct' => $pct,
-                        'color' => $color,
-                        'category' => $category,
+                        // Default properties (basis SK)
+                        'sisa_ton' => $sisaSkTon,
+                        'absorption_pct' => $pctSk,
+                        'color' => $colorSk,
+                        'category' => $categorySk,
                     ]
                 ];
             }
@@ -480,59 +688,141 @@ class FertilizerMonitoringController extends Controller
         $districtId = $request->input('district_id');
         $year = (int) $request->input('year', 2026);
 
-        $query = DB::table('retail_kiosks as k')
-            ->leftJoin('districts as d', 'd.id', '=', 'k.id_district')
-            ->leftJoin('subdistricts as s', 's.id', '=', 'k.id_subdistrict')
-            ->whereNotNull('k.coordinate')
-            ->where('k.coordinate', '!=', '');
+        $cacheKey = "fert_kiosks_marker_v3_{$year}_{$districtId}";
 
-        if ($districtId) {
-            $query->where('k.id_district', $districtId);
-        }
+        $result = Cache::remember($cacheKey, 1800, function () use ($year, $districtId) {
+            $query = DB::table('retail_kiosks as k')
+                ->leftJoin('districts as d', 'd.id', '=', 'k.id_district')
+                ->leftJoin('subdistricts as s', 's.id', '=', 'k.id_subdistrict')
+                ->whereNotNull('k.coordinate')
+                ->where('k.coordinate', '!=', '');
 
-        $kiosks = $query->select(
-            'k.id',
-            'k.code',
-            'k.name',
-            'k.coordinate',
-            'k.address',
-            'k.distributor',
-            'd.name as district_name',
-            's.name as subdistrict_name'
-        )->get();
+            if ($districtId) {
+                $query->where('k.id_district', $districtId);
+            }
 
-        $kioskCodes = $kiosks->pluck('code')->toArray();
-        $redemptByKiosk = DB::table('fertilizer_redemptions')
-            ->where('year', $year)
-            ->whereIn('kiosk_code', $kioskCodes)
-            ->groupBy('kiosk_code')
-            ->selectRaw('
-                kiosk_code,
-                COUNT(id) as trx_count,
-                SUM(urea + npk + organik + za) / 1000 as total_ton
-            ')
-            ->get()
-            ->keyBy('kiosk_code');
+            $kiosks = $query->select(
+                'k.id',
+                'k.code',
+                'k.name',
+                'k.coordinate',
+                'k.address',
+                'k.distributor',
+                'k.id_district',
+                'd.name as district_name',
+                's.name as subdistrict_name'
+            )->get();
 
-        $result = $kiosks->map(function ($k) use ($redemptByKiosk) {
-            $parts = explode(',', $k->coordinate);
-            $lat = isset($parts[0]) ? (float) trim($parts[0]) : null;
-            $lng = isset($parts[1]) ? (float) trim($parts[1]) : null;
+            $kioskCodes = $kiosks->pluck('code')->toArray();
 
-            $rd = $redemptByKiosk->get($k->code);
+            // 1. Usulan e-RDKK per Kios
+            $erdkkByKiosk = DB::table('farmer_allocations')
+                ->where('year', $year)
+                ->where('is_subsidized', 1)
+                ->whereIn('kiosk_code', $kioskCodes)
+                ->groupBy('kiosk_code')
+                ->selectRaw('
+                    kiosk_code,
+                    COUNT(DISTINCT farmer_id) as farmers_count,
+                    COALESCE(SUM(total_urea), 0) / 1000 as erdkk_urea,
+                    COALESCE(SUM(total_npk), 0) / 1000 as erdkk_npk,
+                    COALESCE(SUM(total_urea + total_npk + total_organik + total_za), 0) / 1000 as erdkk_total
+                ')
+                ->get()
+                ->keyBy('kiosk_code');
 
-            return [
-                'id' => $k->id,
-                'code' => $k->code,
-                'name' => $k->name,
-                'district' => $k->district_name,
-                'village' => $k->subdistrict_name,
-                'lat' => $lat,
-                'lng' => $lng,
-                'address' => $k->address,
-                'trx_count' => (int) ($rd->trx_count ?? 0),
-                'total_ton' => round((float) ($rd->total_ton ?? 0), 2),
-            ];
+            // 2. Realisasi Penebusan per Kios
+            $redemptByKiosk = DB::table('fertilizer_redemptions')
+                ->where('year', $year)
+                ->whereIn('kiosk_code', $kioskCodes)
+                ->groupBy('kiosk_code')
+                ->selectRaw('
+                    kiosk_code,
+                    COUNT(DISTINCT nik) as redeemed_farmers,
+                    COUNT(id) as trx_count,
+                    COALESCE(SUM(urea), 0) / 1000 as tebus_urea,
+                    COALESCE(SUM(npk), 0) / 1000 as tebus_npk,
+                    COALESCE(SUM(organik), 0) / 1000 as tebus_organik,
+                    COALESCE(SUM(za), 0) / 1000 as tebus_za,
+                    COALESCE(SUM(urea + npk + organik + za), 0) / 1000 as total_ton
+                ')
+                ->get()
+                ->keyBy('kiosk_code');
+
+            // 3. SK Kuota Kecamatan & Total e-RDKK Kecamatan untuk Prorata SK Kios
+            $skFinalByDist = DB::table('district_fertilizer_allocations')
+                ->where('year', $year)
+                ->where('stage', 'final')
+                ->pluck('total_ton', 'district_id');
+
+            $erdkkDistTotal = DB::table('farmer_allocations as fa')
+                ->join('farmers as f', 'f.id', '=', 'fa.farmer_id')
+                ->join('subdistricts as s', 's.id', '=', 'f.id_subdistrict')
+                ->where('fa.year', $year)
+                ->where('fa.is_subsidized', 1)
+                ->groupBy('s.id_district')
+                ->selectRaw('s.id_district, SUM(fa.total_urea + fa.total_npk + fa.total_organik + fa.total_za) / 1000 as dist_erdkk')
+                ->pluck('dist_erdkk', 'id_district');
+
+            return $kiosks->map(function ($k) use ($redemptByKiosk, $erdkkByKiosk, $skFinalByDist, $erdkkDistTotal) {
+                $parts = explode(',', $k->coordinate);
+                $lat = isset($parts[0]) ? (float) trim($parts[0]) : null;
+                $lng = isset($parts[1]) ? (float) trim($parts[1]) : null;
+
+                $rd = $redemptByKiosk->get($k->code);
+                $er = $erdkkByKiosk->get($k->code);
+
+                $erdkkTotal = round((float) ($er->erdkk_total ?? 0), 2);
+                $erdkkUrea = round((float) ($er->erdkk_urea ?? 0), 2);
+                $erdkkNpk = round((float) ($er->erdkk_npk ?? 0), 2);
+                $farmersCount = (int) ($er->farmers_count ?? 0);
+
+                $distId = $k->id_district;
+                $distSk = (float) ($skFinalByDist[$distId] ?? 0);
+                $distEr = (float) ($erdkkDistTotal[$distId] ?? 0);
+
+                // Prorata SK Kios
+                $skTotal = ($distEr > 0 && $distSk > 0)
+                    ? round(($erdkkTotal / $distEr) * $distSk, 2)
+                    : $erdkkTotal;
+
+                $tebusTotal = round((float) ($rd->total_ton ?? 0), 2);
+                $tebusUrea = round((float) ($rd->tebus_urea ?? 0), 2);
+                $tebusNpk = round((float) ($rd->tebus_npk ?? 0), 2);
+                $tebusOrg = round((float) ($rd->tebus_organik ?? 0), 2);
+                $trxCount = (int) ($rd->trx_count ?? 0);
+                $redeemedFarmers = (int) ($rd->redeemed_farmers ?? 0);
+
+                $sisaSk = max(0, round($skTotal - $tebusTotal, 2));
+                $pctSk = $skTotal > 0 ? round(($tebusTotal / $skTotal) * 100, 2) : 0;
+                $pctErdkk = $erdkkTotal > 0 ? round(($tebusTotal / $erdkkTotal) * 100, 2) : 0;
+
+                return [
+                    'id' => $k->id,
+                    'code' => $k->code,
+                    'name' => $k->name ?: 'Kios ' . $k->code,
+                    'district' => $k->district_name ?: '-',
+                    'village' => $k->subdistrict_name ?: '-',
+                    'distributor' => $k->distributor ?: '-',
+                    'lat' => $lat,
+                    'lng' => $lng,
+                    'address' => $k->address,
+                    'farmers_count' => $farmersCount,
+                    'redeemed_farmers' => $redeemedFarmers,
+                    'trx_count' => $trxCount,
+                    'sk_total' => $skTotal,
+                    'erdkk_total' => $erdkkTotal,
+                    'erdkk_urea' => $erdkkUrea,
+                    'erdkk_npk' => $erdkkNpk,
+                    'tebus_total' => $tebusTotal,
+                    'tebus_urea' => $tebusUrea,
+                    'tebus_npk' => $tebusNpk,
+                    'tebus_organik' => $tebusOrg,
+                    'sisa_sk' => $sisaSk,
+                    'serapan_sk_pct' => $pctSk,
+                    'serapan_erdkk_pct' => $pctErdkk,
+                ];
+            });
         });
 
         return response()->json($result);

@@ -144,6 +144,60 @@
         border-color: #0d9488 !important;
         box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
     }
+    #fertilizer-map-card.is-map-fullscreen {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100vw !important;
+        height: 100vh !important;
+        z-index: 99999 !important;
+        border-radius: 0 !important;
+        margin: 0 !important;
+        padding: 16px 20px !important;
+        background: #ffffff !important;
+        box-shadow: none !important;
+        display: flex;
+        flex-direction: column;
+    }
+    #fertilizer-map-card.is-map-fullscreen #map-fertilizer {
+        flex: 1 1 auto;
+        height: calc(100vh - 90px) !important;
+        width: 100% !important;
+        border-radius: 8px;
+    }
+    .rekap-subtabs .nav-link {
+        border-radius: 20px;
+        font-size: 12.5px;
+        font-weight: 700;
+        color: #475569;
+        background: #f1f5f9;
+        margin-right: 8px;
+        padding: 6px 16px;
+        border: 1px solid #e2e8f0;
+        transition: all 0.2s;
+    }
+    .rekap-subtabs .nav-link:hover {
+        background: #e2e8f0;
+        color: #1e293b;
+    }
+    .rekap-subtabs .nav-link.active {
+        background: #059669 !important;
+        color: #ffffff !important;
+        border-color: #059669 !important;
+        box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+    }
+    .btn-toggle-basis {
+        border-radius: 20px;
+        font-size: 11.5px;
+        font-weight: 700;
+        padding: 4px 12px;
+        transition: all 0.2s;
+    }
+    .btn-toggle-basis.active {
+        background: #059669 !important;
+        color: #ffffff !important;
+        border-color: #059669 !important;
+        box-shadow: 0 2px 6px rgba(5, 150, 105, 0.25);
+    }
 </style>
 
 <div class="main-content-container container-fluid px-4 py-3">
@@ -393,64 +447,152 @@
                 </div>
             </div>
 
-            <!-- Tabel Rekapitulasi 25 Kecamatan (Format Resmi SK Realokasi) -->
+            <!-- Tabel Rekapitulasi: Kecamatan & Kios Pengecer Resmi (Format Resmi SK & iPubers) -->
             <div class="card-modern p-4 mb-4">
                 <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
                     <div>
                         <h5 class="font-weight-bold text-dark m-0">
-                            <i class="fas fa-table text-success mr-1"></i> Rekapitulasi Alokasi SK &amp; Realisasi Penebusan per 25 Kecamatan
+                            <i class="fas fa-table text-success mr-1"></i> Rekapitulasi Alokasi SK &amp; Realisasi Penebusan
                         </h5>
                         <p class="text-muted small m-0 mt-1">
-                            Evaluasi kinerja serapan kuota antar kecamatan sebagai dasar pertimbangan SK Realokasi Pupuk Bersubsidi.
+                            Evaluasi kinerja serapan kuota pupuk bersubsidi berbasis Alokasi Resmi SK Pemerintah dan Usulan e-RDKK.
                         </p>
                     </div>
+                    <!-- Tab Mini (Pill Sub-Tabs) -->
+                    <ul class="nav nav-pills rekap-subtabs mt-2 mt-md-0" role="tablist">
+                        <li class="nav-item">
+                            <a class="nav-link active" data-toggle="pill" href="#subtab-rekap-district" role="tab">
+                                <i class="fas fa-landmark mr-1"></i> Per Kecamatan (25)
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" data-toggle="pill" href="#subtab-rekap-kiosk" role="tab" onclick="fetchKioskComparison()">
+                                <i class="fas fa-store mr-1"></i> Per Kios Pengecer (<span id="badge-kiosk-tab-count">793 Kios</span>)
+                            </a>
+                        </li>
+                    </ul>
                 </div>
-                <div class="table-responsive">
-                    <table class="table table-hover table-bordered table-sm text-center mb-0 bg-white" id="table-district-comparison" style="font-size: 12.5px;">
-                        <thead class="bg-light font-weight-bold text-dark">
-                            <tr>
-                                <th rowspan="2" class="align-middle">No</th>
-                                <th rowspan="2" class="align-middle text-left">Kecamatan</th>
-                                <th rowspan="2" class="align-middle">Usulan e-RDKK (Ton)</th>
-                                <th colspan="2" class="align-middle bg-success text-white">Alokasi SK Pemerintah (Ton)</th>
-                                <th colspan="3" class="align-middle bg-primary text-white">Realisasi Tebus iPubers (Ton)</th>
-                                <th rowspan="2" class="align-middle">Sisa SK (Ton)</th>
-                                <th rowspan="2" class="align-middle">% Serapan SK</th>
-                                <th rowspan="2" class="align-middle">Status Serapan</th>
-                            </tr>
-                            <tr>
-                                <th class="bg-success text-white">Semula</th>
-                                <th class="bg-success text-white">Menjadi (Final)</th>
-                                <th class="bg-primary text-white">Urea</th>
-                                <th class="bg-primary text-white">NPK</th>
-                                <th class="bg-primary text-white">Total Tebus</th>
-                            </tr>
-                        </thead>
-                        <tbody id="tbody-district-comparison">
-                            <!-- Dimuat dinamis via AJAX -->
-                        </tbody>
-                        <tfoot class="bg-light font-weight-bold text-dark" id="tfoot-district-comparison">
-                            <!-- Total Rangkuman -->
-                        </tfoot>
-                    </table>
+
+                <div class="tab-content">
+                    <!-- Subtab 1: Rekap per Kecamatan -->
+                    <div class="tab-pane fade show active" id="subtab-rekap-district" role="tabpanel">
+                        <div class="table-responsive">
+                            <table class="table table-hover table-bordered table-sm text-center mb-0 bg-white" id="table-district-comparison" style="font-size: 12.5px;">
+                                <thead class="bg-light font-weight-bold text-dark">
+                                    <tr>
+                                        <th rowspan="2" class="align-middle">No</th>
+                                        <th rowspan="2" class="align-middle text-left">Kecamatan</th>
+                                        <th rowspan="2" class="align-middle">Usulan e-RDKK (Ton)</th>
+                                        <th colspan="2" class="align-middle bg-success text-white">Alokasi SK Pemerintah (Ton)</th>
+                                        <th colspan="3" class="align-middle bg-primary text-white">Realisasi Tebus iPubers (Ton)</th>
+                                        <th rowspan="2" class="align-middle">Sisa SK (Ton)</th>
+                                        <th rowspan="2" class="align-middle">% Serapan SK</th>
+                                        <th rowspan="2" class="align-middle">Status Serapan</th>
+                                    </tr>
+                                    <tr>
+                                        <th class="bg-success text-white">Semula</th>
+                                        <th class="bg-success text-white">Menjadi (Final)</th>
+                                        <th class="bg-primary text-white">Urea</th>
+                                        <th class="bg-primary text-white">NPK</th>
+                                        <th class="bg-primary text-white">Total Tebus</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-district-comparison">
+                                    <!-- Dimuat dinamis via AJAX -->
+                                </tbody>
+                                <tfoot class="bg-light font-weight-bold text-dark" id="tfoot-district-comparison">
+                                    <!-- Total Rangkuman -->
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- Subtab 2: Rekap per Kios Pengecer Resmi -->
+                    <div class="tab-pane fade" id="subtab-rekap-kiosk" role="tabpanel">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                            <div class="d-flex align-items-center mb-2 mb-md-0">
+                                <div class="input-group input-group-sm" style="max-width: 320px;">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text bg-light border-right-0"><i class="fas fa-search text-muted"></i></span>
+                                    </div>
+                                    <input type="text" id="search-kiosk-input" class="form-control border-left-0" placeholder="Cari nama kios, kode, atau desa..." onkeyup="onKioskSearch()">
+                                </div>
+                                <button class="btn btn-sm btn-outline-secondary ml-2" onclick="fetchKioskComparison(true)" title="Muat Ulang Data Kios">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                            </div>
+                            <div>
+                                <span class="badge badge-light border text-muted px-2 py-1" id="kiosk-table-info">
+                                    Menampilkan data kios...
+                                </span>
+                            </div>
+                        </div>
+                        <div class="table-responsive" style="max-height: 520px; overflow-y: auto;">
+                            <table class="table table-hover table-bordered table-sm text-center mb-0 bg-white" id="table-kiosk-comparison" style="font-size: 12px;">
+                                <thead class="bg-light font-weight-bold text-dark sticky-top" style="z-index: 2;">
+                                    <tr>
+                                        <th rowspan="2" class="align-middle" style="width: 40px;">No</th>
+                                        <th rowspan="2" class="align-middle text-left" style="min-width: 170px;">Nama Kios &amp; Kode</th>
+                                        <th rowspan="2" class="align-middle text-left">Kecamatan</th>
+                                        <th rowspan="2" class="align-middle text-left">Desa</th>
+                                        <th rowspan="2" class="align-middle">Petani (NIK)</th>
+                                        <th rowspan="2" class="align-middle">Usulan e-RDKK (Ton)</th>
+                                        <th rowspan="2" class="align-middle bg-success text-white">Alokasi SK Prorata (Ton)</th>
+                                        <th colspan="3" class="align-middle bg-primary text-white">Realisasi Tebus iPubers (Ton)</th>
+                                        <th rowspan="2" class="align-middle">Sisa SK (Ton)</th>
+                                        <th rowspan="2" class="align-middle">% Serap SK</th>
+                                        <th rowspan="2" class="align-middle">% Serap e-RDKK</th>
+                                        <th rowspan="2" class="align-middle">Status Kinerja</th>
+                                    </tr>
+                                    <tr>
+                                        <th class="bg-primary text-white">Urea</th>
+                                        <th class="bg-primary text-white">NPK</th>
+                                        <th class="bg-primary text-white">Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbody-kiosk-comparison">
+                                    <tr><td colspan="14" class="py-4 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Klik tab ini untuk memuat data rekapitulasi kios...</td></tr>
+                                </tbody>
+                                <tfoot class="bg-light font-weight-bold text-dark" id="tfoot-kiosk-comparison">
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
                 </div>
             </div>
 
             <!-- Dua Kolom: Spasial Choropleth & Tren Penebusan -->
             <div class="row mb-4">
                 <div class="col-lg-7 mb-4 mb-lg-0">
-                    <div class="card-modern p-3 h-100">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div>
+                    <div class="card-modern p-3 h-100" id="fertilizer-map-card">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                            <div class="mb-2 mb-md-0">
                                 <h6 class="font-weight-bold text-dark m-0">
                                     <i class="fas fa-map-marked-alt text-success mr-1"></i> Peta Choropleth Serapan Pupuk per Desa
                                 </h6>
-                                <small class="text-muted">Klik poligon desa untuk melihat detail serapan &amp; sebaran 793 kios pengecer resmi</small>
+                                <small class="text-muted">Klik poligon desa untuk melihat detail serapan &amp; sebaran kios pengecer</small>
                             </div>
-                            <div>
-                                <span class="badge badge-light border text-muted px-2 py-1" id="kiosk-count-badge">
+                            <div class="d-flex align-items-center flex-wrap">
+                                <!-- Toggle Basis Perhitungan Serapan -->
+                                <div class="btn-group btn-group-toggle mr-2" data-toggle="buttons" id="toggle-serapan-basis">
+                                    <label class="btn btn-xs btn-outline-success active btn-toggle-basis" id="btn-basis-sk" title="Bandingkan serapan terhadap Alokasi Resmi SK Dinas (Prorata Desa)">
+                                        <input type="radio" name="serapan_basis" value="sk" checked onchange="switchSerapanBasis('sk')">
+                                        <i class="fas fa-certificate mr-1"></i> SK Dinas (Default)
+                                    </label>
+                                    <label class="btn btn-xs btn-outline-success btn-toggle-basis" id="btn-basis-erdkk" title="Bandingkan serapan terhadap Usulan e-RDKK Petani">
+                                        <input type="radio" name="serapan_basis" value="erdkk" onchange="switchSerapanBasis('erdkk')">
+                                        <i class="fas fa-file-alt mr-1"></i> Usulan e-RDKK
+                                    </label>
+                                </div>
+
+                                <span class="badge badge-light border text-muted px-2 py-1 mr-2" id="kiosk-count-badge">
                                     <i class="fas fa-store text-primary mr-1"></i> 793 Kios PIHC
                                 </span>
+
+                                <!-- Maximize Button -->
+                                <button type="button" class="btn btn-sm btn-outline-secondary font-weight-bold" id="btn-maximize-map" onclick="toggleFertilizerMapMaximize()" title="Layar Penuh / Maximize Peta">
+                                    <i class="fas fa-expand mr-1" id="icon-map-maximize"></i> <span id="text-map-maximize">Maximize</span>
+                                </button>
                             </div>
                         </div>
                         <div id="map-fertilizer"></div>
@@ -885,12 +1027,20 @@
 
 <script>
     let currentYear = {{ $selectedYear ?? 2026 }};
+    let currentSerapanBasis = 'sk'; // 'sk' (Alokasi Resmi SK Dinas) atau 'erdkk' (Usulan e-RDKK)
+    let currentVillageGeoData = null;
+    let isFertilizerMapMaximized = false;
     let map = null;
+    let osmLayer = null;
+    let satelliteLayer = null;
+    let layerControl = null;
     let geojsonLayer = null;
     let kioskCluster = null;
     let trendChart = null;
     let ndviCorrChart = null;
     let isNdviLoaded = false;
+    let kioskComparisonData = [];
+    let kioskSearchTimeout = null;
 
     document.addEventListener('DOMContentLoaded', function () {
         initFertilizerMap();
@@ -901,6 +1051,13 @@
             loadAllData();
             if ($('#tab-fertilizer-ndvi').hasClass('active')) {
                 loadNdviData();
+            }
+        });
+
+        // Event listener tombol Escape untuk keluar dari maximize peta
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && isFertilizerMapMaximized) {
+                toggleFertilizerMapMaximize();
             }
         });
 
@@ -964,6 +1121,9 @@
         fetchMonthlyTrend();
         fetchVillageGeojson();
         fetchKiosks();
+        if ($('#subtab-rekap-kiosk').hasClass('active') || kioskComparisonData.length > 0) {
+            fetchKioskComparison();
+        }
     }
 
     function triggerNdviTab() {
@@ -1207,16 +1367,41 @@
             zoomControl: true
         });
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        // 1. Base Layer OpenStreetMap (Standar)
+        osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
             attribution: '&copy; OpenStreetMap contributors | SINORMATANI'
         }).addTo(map);
+
+        // 2. Base Layer Citra Satelit Esri (High-Resolution World Imagery)
+        satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            maxZoom: 19,
+            attribution: '&copy; Esri World Imagery | SINORMATANI'
+        });
+
+        // Cluster Marker Kios Resmi PIHC
+        kioskCluster = L.markerClusterGroup({
+            maxClusterRadius: 40,
+            showCoverageOnHover: false
+        });
+        map.addLayer(kioskCluster);
+
+        // Layer Switcher Control (Basemap & Overlays)
+        const baseMaps = {
+            "🗺️ Peta Standar (OSM)": osmLayer,
+            "🛰️ Citra Satelit (Esri)": satelliteLayer
+        };
+        const overlayMaps = {
+            "🏪 Kios Pengecer Resmi PIHC": kioskCluster
+        };
+        layerControl = L.control.layers(baseMaps, overlayMaps, { position: 'topright' }).addTo(map);
 
         // Legend Kontrol
         const legend = L.control({ position: 'bottomright' });
         legend.onAdd = function () {
             const div = L.DomUtil.create('div', 'fert-legend-box');
             div.innerHTML = `
-                <div class="font-weight-bold mb-1" style="font-size: 11px;">Rasio Serapan Pupuk</div>
+                <div class="font-weight-bold mb-1" id="legend-title-text" style="font-size: 11px;">Rasio Serapan vs SK Dinas</div>
                 <div><span class="legend-color-dot" style="background: #059669;"></span> &ge; 80% (Sangat Tinggi)</div>
                 <div><span class="legend-color-dot" style="background: #10b981;"></span> 60 - 79% (Baik)</div>
                 <div><span class="legend-color-dot" style="background: #f59e0b;"></span> 40 - 59% (Sedang)</div>
@@ -1226,12 +1411,113 @@
             return div;
         };
         legend.addTo(map);
+    }
 
-        kioskCluster = L.markerClusterGroup({
-            maxClusterRadius: 40,
-            showCoverageOnHover: false
-        });
-        map.addLayer(kioskCluster);
+    // Toggle Basis Perhitungan Serapan (Alokasi SK Dinas vs Usulan e-RDKK)
+    function switchSerapanBasis(basis) {
+        currentSerapanBasis = basis;
+        if (basis === 'sk') {
+            $('#btn-basis-sk').addClass('active');
+            $('#btn-basis-erdkk').removeClass('active');
+            $('#legend-title-text').text('Rasio Serapan vs SK Dinas');
+        } else {
+            $('#btn-basis-erdkk').addClass('active');
+            $('#btn-basis-sk').removeClass('active');
+            $('#legend-title-text').text('Rasio Serapan vs Usulan e-RDKK');
+        }
+
+        // Update styling layer & popup secara instan tanpa reload AJAX jika data sudah ada
+        if (geojsonLayer) {
+            geojsonLayer.eachLayer(function (layer) {
+                const p = layer.feature.properties;
+                const color = (currentSerapanBasis === 'sk') ? (p.color_sk || p.color) : (p.color_erdkk || p.color);
+                layer.setStyle({
+                    fillColor: color,
+                    weight: 1.5,
+                    opacity: 1,
+                    color: '#ffffff',
+                    fillOpacity: 0.65
+                });
+                updateVillagePopup(layer, p);
+            });
+        }
+    }
+
+    // Helper Pembaruan Popup Desa dengan Tampilan Dual Metrik (SK vs e-RDKK)
+    function updateVillagePopup(layer, p) {
+        const isSk = currentSerapanBasis === 'sk';
+        const pctActive = isSk ? (p.absorption_sk_pct ?? p.absorption_pct) : (p.absorption_erdkk_pct ?? p.absorption_pct);
+        const sisaActive = isSk ? (p.sisa_sk_ton ?? p.sisa_ton) : (p.sisa_erdkk_ton ?? p.sisa_ton);
+
+        let badgeClass = 'badge-success';
+        if (pctActive < 40) badgeClass = 'badge-danger';
+        else if (pctActive < 60) badgeClass = 'badge-warning';
+        else if (pctActive < 80) badgeClass = 'badge-info';
+
+        const popupContent = `
+            <div style="min-width: 250px; font-size: 12px;">
+                <div class="d-flex justify-content-between align-items-center mb-1">
+                    <h6 class="font-weight-bold text-dark m-0">${p.village_name}</h6>
+                    <span class="badge ${isSk ? 'badge-success' : 'badge-primary'} px-2 py-1" style="font-size: 10px;">
+                        ${isSk ? 'Basis SK Dinas' : 'Basis e-RDKK'}
+                    </span>
+                </div>
+                <div class="text-muted small mb-2"><i class="fas fa-map-marker-alt mr-1"></i> Kec. ${p.district_name}</div>
+                <hr class="my-1">
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span>Alokasi SK Prorata:</span>
+                    <b class="text-success">${(p.sk_ton || p.alloc_ton).toLocaleString('id-ID')} Ton</b>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span>Usulan e-RDKK:</span>
+                    <b class="text-secondary">${p.alloc_ton.toLocaleString('id-ID')} Ton</b>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span>Rasio Persetujuan SK:</span>
+                    <b>${p.sk_ratio_pct || 100}%</b>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span>Realisasi Tebus iPubers:</span>
+                    <b class="text-primary">${p.tebus_ton.toLocaleString('id-ID')} Ton</b>
+                </div>
+                <div class="d-flex justify-content-between py-1 border-bottom">
+                    <span>Sisa Belum Tebus:</span>
+                    <b class="text-danger">${sisaActive.toLocaleString('id-ID')} Ton</b>
+                </div>
+                <div class="d-flex justify-content-between align-items-center mt-2 p-2 rounded" style="background: #f8fafc;">
+                    <span class="font-weight-bold">Tingkat Serapan (${isSk ? 'SK' : 'e-RDKK'}):</span>
+                    <span class="badge ${badgeClass} px-2 py-1 font-weight-bold" style="font-size: 12px;">${pctActive}%</span>
+                </div>
+                <div class="text-muted small mt-2">
+                    <i class="fas fa-users mr-1"></i> ${p.redeemed_farmers} dari ${p.farmers_count} Petani Menebus
+                </div>
+            </div>
+        `;
+        layer.bindPopup(popupContent);
+    }
+
+    // Fitur Maximize / Fullscreen Peta Leaflet
+    function toggleFertilizerMapMaximize() {
+        isFertilizerMapMaximized = !isFertilizerMapMaximized;
+        const card = document.getElementById('fertilizer-map-card');
+        const icon = document.getElementById('icon-map-maximize');
+        const text = document.getElementById('text-map-maximize');
+
+        if (isFertilizerMapMaximized) {
+            card.classList.add('is-map-fullscreen');
+            icon.className = 'fas fa-compress mr-1';
+            text.innerText = 'Tutup Layar Penuh (Esc)';
+        } else {
+            card.classList.remove('is-map-fullscreen');
+            icon.className = 'fas fa-expand mr-1';
+            text.innerText = 'Maximize';
+        }
+
+        setTimeout(() => {
+            if (map) {
+                map.invalidateSize();
+            }
+        }, 250);
     }
 
     function fetchVillageGeojson() {
@@ -1245,14 +1531,18 @@
                 district_id: districtId
             },
             success: function (geoData) {
+                currentVillageGeoData = geoData;
+
                 if (geojsonLayer) {
                     map.removeLayer(geojsonLayer);
                 }
 
                 geojsonLayer = L.geoJSON(geoData, {
                     style: function (feature) {
+                        const p = feature.properties;
+                        const color = (currentSerapanBasis === 'sk') ? (p.color_sk || p.color) : (p.color_erdkk || p.color);
                         return {
-                            fillColor: feature.properties.color,
+                            fillColor: color,
                             weight: 1.5,
                             opacity: 1,
                             color: '#ffffff',
@@ -1261,33 +1551,7 @@
                     },
                     onEachFeature: function (feature, layer) {
                         const p = feature.properties;
-                        const popupContent = `
-                            <div style="min-width: 220px; font-size: 12px;">
-                                <h6 class="font-weight-bold text-dark mb-1">${p.village_name}</h6>
-                                <div class="text-muted small mb-2"><i class="fas fa-map-marker-alt mr-1"></i> Kec. ${p.district_name}</div>
-                                <hr class="my-1">
-                                <div class="d-flex justify-content-between">
-                                    <span>Usulan e-RDKK:</span>
-                                    <b>${p.alloc_ton.toLocaleString('id-ID')} Ton</b>
-                                </div>
-                                <div class="d-flex justify-content-between">
-                                    <span>Realisasi Tebus:</span>
-                                    <b class="text-primary">${p.tebus_ton.toLocaleString('id-ID')} Ton</b>
-                                </div>
-                                <div class="d-flex justify-content-between">
-                                    <span>Sisa Belum Tebus:</span>
-                                    <b class="text-danger">${p.sisa_ton.toLocaleString('id-ID')} Ton</b>
-                                </div>
-                                <div class="d-flex justify-content-between mt-1">
-                                    <span>Tingkat Serapan:</span>
-                                    <b class="badge badge-success px-2 py-1">${p.absorption_pct}%</b>
-                                </div>
-                                <div class="text-muted small mt-2">
-                                    <i class="fas fa-users mr-1"></i> ${p.redeemed_farmers} dari ${p.farmers_count} Petani Menebus
-                                </div>
-                            </div>
-                        `;
-                        layer.bindPopup(popupContent);
+                        updateVillagePopup(layer, p);
 
                         layer.on('mouseover', function () {
                             layer.setStyle({ fillOpacity: 0.85, weight: 2.5 });
@@ -1332,20 +1596,96 @@
                 kiosks.forEach(k => {
                     if (k.lat && k.lng) {
                         const marker = L.marker([k.lat, k.lng], { icon: kioskIcon });
+
+                        // Status Badge
+                        let badgeStatusClass = 'badge-success';
+                        let statusText = 'Sangat Baik';
+                        if (k.serapan_sk_pct < 40) {
+                            badgeStatusClass = 'badge-danger';
+                            statusText = 'Rendah (<40%)';
+                        } else if (k.serapan_sk_pct < 60) {
+                            badgeStatusClass = 'badge-warning';
+                            statusText = 'Sedang (40-59%)';
+                        } else if (k.serapan_sk_pct < 80) {
+                            badgeStatusClass = 'badge-info';
+                            statusText = 'Baik (60-79%)';
+                        } else {
+                            statusText = 'Sangat Baik (≥80%)';
+                        }
+
+                        const farmerCovPct = (k.farmers_count > 0) ? Math.round((k.redeemed_farmers / k.farmers_count) * 100) : 0;
+
                         const popup = `
-                            <div style="min-width: 200px; font-size: 12px;">
-                                <div class="badge badge-primary px-2 py-1 mb-1">Kios Resmi PIHC</div>
-                                <h6 class="font-weight-bold text-dark mb-1">${k.name}</h6>
-                                <div class="text-muted small mb-1">Kode: <b>${k.code}</b></div>
-                                <div class="text-muted small mb-1"><i class="fas fa-map-marker-alt mr-1"></i> ${k.village}, ${k.district}</div>
-                                <hr class="my-1">
-                                <div class="d-flex justify-content-between">
-                                    <span>Penyaluran ${currentYear}:</span>
-                                    <b>${k.total_ton.toLocaleString('id-ID')} Ton</b>
+                            <div class="kiosk-popup-card" style="min-width: 290px; font-size: 12px; font-family: inherit;">
+                                <!-- Top Badges -->
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="badge badge-primary px-2 py-0.5" style="font-size: 10px;">
+                                        <i class="fas fa-store mr-1"></i> Kios Resmi PIHC
+                                    </span>
+                                    <span class="badge ${badgeStatusClass} px-2 py-0.5 font-weight-bold" style="font-size: 10px;">
+                                        ${statusText}
+                                    </span>
                                 </div>
-                                <div class="d-flex justify-content-between">
-                                    <span>Total Transaksi:</span>
-                                    <b>${k.trx_count} Struk</b>
+
+                                <!-- Nama Kios & Identitas -->
+                                <h6 class="font-weight-bold text-dark mb-0" style="font-size: 13.5px; line-height: 1.3;">${k.name}</h6>
+                                <div class="text-muted small mb-1">
+                                    Kode: <code class="text-primary font-weight-bold" style="font-size: 11px;">${k.code}</code>
+                                    ${k.distributor && k.distributor !== '-' ? `&bull; Dist: <span class="text-dark font-weight-bold">${k.distributor}</span>` : ''}
+                                </div>
+                                <div class="text-muted small mb-2">
+                                    <i class="fas fa-map-marker-alt text-danger mr-1"></i> ${k.village}, Kec. ${k.district}
+                                    ${k.address ? `<div class="text-muted small mt-0.5 text-truncate" style="max-width: 270px;" title="${k.address}"><i class="fas fa-home text-muted mr-1"></i>${k.address}</div>` : ''}
+                                </div>
+
+                                <!-- Ringkasan Angka Alokasi SK & Realisasi Tebus -->
+                                <div class="p-2 rounded mb-2" style="background: #f8fafc; border: 1px solid #e2e8f0;">
+                                    <div class="d-flex justify-content-between py-0.5">
+                                        <span class="text-muted">Alokasi Resmi SK Prorata:</span>
+                                        <b class="text-success">${(k.sk_total || 0).toLocaleString('id-ID')} Ton</b>
+                                    </div>
+                                    <div class="d-flex justify-content-between py-0.5">
+                                        <span class="text-muted">Usulan e-RDKK Petani:</span>
+                                        <b class="text-secondary">${(k.erdkk_total || 0).toLocaleString('id-ID')} Ton</b>
+                                    </div>
+                                    <div class="d-flex justify-content-between py-0.5">
+                                        <span class="text-muted">Realisasi Tebus iPubers:</span>
+                                        <b class="text-primary">${(k.tebus_total || 0).toLocaleString('id-ID')} Ton</b>
+                                    </div>
+                                    <div class="d-flex justify-content-between py-0.5 text-muted small" style="padding-left: 8px; font-size: 11px;">
+                                        <span>&bull; Urea: <b>${(k.tebus_urea || 0).toLocaleString('id-ID')} Ton</b></span>
+                                        <span>&bull; NPK: <b>${(k.tebus_npk || 0).toLocaleString('id-ID')} Ton</b></span>
+                                    </div>
+                                    <div class="d-flex justify-content-between py-0.5 border-top mt-1 pt-1">
+                                        <span class="text-muted">Sisa Kuota SK Belum Tebus:</span>
+                                        <b class="text-danger">${(k.sisa_sk || 0).toLocaleString('id-ID')} Ton</b>
+                                    </div>
+                                </div>
+
+                                <!-- Indikator 2 Kolom (Serapan & Petani) -->
+                                <div class="row no-gutters text-center mb-2 p-1.5 rounded" style="background: #f1f5f9; font-size: 11px;">
+                                    <div class="col-6 border-right pr-1 py-1">
+                                        <div class="text-muted small">Serapan vs SK</div>
+                                        <div class="font-weight-bold text-success" style="font-size: 13px;">${k.serapan_sk_pct || 0}%</div>
+                                        <div class="small text-muted">(${k.serapan_erdkk_pct || 0}% vs e-RDKK)</div>
+                                    </div>
+                                    <div class="col-6 pl-1 py-1">
+                                        <div class="text-muted small">Petani Terlayani</div>
+                                        <div class="font-weight-bold text-dark" style="font-size: 13px;">${(k.redeemed_farmers || 0).toLocaleString('id-ID')} / ${(k.farmers_count || 0).toLocaleString('id-ID')}</div>
+                                        <div class="small text-muted">${farmerCovPct}% &bull; ${k.trx_count || 0} Struk</div>
+                                    </div>
+                                </div>
+
+                                <!-- Tombol Aksi Cepat -->
+                                <div class="d-flex justify-content-between align-items-center mt-2 pt-1 border-top">
+                                    <button type="button" class="btn btn-xs btn-outline-success font-weight-bold" onclick="focusKioskInTable('${k.code}')" title="Lihat dan filter kios ini di Tabel Rekapitulasi">
+                                        <i class="fas fa-table mr-1"></i> Rincian di Tabel
+                                    </button>
+                                    ${k.lat && k.lng ? `
+                                    <a href="https://www.google.com/maps/dir/?api=1&destination=${k.lat},${k.lng}" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-primary font-weight-bold" title="Buka Navigasi Rute Google Maps ke Lokasi Kios">
+                                        <i class="fas fa-directions mr-1"></i> Rute Maps
+                                    </a>
+                                    ` : ''}
                                 </div>
                             </div>
                         `;
@@ -1355,6 +1695,145 @@
                 });
             }
         });
+    }
+
+    // Helper navigasi cepat dari Popup Kios ke Tabel Rekapitulasi
+    function focusKioskInTable(kioskCode) {
+        $('a[href="#subtab-rekap-kiosk"]').tab('show');
+        $('#search-kiosk-input').val(kioskCode);
+        if (!kioskComparisonData || kioskComparisonData.length === 0) {
+            fetchKioskComparison();
+        } else {
+            onKioskSearch();
+        }
+        $('html, body').animate({
+            scrollTop: $('#table-kiosk-comparison').offset().top - 140
+        }, 500);
+    }
+
+    // =========================================================================
+    // REKAPITULASI TABEL KIOS PENGE CER RESMI (SUB-TAB MINI)
+    // =========================================================================
+    function fetchKioskComparison(force = false) {
+        const districtId = $('#filter-district').val();
+        const search = $('#search-kiosk-input').val() || '';
+
+        $('#tbody-kiosk-comparison').html(`
+            <tr><td colspan="14" class="py-4 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat rekapitulasi data kios tahun ${currentYear}...</td></tr>
+        `);
+
+        $.ajax({
+            url: "{{ route('dashboard.fertilizer.kiosk-comparison') }}",
+            type: "GET",
+            data: {
+                year: currentYear,
+                district_id: districtId,
+                search: search
+            },
+            success: function (list) {
+                kioskComparisonData = list;
+                renderKioskTable(list);
+            },
+            error: function () {
+                $('#tbody-kiosk-comparison').html(`
+                    <tr><td colspan="14" class="py-4 text-danger"><i class="fas fa-exclamation-triangle mr-1"></i> Gagal memuat data kios. Silakan refresh kembali.</td></tr>
+                `);
+            }
+        });
+    }
+
+    function onKioskSearch() {
+        clearTimeout(kioskSearchTimeout);
+        kioskSearchTimeout = setTimeout(() => {
+            const query = ($('#search-kiosk-input').val() || '').toLowerCase();
+            if (!kioskComparisonData) return;
+            const filtered = kioskComparisonData.filter(item => {
+                return item.name.toLowerCase().includes(query)
+                    || item.code.toLowerCase().includes(query)
+                    || item.village_name.toLowerCase().includes(query)
+                    || item.district_name.toLowerCase().includes(query);
+            });
+            renderKioskTable(filtered);
+        }, 250);
+    }
+
+    function renderKioskTable(list) {
+        $('#badge-kiosk-tab-count').text(list.length + ' Kios');
+        $('#kiosk-table-info').text('Menampilkan ' + list.length + ' Kios Pengecer Resmi');
+
+        if (list.length === 0) {
+            $('#tbody-kiosk-comparison').html(`
+                <tr><td colspan="14" class="py-4 text-muted"><i class="fas fa-info-circle mr-1"></i> Tidak ada kios yang cocok dengan filter atau pencarian saat ini.</td></tr>
+            `);
+            $('#tfoot-kiosk-comparison').html('');
+            return;
+        }
+
+        let rows = '';
+        let totErdkk = 0, totSk = 0, totUrea = 0, totNpk = 0, totTebus = 0, totSisa = 0, totPetani = 0;
+
+        list.forEach((item, idx) => {
+            totErdkk += item.erdkk_total;
+            totSk += item.sk_total;
+            totUrea += item.tebus_urea;
+            totNpk += item.tebus_npk;
+            totTebus += item.tebus_total;
+            totSisa += item.sisa_sk;
+            totPetani += item.farmers_count;
+
+            let badgeStatus = '<span class="badge badge-success px-2 py-1">Sangat Baik</span>';
+            if (item.serapan_sk_pct < 40) {
+                badgeStatus = '<span class="badge badge-danger px-2 py-1">Rendah</span>';
+            } else if (item.serapan_sk_pct < 60) {
+                badgeStatus = '<span class="badge badge-warning px-2 py-1">Sedang</span>';
+            } else if (item.serapan_sk_pct < 80) {
+                badgeStatus = '<span class="badge badge-info px-2 py-1">Baik</span>';
+            }
+
+            rows += `
+                <tr>
+                    <td>${idx + 1}</td>
+                    <td class="text-left font-weight-bold text-dark">
+                        <div>${item.name}</div>
+                        <small class="text-muted"><i class="fas fa-barcode mr-1"></i>${item.code}</small>
+                    </td>
+                    <td class="text-left">${item.district_name}</td>
+                    <td class="text-left">${item.village_name}</td>
+                    <td><span class="badge badge-light border font-weight-bold">${item.farmers_count.toLocaleString('id-ID')}</span></td>
+                    <td class="text-muted font-weight-bold">${item.erdkk_total.toLocaleString('id-ID')}</td>
+                    <td class="font-weight-bold text-success">${item.sk_total.toLocaleString('id-ID')}</td>
+                    <td class="text-primary">${item.tebus_urea.toLocaleString('id-ID')}</td>
+                    <td class="text-success">${item.tebus_npk.toLocaleString('id-ID')}</td>
+                    <td class="font-weight-bold text-dark">${item.tebus_total.toLocaleString('id-ID')}</td>
+                    <td class="text-danger font-weight-bold">${item.sisa_sk.toLocaleString('id-ID')}</td>
+                    <td class="font-weight-bold text-success">${item.serapan_sk_pct}%</td>
+                    <td class="font-weight-bold text-secondary">${item.serapan_erdkk_pct}%</td>
+                    <td>${badgeStatus}</td>
+                </tr>
+            `;
+        });
+
+        $('#tbody-kiosk-comparison').html(rows);
+
+        const avgSkPct = totSk > 0 ? ((totTebus / totSk) * 100).toFixed(2) : 0;
+        const avgErPct = totErdkk > 0 ? ((totTebus / totErdkk) * 100).toFixed(2) : 0;
+
+        const foot = `
+            <tr>
+                <td colspan="4" class="text-right">TOTAL (${list.length} KIOS):</td>
+                <td>${totPetani.toLocaleString('id-ID')}</td>
+                <td>${totErdkk.toLocaleString('id-ID', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td class="text-success">${totSk.toLocaleString('id-ID', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td class="text-primary">${totUrea.toLocaleString('id-ID', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td class="text-success">${totNpk.toLocaleString('id-ID', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td class="text-dark">${totTebus.toLocaleString('id-ID', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td class="text-danger">${totSisa.toLocaleString('id-ID', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+                <td class="text-success font-weight-bold">${avgSkPct}%</td>
+                <td class="text-secondary font-weight-bold">${avgErPct}%</td>
+                <td><span class="badge badge-success px-2 py-1">Terserap Baik</span></td>
+            </tr>
+        `;
+        $('#tfoot-kiosk-comparison').html(foot);
     }
 
     // =========================================================================
