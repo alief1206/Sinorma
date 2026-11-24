@@ -479,7 +479,7 @@
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start">
             <div>
                 <span class="badge badge-warning text-dark font-weight-bold px-3 py-1 mb-2" style="font-size: 11px; letter-spacing: 0.5px;">
-                    <i class="fas fa-certificate mr-1"></i> ARSITEKTUR &amp; METODOLOGI SISTEM v2.8
+                    <i class="fas fa-certificate mr-1"></i> ARSITEKTUR &amp; METODOLOGI SISTEM v2.9
                 </span>
                 <h1 class="about-hero-title text-white">SINORMATANI Kabupaten Banyuwangi</h1>
                 <p class="about-hero-subtitle text-white">
@@ -678,7 +678,7 @@
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <span class="text-muted">Versi Rilis</span>
-                                    <span class="badge badge-success px-2 py-1">v2.8 Enterprise High-Performance &amp; Modern Web Edition</span>
+                                    <span class="badge badge-success px-2 py-1">v2.9 Enterprise Kiosk-Level Fertilizer Governance &amp; Spatial Analytics</span>
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <span class="text-muted">Arsitektur Backend</span>
@@ -2144,7 +2144,7 @@
             <!-- Release Timeline Container -->
             <div class="timeline-container">
 
-                <!-- 1. Versi 2.8 (Current Live Release) -->
+                <!-- 1. Versi 2.9 (Current Live Release) -->
                 <div class="timeline-item">
                     <div class="timeline-badge current" title="Versi Saat Ini">
                         <i class="fas fa-bolt"></i>
@@ -2152,8 +2152,45 @@
                     <div class="timeline-card" style="border-top: 3px solid #10b981;">
                         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-2">
                             <div class="timeline-version-tag">
-                                <span>SINORMATANI v2.8 High-Performance Engine, Modern Web Guidance &amp; Sub-Second Latency</span>
+                                <span>SINORMATANI v2.9 Enterprise Kiosk-Level Fertilizer Governance, Prorata SK Toggle &amp; Poktan Mitra</span>
                                 <span class="badge badge-success timeline-source-badge">Rilis Saat Ini (Live)</span>
+                                <span class="badge badge-info timeline-source-badge"><i class="fab fa-git-alt mr-1"></i> Git Verified</span>
+                            </div>
+                            <div class="timeline-date-tag mt-1 mt-md-0">
+                                <i class="far fa-calendar-alt mr-1"></i> 24 November 2026
+                            </div>
+                        </div>
+                        <p class="text-secondary small mb-2" style="line-height: 1.6;">
+                            Rilis pemutakhiran tata kelola pupuk bersubsidi tingkat mikro (793 Kios Pengecer Resmi PIHC), pengenalan fitur <strong>Toggle Basis Perhitungan Serapan (Alokasi Resmi SK Dinas Prorata vs Usulan e-RDKK)</strong> pada peta choropleth desa, integrasi kontrol peta modern (Maximize/Fullscreen dan Satellite Basemap Layer Switcher), sub-tab mini rekapitulasi data 25 kecamatan &amp; seluruh kios se-kabupaten, serta visualisasi pemetaan <strong>Kelompok Tani (Poktan) Mitra</strong> per kios pengecer resmi.
+                        </p>
+                        <div class="p-3 bg-light rounded border text-muted small" style="line-height: 1.7;">
+                            <ul class="mb-0 pl-3">
+                                <li><strong>Toggle Basis Perhitungan Serapan Pupuk per Desa (SK Dinas Default vs e-RDKK):</strong> Memberikan fleksibilitas bagi dinas pertanian untuk mengevaluasi kinerja serapan terhadap dua acuan sah: <em>Alokasi Resmi SK Dinas</em> (alokasi resmi bupati/kadis per kecamatan yang diproratakan secara proporsional ke desa berbasis bobot usulan e-RDKK) sebagai default kedinasan, atau terhadap <em>Plafon Maksimal Usulan e-RDKK Petani</em>.</li>
+                                <li><strong>Kontrol Peta Interaktif (Maximize &amp; Satellite Imagery Switcher):</strong> Menyematkan tombol Maximize pada kartu peta untuk inspeksi geospasial satu layar penuh, serta kontrol Leaflet Layer Switcher yang memfasilitasi transisi instan antara <em>OpenStreetMap Standar</em> dan <em>Citra Satelit Esri World Imagery</em> yang seragam dengan modul spasial komoditas lainnya.</li>
+                                <li><strong>Sub-Tab Mini Rekapitulasi Data (25 Kecamatan &amp; 793 Kios Pengecer Resmi PIHC):</strong> Mengintegrasikan dua sub-tab pada kartu tabel: Tab 1 untuk evaluasi makro 25 kecamatan, dan Tab 2 untuk audit operasional mikro 793 Kios Pengecer Resmi PIHC lengkap dengan pencarian nama kios/kode/desa dan kalkulasi total kuota dinamis.</li>
+                                <li><strong>Visualisasi Kelompok Tani (Poktan) Mitra pada Marker Peta &amp; Tabel:</strong> 
+                                    <ul class="pl-3 mt-1">
+                                        <li><strong>Popup Marker Kios:</strong> Menampilkan ringkasan metrik alokasi SK, e-RDKK, tebus Urea/NPK, sisa kuota, indikator 3-kolom rasio serapan, serta kotak daftar badge interaktif <em>Kelompok Tani (Poktan) Mitra</em> yang dilayani kios beserta jumlah anggota petani.</li>
+                                        <li><strong>Tabel Rekapitulasi Kios:</strong> Kolom baru <em>Kelompok Tani</em> dengan badge jumlah kelompok dan Bootstrap hover tooltip yang merinci seluruh daftar nama poktan mitra.</li>
+                                        <li><strong>Navigasi Terintegrasi:</strong> Tombol aksi cepat untuk memfilter kios langsung pada tabel dan tautan navigasi langsung ke Google Maps rute lapang.</li>
+                                    </ul>
+                                </li>
+                                <li><strong>Backend High Performance &amp; Caching v4:</strong> Query agregasi efisien berbasis <code>kiosk_code</code> dan <code>farmer_group_name</code> pada tabel <code>farmer_allocations</code>, dengan proteksi caching multi-versi (<code>fert_kiosks_marker_v4_*</code> dan <code>fert_kiosk_comparison_v4_*</code>) berdurasi 30 menit.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Versi 2.8 -->
+                <div class="timeline-item">
+                    <div class="timeline-badge git" title="Rilis Sebelumnya">
+                        <i class="fas fa-history"></i>
+                    </div>
+                    <div class="timeline-card" style="border-top: 3px solid #10b981;">
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-2">
+                            <div class="timeline-version-tag">
+                                <span>SINORMATANI v2.8 High-Performance Engine, Modern Web Guidance &amp; Sub-Second Latency</span>
+                                <span class="badge badge-secondary timeline-source-badge">Rilis Sebelumnya</span>
                                 <span class="badge badge-info timeline-source-badge"><i class="fab fa-git-alt mr-1"></i> Git Verified</span>
                                 <span class="badge badge-primary timeline-source-badge" style="background-color: #0284c7;"><i class="fas fa-tachometer-alt mr-1"></i> DevTools Verified</span>
                             </div>

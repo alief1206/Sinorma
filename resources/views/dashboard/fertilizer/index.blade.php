@@ -535,6 +535,7 @@
                                         <th rowspan="2" class="align-middle text-left" style="min-width: 170px;">Nama Kios &amp; Kode</th>
                                         <th rowspan="2" class="align-middle text-left">Kecamatan</th>
                                         <th rowspan="2" class="align-middle text-left">Desa</th>
+                                        <th rowspan="2" class="align-middle" style="min-width: 110px;">Kelompok Tani</th>
                                         <th rowspan="2" class="align-middle">Petani (NIK)</th>
                                         <th rowspan="2" class="align-middle">Usulan e-RDKK (Ton)</th>
                                         <th rowspan="2" class="align-middle bg-success text-white">Alokasi SK Prorata (Ton)</th>
@@ -551,7 +552,7 @@
                                     </tr>
                                 </thead>
                                 <tbody id="tbody-kiosk-comparison">
-                                    <tr><td colspan="14" class="py-4 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Klik tab ini untuk memuat data rekapitulasi kios...</td></tr>
+                                    <tr><td colspan="15" class="py-4 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Klik tab ini untuk memuat data rekapitulasi kios...</td></tr>
                                 </tbody>
                                 <tfoot class="bg-light font-weight-bold text-dark" id="tfoot-kiosk-comparison">
                                 </tfoot>
@@ -568,7 +569,7 @@
                         <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
                             <div class="mb-2 mb-md-0">
                                 <h6 class="font-weight-bold text-dark m-0">
-                                    <i class="fas fa-map-marked-alt text-success mr-1"></i> Peta Choropleth Serapan Pupuk per Desa
+                                    <i class="fas fa-map-marked-alt text-success mr-1"></i> Peta Serapan Pupuk per Desa
                                 </h6>
                                 <small class="text-muted">Klik poligon desa untuk melihat detail serapan &amp; sebaran kios pengecer</small>
                             </div>
@@ -1614,9 +1615,31 @@
                         }
 
                         const farmerCovPct = (k.farmers_count > 0) ? Math.round((k.redeemed_farmers / k.farmers_count) * 100) : 0;
+                        const grpCount = k.groups_count || 0;
+
+                        let poktanSection = '';
+                        if (grpCount > 0 && k.groups && k.groups.length > 0) {
+                            const badges = k.groups.map(g => `<span class="badge badge-light border text-dark mr-1 mb-1 font-weight-normal py-1 px-1.5" style="font-size: 10px;"><i class="fas fa-users text-success mr-1"></i>${g.name} <b class="text-primary">(${g.farmers} Petani)</b></span>`).join('');
+                            poktanSection = `
+                                <div class="mb-2 p-2 rounded" style="background: #fffbeb; border: 1px dashed #fde68a;">
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <span class="font-weight-bold text-dark" style="font-size: 11px;"><i class="fas fa-layer-group text-warning mr-1"></i> ${grpCount} Kelompok Tani (Poktan) Mitra:</span>
+                                    </div>
+                                    <div class="d-flex flex-wrap" style="max-height: 75px; overflow-y: auto;">
+                                        ${badges}
+                                    </div>
+                                </div>
+                            `;
+                        } else {
+                            poktanSection = `
+                                <div class="mb-2 p-1.5 rounded text-muted small" style="background: #f8fafc; border: 1px dashed #cbd5e1; font-size: 11px;">
+                                    <i class="fas fa-info-circle mr-1"></i> Belum ada pemetaan kelompok tani mitra pada kios ini.
+                                </div>
+                            `;
+                        }
 
                         const popup = `
-                            <div class="kiosk-popup-card" style="min-width: 290px; font-size: 12px; font-family: inherit;">
+                            <div class="kiosk-popup-card" style="min-width: 300px; font-size: 12px; font-family: inherit;">
                                 <!-- Top Badges -->
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <span class="badge badge-primary px-2 py-0.5" style="font-size: 10px;">
@@ -1635,7 +1658,7 @@
                                 </div>
                                 <div class="text-muted small mb-2">
                                     <i class="fas fa-map-marker-alt text-danger mr-1"></i> ${k.village}, Kec. ${k.district}
-                                    ${k.address ? `<div class="text-muted small mt-0.5 text-truncate" style="max-width: 270px;" title="${k.address}"><i class="fas fa-home text-muted mr-1"></i>${k.address}</div>` : ''}
+                                    ${k.address ? `<div class="text-muted small mt-0.5 text-truncate" style="max-width: 280px;" title="${k.address}"><i class="fas fa-home text-muted mr-1"></i>${k.address}</div>` : ''}
                                 </div>
 
                                 <!-- Ringkasan Angka Alokasi SK & Realisasi Tebus -->
@@ -1662,19 +1685,27 @@
                                     </div>
                                 </div>
 
-                                <!-- Indikator 2 Kolom (Serapan & Petani) -->
+                                <!-- Indikator 3 Kolom (Serapan, Poktan Mitra, Petani Tebus) -->
                                 <div class="row no-gutters text-center mb-2 p-1.5 rounded" style="background: #f1f5f9; font-size: 11px;">
-                                    <div class="col-6 border-right pr-1 py-1">
-                                        <div class="text-muted small">Serapan vs SK</div>
-                                        <div class="font-weight-bold text-success" style="font-size: 13px;">${k.serapan_sk_pct || 0}%</div>
-                                        <div class="small text-muted">(${k.serapan_erdkk_pct || 0}% vs e-RDKK)</div>
+                                    <div class="col-4 border-right pr-1 py-1">
+                                        <div class="text-muted small">Serapan / SK</div>
+                                        <div class="font-weight-bold text-success" style="font-size: 12.5px;">${k.serapan_sk_pct || 0}%</div>
+                                        <div class="small text-muted" style="font-size: 9.5px;">(${k.serapan_erdkk_pct || 0}% e-RDKK)</div>
                                     </div>
-                                    <div class="col-6 pl-1 py-1">
-                                        <div class="text-muted small">Petani Terlayani</div>
-                                        <div class="font-weight-bold text-dark" style="font-size: 13px;">${(k.redeemed_farmers || 0).toLocaleString('id-ID')} / ${(k.farmers_count || 0).toLocaleString('id-ID')}</div>
-                                        <div class="small text-muted">${farmerCovPct}% &bull; ${k.trx_count || 0} Struk</div>
+                                    <div class="col-4 border-right px-1 py-1">
+                                        <div class="text-muted small">Poktan Mitra</div>
+                                        <div class="font-weight-bold text-warning" style="font-size: 12.5px;"><i class="fas fa-layer-group mr-1"></i>${grpCount}</div>
+                                        <div class="small text-muted" style="font-size: 9.5px;">Kelompok</div>
+                                    </div>
+                                    <div class="col-4 pl-1 py-1">
+                                        <div class="text-muted small">Petani Tebus</div>
+                                        <div class="font-weight-bold text-dark" style="font-size: 12.5px;">${(k.redeemed_farmers || 0).toLocaleString('id-ID')}</div>
+                                        <div class="small text-muted" style="font-size: 9.5px;">${farmerCovPct}% &bull; ${k.trx_count || 0} Trx</div>
                                     </div>
                                 </div>
+
+                                <!-- Kelompok Tani Mitra Section -->
+                                ${poktanSection}
 
                                 <!-- Tombol Aksi Cepat -->
                                 <div class="d-flex justify-content-between align-items-center mt-2 pt-1 border-top">
@@ -1719,7 +1750,7 @@
         const search = $('#search-kiosk-input').val() || '';
 
         $('#tbody-kiosk-comparison').html(`
-            <tr><td colspan="14" class="py-4 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat rekapitulasi data kios tahun ${currentYear}...</td></tr>
+            <tr><td colspan="15" class="py-4 text-muted"><i class="fas fa-spinner fa-spin mr-1"></i> Memuat rekapitulasi data kios tahun ${currentYear}...</td></tr>
         `);
 
         $.ajax({
@@ -1736,7 +1767,7 @@
             },
             error: function () {
                 $('#tbody-kiosk-comparison').html(`
-                    <tr><td colspan="14" class="py-4 text-danger"><i class="fas fa-exclamation-triangle mr-1"></i> Gagal memuat data kios. Silakan refresh kembali.</td></tr>
+                    <tr><td colspan="15" class="py-4 text-danger"><i class="fas fa-exclamation-triangle mr-1"></i> Gagal memuat data kios. Silakan refresh kembali.</td></tr>
                 `);
             }
         });
@@ -1763,7 +1794,7 @@
 
         if (list.length === 0) {
             $('#tbody-kiosk-comparison').html(`
-                <tr><td colspan="14" class="py-4 text-muted"><i class="fas fa-info-circle mr-1"></i> Tidak ada kios yang cocok dengan filter atau pencarian saat ini.</td></tr>
+                <tr><td colspan="15" class="py-4 text-muted"><i class="fas fa-info-circle mr-1"></i> Tidak ada kios yang cocok dengan filter atau pencarian saat ini.</td></tr>
             `);
             $('#tfoot-kiosk-comparison').html('');
             return;
@@ -1790,6 +1821,12 @@
                 badgeStatus = '<span class="badge badge-info px-2 py-1">Baik</span>';
             }
 
+            const grpCount = item.groups_count || 0;
+            const grpNamesTitle = (item.group_names_str || 'Tidak ada data poktan mitra').replace(/"/g, '&quot;');
+            const poktanBadge = grpCount > 0
+                ? `<span class="badge badge-warning text-dark px-2 py-1 font-weight-bold" style="cursor: pointer; font-size: 11px;" data-toggle="tooltip" data-placement="top" title="${grpNamesTitle}"><i class="fas fa-layer-group mr-1"></i> ${grpCount} Poktan</span>`
+                : `<span class="text-muted small">-</span>`;
+
             rows += `
                 <tr>
                     <td>${idx + 1}</td>
@@ -1799,6 +1836,7 @@
                     </td>
                     <td class="text-left">${item.district_name}</td>
                     <td class="text-left">${item.village_name}</td>
+                    <td>${poktanBadge}</td>
                     <td><span class="badge badge-light border font-weight-bold">${item.farmers_count.toLocaleString('id-ID')}</span></td>
                     <td class="text-muted font-weight-bold">${item.erdkk_total.toLocaleString('id-ID')}</td>
                     <td class="font-weight-bold text-success">${item.sk_total.toLocaleString('id-ID')}</td>
@@ -1814,13 +1852,14 @@
         });
 
         $('#tbody-kiosk-comparison').html(rows);
+        $('[data-toggle="tooltip"]').tooltip();
 
         const avgSkPct = totSk > 0 ? ((totTebus / totSk) * 100).toFixed(2) : 0;
         const avgErPct = totErdkk > 0 ? ((totTebus / totErdkk) * 100).toFixed(2) : 0;
 
         const foot = `
             <tr>
-                <td colspan="4" class="text-right">TOTAL (${list.length} KIOS):</td>
+                <td colspan="5" class="text-right">TOTAL (${list.length} KIOS):</td>
                 <td>${totPetani.toLocaleString('id-ID')}</td>
                 <td>${totErdkk.toLocaleString('id-ID', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
                 <td class="text-success">${totSk.toLocaleString('id-ID', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>

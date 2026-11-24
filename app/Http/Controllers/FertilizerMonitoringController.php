@@ -291,7 +291,7 @@ class FertilizerMonitoringController extends Controller
         $districtId = $request->input('district_id');
         $search = trim($request->input('search', ''));
 
-        $cacheKey = "fert_kiosk_comparison_v3_{$year}_{$districtId}";
+        $cacheKey = "fert_kiosk_comparison_v4_{$year}_{$districtId}";
 
         $data = Cache::remember($cacheKey, 1800, function () use ($year, $districtId) {
             // 1. Ambil Data Kios
@@ -338,7 +338,20 @@ class FertilizerMonitoringController extends Controller
                 ->get()
                 ->keyBy('kiosk_code');
 
-            // 3. Realisasi Penebusan per Kios
+            // 3. Kelompok Tani mitra per Kios
+            $groupsByKiosk = DB::table('farmer_allocations')
+                ->where('year', $year)
+                ->where('is_subsidized', 1)
+                ->whereIn('kiosk_code', $kioskCodes)
+                ->whereNotNull('farmer_group_name')
+                ->where('farmer_group_name', '!=', '')
+                ->groupBy('kiosk_code', 'farmer_group_name')
+                ->selectRaw('kiosk_code, farmer_group_name, COUNT(DISTINCT farmer_id) as farmers_in_group')
+                ->orderBy('farmer_group_name')
+                ->get()
+                ->groupBy('kiosk_code');
+
+            // 4. Realisasi Penebusan per Kios
             $redemptByKiosk = DB::table('fertilizer_redemptions')
                 ->where('year', $year)
                 ->whereIn('kiosk_code', $kioskCodes)
@@ -356,7 +369,7 @@ class FertilizerMonitoringController extends Controller
                 ->get()
                 ->keyBy('kiosk_code');
 
-            // 4. Kuota SK Kecamatan & Total e-RDKK Kecamatan untuk Prorata Kios
+            // 5. Kuota SK Kecamatan & Total e-RDKK Kecamatan untuk Prorata Kios
             $skFinalByDist = DB::table('district_fertilizer_allocations')
                 ->where('year', $year)
                 ->where('stage', 'final')
@@ -379,6 +392,17 @@ class FertilizerMonitoringController extends Controller
 
                 $erdkkTotal = round((float) ($er->erdkk_total ?? 0), 2);
                 $farmersCount = (int) ($er->farmers_count ?? 0);
+
+                // Poktan Mitra
+                $grps = $groupsByKiosk->get($code) ?? collect();
+                $groupsCount = $grps->count();
+                $groupsList = $grps->map(function ($g) {
+                    return [
+                        'name' => $g->farmer_group_name,
+                        'farmers' => (int) $g->farmers_in_group,
+                    ];
+                })->values()->all();
+                $groupNamesStr = $grps->pluck('farmer_group_name')->join(', ');
 
                 $distId = $k->id_district;
                 $distSk = (float) ($skFinalByDist[$distId] ?? 0);
@@ -407,6 +431,9 @@ class FertilizerMonitoringController extends Controller
                     'district_name' => $k->district_name ?: '-',
                     'village_name' => $k->village_name ?: '-',
                     'distributor' => $k->distributor ?: '-',
+                    'groups_count' => $groupsCount,
+                    'groups' => $groupsList,
+                    'group_names_str' => $groupNamesStr,
                     'farmers_count' => $farmersCount,
                     'redeemed_farmers' => $redeemedFarmers,
                     'trx_count' => $trxCount,
@@ -688,7 +715,7 @@ class FertilizerMonitoringController extends Controller
         $districtId = $request->input('district_id');
         $year = (int) $request->input('year', 2026);
 
-        $cacheKey = "fert_kiosks_marker_v3_{$year}_{$districtId}";
+        $cacheKey = "fert_kiosks_marker_v4_{$year}_{$districtId}";
 
         $result = Cache::remember($cacheKey, 1800, function () use ($year, $districtId) {
             $query = DB::table('retail_kiosks as k')
@@ -749,7 +776,20 @@ class FertilizerMonitoringController extends Controller
                 ->get()
                 ->keyBy('kiosk_code');
 
-            // 3. SK Kuota Kecamatan & Total e-RDKK Kecamatan untuk Prorata SK Kios
+            // 3. Kelompok Tani mitra per Kios
+            $groupsByKiosk = DB::table('farmer_allocations')
+                ->where('year', $year)
+                ->where('is_subsidized', 1)
+                ->whereIn('kiosk_code', $kioskCodes)
+                ->whereNotNull('farmer_group_name')
+                ->where('farmer_group_name', '!=', '')
+                ->groupBy('kiosk_code', 'farmer_group_name')
+                ->selectRaw('kiosk_code, farmer_group_name, COUNT(DISTINCT farmer_id) as farmers_in_group')
+                ->orderBy('farmer_group_name')
+                ->get()
+                ->groupBy('kiosk_code');
+
+            // 4. SK Kuota Kecamatan & Total e-RDKK Kecamatan untuk Prorata SK Kios
             $skFinalByDist = DB::table('district_fertilizer_allocations')
                 ->where('year', $year)
                 ->where('stage', 'final')
@@ -764,7 +804,7 @@ class FertilizerMonitoringController extends Controller
                 ->selectRaw('s.id_district, SUM(fa.total_urea + fa.total_npk + fa.total_organik + fa.total_za) / 1000 as dist_erdkk')
                 ->pluck('dist_erdkk', 'id_district');
 
-            return $kiosks->map(function ($k) use ($redemptByKiosk, $erdkkByKiosk, $skFinalByDist, $erdkkDistTotal) {
+            return $kiosks->map(function ($k) use ($redemptByKiosk, $erdkkByKiosk, $groupsByKiosk, $skFinalByDist, $erdkkDistTotal) {
                 $parts = explode(',', $k->coordinate);
                 $lat = isset($parts[0]) ? (float) trim($parts[0]) : null;
                 $lng = isset($parts[1]) ? (float) trim($parts[1]) : null;
@@ -776,6 +816,17 @@ class FertilizerMonitoringController extends Controller
                 $erdkkUrea = round((float) ($er->erdkk_urea ?? 0), 2);
                 $erdkkNpk = round((float) ($er->erdkk_npk ?? 0), 2);
                 $farmersCount = (int) ($er->farmers_count ?? 0);
+
+                // Kelompok Tani Mitra
+                $grps = $groupsByKiosk->get($k->code) ?? collect();
+                $groupsCount = $grps->count();
+                $groupsList = $grps->map(function ($g) {
+                    return [
+                        'name' => $g->farmer_group_name,
+                        'farmers' => (int) $g->farmers_in_group,
+                    ];
+                })->values()->all();
+                $groupNamesStr = $grps->pluck('farmer_group_name')->join(', ');
 
                 $distId = $k->id_district;
                 $distSk = (float) ($skFinalByDist[$distId] ?? 0);
@@ -807,6 +858,9 @@ class FertilizerMonitoringController extends Controller
                     'lat' => $lat,
                     'lng' => $lng,
                     'address' => $k->address,
+                    'groups_count' => $groupsCount,
+                    'groups' => $groupsList,
+                    'group_names_str' => $groupNamesStr,
                     'farmers_count' => $farmersCount,
                     'redeemed_farmers' => $redeemedFarmers,
                     'trx_count' => $trxCount,

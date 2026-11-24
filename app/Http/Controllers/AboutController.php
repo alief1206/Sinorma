@@ -40,7 +40,7 @@ class AboutController extends Controller
         $user = FuncController::getUser();
 
         // 1. Ambil Statistik Live Entitas Basis Data (Cached 1 Jam untuk Sub-Detik Response)
-        $stats = Cache::remember('about_entity_stats_v2', 3600, function () {
+        $stats = Cache::remember('about_entity_stats_v3', 3600, function () {
             return [
                 'total_farmers' => $this->safeCount(Farmer::class),
                 'total_farmer_groups' => $this->safeCount(FarmerGroup::class),
@@ -83,7 +83,7 @@ class AboutController extends Controller
             'app_env' => config('app.env', 'production'),
             'server_os' => PHP_OS_FAMILY,
             'cache_driver' => config('cache.default', 'file'),
-            'app_version' => 'v2.8 Enterprise High-Performance & Modern Web Edition',
+            'app_version' => 'v2.9 Enterprise Kiosk-Level Fertilizer Governance & Spatial Analytics',
         ];
 
         return view('dashboard.about', compact('user', 'stats', 'systemHealth'));
