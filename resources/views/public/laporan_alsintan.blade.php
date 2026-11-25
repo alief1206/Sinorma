@@ -398,11 +398,14 @@
     <div class="container mb-5">
         <div class="row justify-content-center">
             <div class="col-12 col-lg-10 col-xl-9">
-                <!-- Navigation Tabs: Form Pengajuan vs Lacak Tiket -->
+                <!-- Navigation Tabs: Form Pinjam Traktor vs Form Laporan Alsintan vs Lacak Tiket -->
                 <div class="d-flex justify-content-between align-items-center mb-3 no-print">
                     <div class="btn-group" role="group">
-                        <button type="button" class="btn btn-sm btn-success font-weight-bold" id="tabBtnForm">
-                            <i class="fas fa-calendar-plus mr-1"></i> Form Pengajuan / Laporan
+                        <button type="button" class="btn btn-sm btn-success font-weight-bold" id="tabBtnPinjamTraktor">
+                            <i class="fas fa-tractor mr-1"></i> Form Pinjam Traktor
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-success font-weight-bold" id="tabBtnForm">
+                            <i class="fas fa-clipboard-list mr-1"></i> Form Laporan Alsintan
                         </button>
                         <button type="button" class="btn btn-sm btn-outline-success font-weight-bold" id="tabBtnLacak">
                             <i class="fas fa-search mr-1"></i> Lacak / Cetak Ulang Tiket
@@ -435,8 +438,139 @@
                     </div>
                 </div>
 
-                <!-- Main Form Card (Clean White Card - rounded-2xl) -->
-                <div class="form-main-card" id="boxFormPengajuan">
+                <!-- BOX FORM BARU: KHUSUS PINJAM TRAKTOR (Active by default) -->
+                <div class="form-main-card mb-4" id="boxFormPinjamTraktor">
+                    <!-- Dismissible Alert Petunjuk Khusus Pinjam Traktor -->
+                    <div class="alert alert-soft-emerald alert-dismissible fade show mb-4" role="alert">
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-tractor mr-2" style="color: var(--gov-emerald-primary); font-size: 1.15rem;"></i>
+                            <div style="font-size: 0.84rem; line-height: 1.45; color: #1e3a1e;">
+                                <strong>Form Pinjam Traktor:</strong> Silakan lengkapi 7 formulir data berikut untuk mengajukan peminjaman traktor secara mandiri. Sistem memvalidasi NIK dan kuota lahan secara terintegrasi dengan basis data e-RDKK.
+                            </div>
+                        </div>
+                        <button type="button" class="close" data-dismiss="alert" aria-label="Close" style="padding: 0.6rem 0.85rem;">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+
+                    <form id="formPinjamTraktor">
+                        @csrf
+
+                        <!-- 1. NIK -->
+                        <div class="form-group mb-3 p-3 rounded-lg border bg-light">
+                            <label class="form-label-custom d-flex justify-content-between align-items-center mb-1">
+                                <span><i class="fas fa-id-card text-success mr-1"></i> NIK <span class="required-star">*</span></span>
+                                <small class="text-muted"><i class="fas fa-bolt text-warning mr-1"></i> Auto-fill e-RDKK</small>
+                            </label>
+                            <div class="input-group">
+                                <input type="number" id="pinjamNik" name="nik" class="form-control form-control-custom font-weight-bold" placeholder="Ketik 16 Digit NIK Anda..." required>
+                                <div class="input-group-append">
+                                    <button class="btn btn-success font-weight-bold px-3" type="button" id="btnCekPinjamNik">
+                                        <i class="fas fa-search mr-1"></i> Verifikasi NIK
+                                    </button>
+                                </div>
+                            </div>
+                            <small id="feedbackPinjamNik" class="form-text mt-1 text-muted">
+                                Ketik 16 digit NIK untuk verifikasi hak pinjam dan identitas kelompok tani.
+                            </small>
+                        </div>
+
+                        <!-- Baris: Kelompok Kecamatan & Kelompok Tani -->
+                        <div class="form-row">
+                            <!-- 2. Kelompok Kecamatan -->
+                            <div class="form-group col-12 col-md-6 mb-3">
+                                <label class="form-label-custom" for="pinjamDistrict">Kelompok Kecamatan <span class="required-star">*</span></label>
+                                <select id="pinjamDistrict" name="district" class="form-control form-control-custom w-100" required>
+                                    <option value="">Pilih Kelompok Kecamatan...</option>
+                                    @if(isset($districts) && count($districts) > 0)
+                                        @foreach ($districts as $d)
+                                            <option value="{{ $d->name }}" data-id="{{ $d->id }}">{{ $d->name }}</option>
+                                        @endforeach
+                                    @endif
+                                </select>
+                            </div>
+
+                            <!-- 3. Kelompok Tani -->
+                            <div class="form-group col-12 col-md-6 mb-3">
+                                <label class="form-label-custom" for="pinjamPoktan">Kelompok Tani <span class="required-star">*</span></label>
+                                <input type="text" id="pinjamPoktan" name="kelompok_tani" class="form-control form-control-custom w-100" placeholder="Contoh: Poktan Makmur Sejahtera" required>
+                            </div>
+                        </div>
+
+                        <!-- Baris: Desa & Alat yang Dipinjam -->
+                        <div class="form-row">
+                            <!-- 4. Desa -->
+                            <div class="form-group col-12 col-md-6 mb-3">
+                                <label class="form-label-custom" for="pinjamSubdistrict">Desa <span class="required-star">*</span></label>
+                                <select id="pinjamSubdistrict" name="subdistrict" class="form-control form-control-custom w-100" required disabled>
+                                    <option value="">Pilih Desa...</option>
+                                </select>
+                            </div>
+
+                            <!-- 5. Alat yang Dipinjam -->
+                            <div class="form-group col-12 col-md-6 mb-3">
+                                <label class="form-label-custom" for="pinjamAlsintan">Alat yang Dipinjam <span class="required-star">*</span></label>
+                                <select id="pinjamAlsintan" name="alsintan_name" class="form-control form-control-custom w-100" required>
+                                    <option value="">Pilih Alat yang Dipinjam...</option>
+                                    <option value="Traktor Roda 4 (TR4) - Quick / Kubota">Traktor Roda 4 (TR4) - Quick / Kubota</option>
+                                    <option value="Traktor Roda 2 (TR2) - Hand Tractor">Traktor Roda 2 (TR2) - Hand Tractor</option>
+                                    <option value="Cultivator (Mesin Penyiang Tanah)">Cultivator (Mesin Penyiang Tanah)</option>
+                                    <option value="Pompa Air Pertanian 3-4 Inch">Pompa Air Pertanian 3-4 Inch</option>
+                                    <option value="Combine Harvester (Mesin Pemanen Padi)">Combine Harvester (Mesin Pemanen Padi)</option>
+                                    <option value="Rice Transplanter (Mesin Penanam Padi)">Rice Transplanter (Mesin Penanam Padi)</option>
+                                    <option value="Unit Traktor Lainnya">Unit Traktor Lainnya</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Baris: Luas Lahan & Koordinat -->
+                        <div class="form-row">
+                            <!-- 6. Luas Lahan -->
+                            <div class="form-group col-12 col-md-6 mb-3">
+                                <label class="form-label-custom d-flex justify-content-between align-items-center" for="pinjamTotalArea">
+                                    <span>Luas Lahan <span class="required-star">*</span></span>
+                                    <span id="badgePinjamMaxLahan" class="badge badge-success px-2 py-1" style="display: none; font-size: 0.72rem;">Maks: - Ha</span>
+                                </label>
+                                <div class="input-group">
+                                    <input type="number" step="0.01" min="0.01" id="pinjamTotalArea" name="total_area" class="form-control form-control-custom" placeholder="Contoh: 0.50" required>
+                                    <div class="input-group-append">
+                                        <span class="input-group-text font-weight-bold" style="border-radius: 0 12px 12px 0; background: #f8fafc; border: 1.5px solid #cbd5e1; border-left: 0;">Ha</span>
+                                    </div>
+                                </div>
+                                <small id="feedbackPinjamTotalArea" class="form-text small text-danger font-weight-bold d-none">
+                                    <i class="fas fa-exclamation-triangle mr-1"></i> Luas melebihi batas kuota lahan sah terdaftar!
+                                </small>
+                            </div>
+
+                            <!-- 7. Koordinat -->
+                            <div class="form-group col-12 col-md-6 mb-3">
+                                <label class="form-label-custom" for="pinjamCoordinate">Koordinat <span class="required-star">*</span></label>
+                                <div class="input-group">
+                                    <input type="text" id="pinjamCoordinate" name="coordinate" class="form-control form-control-custom" placeholder="Contoh: -8.2192, 114.3692" required>
+                                    <div class="input-group-append">
+                                        <button class="btn btn-emerald-solid font-weight-bold px-3" type="button" id="btnPinjamGps" title="Ambil Titik Koordinat GPS Saat Ini">
+                                            <i class="fas fa-crosshairs mr-1"></i> GPS
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="pinjamKoordinatFeedback" class="small mt-1 text-muted">Klik tombol GPS untuk deteksi titik koordinat otomatis.</div>
+                            </div>
+                        </div>
+
+                        <!-- Tombol Aksi: Reset & Ajukan Pinjam Traktor -->
+                        <div class="d-flex justify-content-end align-items-center mt-4 pt-3 border-top" style="gap: 12px;">
+                            <button type="reset" class="btn btn-neutral-light" id="btnResetPinjam">
+                                <i class="fas fa-undo mr-1"></i> Reset
+                            </button>
+                            <button type="submit" id="btnSubmitPinjam" class="btn btn-emerald-primary shadow-sm font-weight-bold">
+                                <i class="fas fa-paper-plane mr-1"></i> Ajukan Pinjam Traktor
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Main Form Card Laporan Alsintan Eksisting (Clean White Card - rounded-2xl, Hidden by default) -->
+                <div class="form-main-card d-none" id="boxFormPengajuan">
 
                     <!-- Dismissible Alert Petunjuk di Dalam Kartu -->
                     <div class="alert alert-soft-emerald alert-dismissible fade show mb-4" role="alert">
@@ -1122,19 +1256,344 @@
             window.print();
         });
 
-        // Handler Tab Toggle: Form vs Lacak
+        // ========================================================
+        // 6. LOGIKA KHUSUS FORM PINJAM TRAKTOR
+        // ========================================================
+        window.pinjamMaxArea = 0;
+
+        // Fallback memuat kecamatan untuk Form Pinjam Traktor jika opsi kosong
+        if ($('#pinjamDistrict option').length <= 1) {
+            $.ajax({
+                url: "{{ url('/api/distric') }}",
+                type: 'GET',
+                success: function(res) {
+                    let districtSelect = $('#pinjamDistrict');
+                    districtSelect.empty().append('<option value="">Pilih Kelompok Kecamatan...</option>');
+                    let data = res.data ? res.data : res;
+                    $.each(data, function(i, item) {
+                        districtSelect.append(`<option value="${item.name}" data-id="${item.id}">${item.name}</option>`);
+                    });
+                }
+            });
+        }
+
+        // Cascading Desa untuk Form Pinjam Traktor
+        $('#pinjamDistrict').change(function() {
+            let selectedOption = $(this).find(':selected');
+            let districtId = selectedOption.data('id');
+            let districtName = selectedOption.val();
+            let subSelect = $('#pinjamSubdistrict');
+
+            subSelect.empty().append('<option value="">Memuat data desa...</option>').prop('disabled', true);
+
+            if (districtId || districtName) {
+                let url = "{{ route('alsintan.public.subdistricts') }}";
+                let params = districtId ? { id_district: districtId } : { name: districtName };
+
+                $.ajax({
+                    url: url,
+                    type: 'GET',
+                    data: params,
+                    success: function(res) {
+                        subSelect.empty().append('<option value="">Pilih Desa...</option>');
+                        let data = res.data ? res.data : res;
+                        $.each(data, function(i, item) {
+                            subSelect.append(`<option value="${item.name}">${item.name}</option>`);
+                        });
+                        subSelect.prop('disabled', false);
+                    },
+                    error: function() {
+                        $.ajax({
+                            url: "{{ url('/api/subdistric') }}?id_district=" + (districtId || ''),
+                            type: 'GET',
+                            success: function(res) {
+                                subSelect.empty().append('<option value="">Pilih Desa...</option>');
+                                let data = res.data ? res.data : res;
+                                $.each(data, function(i, item) {
+                                    subSelect.append(`<option value="${item.name}">${item.name}</option>`);
+                                });
+                                subSelect.prop('disabled', false);
+                            },
+                            error: function() {
+                                subSelect.empty().append('<option value="">Gagal memuat desa</option>');
+                            }
+                        });
+                    }
+                });
+            } else {
+                subSelect.empty().append('<option value="">Pilih Desa...</option>').prop('disabled', true);
+            }
+        });
+
+        // Auto-Verifikasi NIK Petani Form Pinjam Traktor
+        function verifikasiPinjamNik() {
+            let nikVal = $.trim($('#pinjamNik').val());
+            if (!nikVal) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'NIK Kosong',
+                    text: 'Silakan ketik 16 digit NIK Anda terlebih dahulu.',
+                    confirmButtonColor: '#047857'
+                });
+                return;
+            }
+
+            let btn = $('#btnCekPinjamNik');
+            let origHtml = btn.html();
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Memeriksa...');
+            $('#feedbackPinjamNik').html('<span class="text-info"><i class="fas fa-spinner fa-spin mr-1"></i> Menghubungkan ke basis data e-RDKK...</span>');
+
+            $.ajax({
+                url: "{{ route('layanan-mandiri.cek-petani') }}",
+                type: 'POST',
+                data: JSON.stringify({ nik: nikVal }),
+                contentType: 'application/json',
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(res) {
+                    btn.prop('disabled', false).html(origHtml);
+                    if (res.success) {
+                        // 1. Auto-fill Kelompok Tani
+                        if (res.farmer_group) $('#pinjamPoktan').val(res.farmer_group);
+
+                        // 2. Auto-select Kelompok Kecamatan & Desa
+                        if (res.districts) {
+                            $('#pinjamDistrict option').filter(function() {
+                                return $(this).text().trim().toLowerCase() === res.districts.toLowerCase();
+                            }).prop('selected', true);
+
+                            let districtId = $('#pinjamDistrict').find(':selected').data('id');
+                            let params = districtId ? { id_district: districtId } : { district: res.districts };
+
+                            $.ajax({
+                                url: "{{ url('/api/subdistric') }}",
+                                type: 'GET',
+                                data: params,
+                                success: function(subRes) {
+                                    let subSelect = $('#pinjamSubdistrict');
+                                    subSelect.empty().append('<option value="">Pilih Desa...</option>');
+                                    let dataList = subRes.data ? subRes.data : subRes;
+                                    $.each(dataList, function(i, item) {
+                                        let isSel = (res.subdistricts && item.name.toLowerCase() === res.subdistricts.toLowerCase());
+                                        subSelect.append(`<option value="${item.name}" ${isSel ? 'selected' : ''}>${item.name}</option>`);
+                                    });
+                                    subSelect.prop('disabled', false);
+                                }
+                            });
+                        }
+
+                        // 3. Batas Luas Lahan Terdaftar
+                        let maxArea = parseFloat(res.max_allowed_area || res.total_land_area || res.land_area || 0);
+                        window.pinjamMaxArea = maxArea;
+
+                        if (maxArea > 0) {
+                            $('#badgePinjamMaxLahan').text('Maks e-RDKK: ' + maxArea.toFixed(2) + ' Ha').fadeIn();
+                            $('#feedbackPinjamNik').html(
+                                `<span class="text-success font-weight-bold"><i class="fas fa-check-circle"></i> Petani Terverifikasi: <strong>${res.name}</strong> (${res.masked_nik}) &bull; Poktan: <strong>${res.farmer_group || '-'}</strong> &bull; Kuota Garapan Sah: <strong>${maxArea.toFixed(2)} Ha</strong></span>`
+                            );
+                        } else {
+                            $('#badgePinjamMaxLahan').hide();
+                            $('#feedbackPinjamNik').html(
+                                `<span class="text-success font-weight-bold"><i class="fas fa-check-circle"></i> Petani Terverifikasi: <strong>${res.name}</strong> (${res.masked_nik}) &bull; Poktan: <strong>${res.farmer_group || '-'}</strong></span>`
+                            );
+                        }
+
+                        cekBatasLuasLahanPinjam();
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Data Petani Ditemukan!',
+                            html: `<strong>${res.name}</strong> terdaftar di Poktan <strong>${res.farmer_group || '-'}</strong>.<br>Batas kuota kepemilikan lahan sah Anda: <strong>${maxArea > 0 ? maxArea.toFixed(2) + ' Ha' : 'Sesuai Pengajuan'}</strong>.`,
+                            confirmButtonColor: '#047857'
+                        });
+                    } else {
+                        window.pinjamMaxArea = 0;
+                        $('#badgePinjamMaxLahan').hide();
+                        $('#feedbackPinjamNik').html('<span class="text-danger"><i class="fas fa-times-circle"></i> NIK tidak ditemukan dalam pangkalan data e-RDKK Kabupaten Banyuwangi.</span>');
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Petani Tidak Terdaftar',
+                            text: 'NIK Anda belum tercatat dalam data definitif kelompok tani e-RDKK. Silakan hubungi Penyuluh Pertanian Lapangan (PPL) setempat.',
+                            confirmButtonColor: '#dc3545'
+                        });
+                    }
+                },
+                error: function() {
+                    btn.prop('disabled', false).html(origHtml);
+                    window.pinjamMaxArea = 0;
+                    $('#badgePinjamMaxLahan').hide();
+                    $('#feedbackPinjamNik').html('<span class="text-danger"><i class="fas fa-exclamation-triangle"></i> Gagal memverifikasi NIK. Pastikan koneksi internet stabil.</span>');
+                }
+            });
+        }
+
+        $('#btnCekPinjamNik').on('click', function() {
+            verifikasiPinjamNik();
+        });
+
+        $('#pinjamNik').on('input', function() {
+            if ($(this).val().length === 16) {
+                verifikasiPinjamNik();
+            }
+        });
+
+        // Validasi Luas Lahan Pinjam Traktor
+        function cekBatasLuasLahanPinjam() {
+            let areaVal = parseFloat($('#pinjamTotalArea').val());
+            if (isNaN(areaVal) || areaVal <= 0) {
+                $('#pinjamTotalArea').removeClass('is-invalid');
+                $('#feedbackPinjamTotalArea').addClass('d-none');
+                $('#btnSubmitPinjam').prop('disabled', false);
+                return;
+            }
+
+            if (window.pinjamMaxArea > 0) {
+                let maxToleransi = parseFloat((window.pinjamMaxArea * 1.05).toFixed(2));
+                if (areaVal > maxToleransi) {
+                    $('#pinjamTotalArea').addClass('is-invalid');
+                    $('#feedbackPinjamTotalArea').removeClass('d-none').html(
+                        `<i class="fas fa-exclamation-triangle mr-1"></i> <strong>Pengajuan Ditolak!</strong> Luas yang Anda ajukan (<strong>${areaVal} Ha</strong>) melebihi batas kepemilikan lahan sah Anda di e-RDKK (<strong>${window.pinjamMaxArea.toFixed(2)} Ha</strong>)!`
+                    );
+                    $('#btnSubmitPinjam').prop('disabled', true);
+                } else {
+                    $('#pinjamTotalArea').removeClass('is-invalid');
+                    $('#feedbackPinjamTotalArea').addClass('d-none');
+                    $('#btnSubmitPinjam').prop('disabled', false);
+                }
+            }
+        }
+
+        $('#pinjamTotalArea').on('input change', function() {
+            cekBatasLuasLahanPinjam();
+        });
+
+        // Deteksi GPS Koordinat Pinjam Traktor
+        $('#btnPinjamGps').on('click', function() {
+            if (!navigator.geolocation) {
+                $('#pinjamKoordinatFeedback').html('<span class="text-warning"><i class="fas fa-exclamation-triangle"></i> Browser/perangkat tidak mendukung Geolocation GPS.</span>');
+                return;
+            }
+
+            $('#pinjamKoordinatFeedback').html('<span class="text-info font-weight-bold"><i class="fas fa-spinner fa-spin mr-1"></i> Mengambil titik koordinat GPS terkini...</span>');
+
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    const lat = pos.coords.latitude.toFixed(6);
+                    const lon = pos.coords.longitude.toFixed(6);
+                    const acc = Math.round(pos.coords.accuracy);
+                    const coordString = `${lat}, ${lon}`;
+
+                    $('#pinjamCoordinate').val(coordString);
+                    $('#pinjamKoordinatFeedback').html(
+                        `<span class="text-success font-weight-bold"><i class="fas fa-check-circle"></i> Koordinat GPS berhasil dideteksi (${coordString}) [Akurasi &plusmn;${acc}m]</span>`
+                    );
+                },
+                function(err) {
+                    let msg = 'Izin akses lokasi (GPS) belum diaktifkan.';
+                    if (err.code === 2) msg = 'Sinyal GPS lokasi tidak tersedia.';
+                    if (err.code === 3) msg = 'Waktu permintaan GPS habis.';
+                    $('#pinjamKoordinatFeedback').html(
+                        `<span class="text-warning"><i class="fas fa-exclamation-circle"></i> ${msg} Anda dapat mengetik koordinat manual.</span>`
+                    );
+                },
+                { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+            );
+        });
+
+        // Submit Form Pinjam Traktor via AJAX
+        $('#formPinjamTraktor').submit(function(e) {
+            e.preventDefault();
+
+            let btn = $('#btnSubmitPinjam');
+            let originalText = btn.html();
+            btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Memproses Pengajuan...');
+
+            let formData = new FormData(this);
+
+            $.ajax({
+                url: "{{ route('alsintan.public.store') }}",
+                type: 'POST',
+                data: formData,
+                contentType: false,
+                processData: false,
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(res) {
+                    btn.prop('disabled', false).html(originalText);
+
+                    // Reset form
+                    $('#formPinjamTraktor')[0].reset();
+                    $('#pinjamSubdistrict').empty().append('<option value="">Pilih Desa...</option>').prop('disabled', true);
+                    $('#pinjamKoordinatFeedback').html('Klik tombol GPS untuk deteksi titik koordinat otomatis.');
+                    $('#badgePinjamMaxLahan').hide();
+                    $('#feedbackPinjamNik').html('Ketik 16 digit NIK untuk verifikasi hak pinjam dan identitas kelompok tani.');
+                    window.pinjamMaxArea = 0;
+
+                    if (res.voucher) {
+                        tampilkanModalTiket(res.voucher);
+                    } else {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Pengajuan Berhasil!',
+                            text: res.message || 'Permohonan pinjam traktor Anda berhasil diajukan.',
+                            confirmButtonColor: '#047857',
+                            confirmButtonText: 'Selesai'
+                        });
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).html(originalText);
+                    let errMsg = 'Terjadi kesalahan saat memproses permohonan pinjam traktor.';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errMsg = xhr.responseJSON.message;
+                    }
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Gagal Mengajukan Pinjam',
+                        text: errMsg,
+                        confirmButtonColor: '#dc3545'
+                    });
+                }
+            });
+        });
+
+        $('#btnResetPinjam').on('click', function() {
+            setTimeout(function() {
+                $('#pinjamSubdistrict').empty().append('<option value="">Pilih Desa...</option>').prop('disabled', true);
+                $('#pinjamKoordinatFeedback').html('Klik tombol GPS untuk deteksi titik koordinat otomatis.');
+                $('#badgePinjamMaxLahan').hide();
+                $('#feedbackPinjamNik').html('Ketik 16 digit NIK untuk verifikasi hak pinjam dan identitas kelompok tani.');
+                $('#pinjamTotalArea').removeClass('is-invalid');
+                $('#feedbackPinjamTotalArea').addClass('d-none');
+                $('#btnSubmitPinjam').prop('disabled', false);
+                window.pinjamMaxArea = 0;
+            }, 50);
+        });
+
+        // ========================================================
+        // 7. HANDLER TAB TOGGLE: PINJAM TRAKTOR vs LAPORAN vs LACAK
+        // ========================================================
+        $('#tabBtnPinjamTraktor').on('click', function() {
+            $(this).removeClass('btn-outline-success').addClass('btn-success');
+            $('#tabBtnForm, #tabBtnLacak').removeClass('btn-success').addClass('btn-outline-success');
+            $('#boxFormPinjamTraktor').removeClass('d-none');
+            $('#boxFormPengajuan, #boxLacakTiket').addClass('d-none');
+        });
+
         $('#tabBtnForm').on('click', function() {
             $(this).removeClass('btn-outline-success').addClass('btn-success');
-            $('#tabBtnLacak').removeClass('btn-success').addClass('btn-outline-success');
+            $('#tabBtnPinjamTraktor, #tabBtnLacak').removeClass('btn-success').addClass('btn-outline-success');
             $('#boxFormPengajuan').removeClass('d-none');
-            $('#boxLacakTiket').addClass('d-none');
+            $('#boxFormPinjamTraktor, #boxLacakTiket').addClass('d-none');
         });
 
         $('#tabBtnLacak').on('click', function() {
             $(this).removeClass('btn-outline-success').addClass('btn-success');
-            $('#tabBtnForm').removeClass('btn-success').addClass('btn-outline-success');
-            $('#boxFormPengajuan').addClass('d-none');
+            $('#tabBtnPinjamTraktor, #tabBtnForm').removeClass('btn-success').addClass('btn-outline-success');
             $('#boxLacakTiket').removeClass('d-none');
+            $('#boxFormPinjamTraktor, #boxFormPengajuan').addClass('d-none');
             $('#inputKodeLacak').focus();
         });
 

@@ -384,21 +384,25 @@ class AlsintanReportController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'nik'               => 'nullable|string|max:25',
-            'alsintan_name'     => 'required|string|max:255',
-            'district'          => 'required_without:kecamatan|string|max:100',
+            'alsintan_name'     => 'required_without:alat_yang_dipinjam|string|max:255',
+            'alat_yang_dipinjam'=> 'sometimes|string|max:255',
+            'district'          => 'required_without_all:kecamatan,kelompok_kecamatan|string|max:100',
             'kecamatan'         => 'sometimes|string|max:100',
+            'kelompok_kecamatan'=> 'sometimes|string|max:100',
             'subdistrict'       => 'required_without:desa|string|max:100',
             'desa'              => 'sometimes|string|max:100',
             'kelompok_tani'     => 'required|string|max:255',
-            'start_date'        => 'required|date',
-            'end_date'          => 'required|date|after_or_equal:start_date',
-            'total_area'        => 'required|numeric|min:0.01',
-            'condition'         => 'required|in:Baik,Rusak Ringan,Rusak Berat',
-            'maintenance_done'  => 'required|string',
-            'user_and_location' => 'required|string',
+            'start_date'        => 'nullable|date',
+            'end_date'          => 'nullable|date|after_or_equal:start_date',
+            'total_area'        => 'required_without:luas_lahan|numeric|min:0.01',
+            'luas_lahan'        => 'sometimes|numeric|min:0.01',
+            'condition'         => 'nullable|in:Baik,Rusak Ringan,Rusak Berat',
+            'maintenance_done'  => 'nullable|string',
+            'user_and_location' => 'nullable|string',
             'rental_fee'        => 'nullable|numeric|min:0',
             'description'       => 'nullable|string',
             'coordinate'        => 'nullable|string',
+            'koordinat'         => 'nullable|string',
             'evidence_photo'    => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
         ]);
 
@@ -415,17 +419,24 @@ class AlsintanReportController extends Controller
             $photoName = $this->handleUploadPhoto($request->file('evidence_photo'));
         }
 
-        $rawKecamatan = $request->input('district') ?? $request->input('kecamatan');
+        $rawAlsintanName = $request->input('alsintan_name') ?? $request->input('alat_yang_dipinjam');
+        $rawKecamatan = $request->input('district') ?? $request->input('kelompok_kecamatan') ?? $request->input('kecamatan');
         $rawDesa = $request->input('subdistrict') ?? $request->input('desa');
+        $rawTotalArea = $request->input('total_area') ?? $request->input('luas_lahan');
+        $rawCoordinate = $request->input('coordinate') ?? $request->input('koordinat');
 
         // Sanitasi teks input publik untuk mencegah Stored XSS
-        $alsintanName    = strip_tags(trim((string)$request->alsintan_name));
+        $alsintanName    = strip_tags(trim((string)$rawAlsintanName));
         $kecamatan       = strip_tags(trim((string)$rawKecamatan));
         $desa            = strip_tags(trim((string)$rawDesa));
         $kelompokTani    = strip_tags(trim((string)$request->kelompok_tani));
-        $maintenanceDone = strip_tags(trim((string)$request->maintenance_done));
-        $userAndLocation = strip_tags(trim((string)$request->user_and_location));
-        $description     = $request->filled('description') ? strip_tags(trim((string)$request->description)) : null;
+        $totalArea       = (float)$rawTotalArea;
+        $coordinate      = $rawCoordinate ? strip_tags(trim((string)$rawCoordinate)) : null;
+
+        $startDate       = $request->filled('start_date') ? $request->start_date : now()->toDateString();
+        $endDate         = $request->filled('end_date') ? $request->end_date : now()->addDays(3)->toDateString();
+        $condition       = $request->filled('condition') ? $request->condition : 'Baik';
+        $maintenanceDone = $request->filled('maintenance_done') ? strip_tags(trim((string)$request->maintenance_done)) : 'Unit traktor siap beroperasi';
 
         // 1. Validasi Batas Luas Lahan Terdaftar di e-RDKK (Jika NIK disediakan)
         $farmer = null;
@@ -435,26 +446,33 @@ class AlsintanReportController extends Controller
                 $registeredMax = (float)($farmer->total_land_area ?: $farmer->land_area ?: 0);
                 if ($registeredMax > 0) {
                     $allowedLimit = round($registeredMax * 1.05, 2); // Toleransi 5%
-                    if ((float)$request->total_area > $allowedLimit) {
+                    if ($totalArea > $allowedLimit) {
                         return response()->json([
                             'status'  => false,
-                            'message' => "Pengajuan peminjaman ditolak! Luas lahan yang Anda ajukan ({$request->total_area} Ha) melebihi batas luas kepemilikan lahan sah Anda yang terdaftar pada sistem ({$registeredMax} Ha). Harap sesuaikan permohonan dengan luas lahan garapan Anda.",
+                            'message' => "Pengajuan peminjaman ditolak! Luas lahan yang Anda ajukan ({$totalArea} Ha) melebihi batas luas kepemilikan lahan sah Anda yang terdaftar pada sistem ({$registeredMax} Ha). Harap sesuaikan permohonan dengan luas lahan garapan Anda.",
                         ], 422);
                     }
                 }
             }
         }
 
+        $userAndLocation = $request->filled('user_and_location') 
+            ? strip_tags(trim((string)$request->user_and_location)) 
+            : ($farmer ? "{$farmer->name} - Lahan Desa {$desa}, Kec. {$kecamatan}" : "Lahan Desa {$desa}, Kec. {$kecamatan}");
+        $description     = $request->filled('description') 
+            ? strip_tags(trim((string)$request->description)) 
+            : 'Permohonan pinjam traktor mandiri';
+
         // 2. Validasi Konflik Jadwal: Cegah tabrakan booking pada unit & poktan yang sama dalam rentang tanggal yang bersinggungan
         $hasConflict = AlsintanReport::where('alsintan_name', $alsintanName)
             ->where('kelompok_tani', $kelompokTani)
             ->where('status_verifikasi', '!=', 'Ditolak')
-            ->where(function ($q) use ($request) {
-                $q->whereBetween('start_date', [$request->start_date, $request->end_date])
-                    ->orWhereBetween('end_date', [$request->start_date, $request->end_date])
-                    ->orWhere(function ($sub) use ($request) {
-                        $sub->where('start_date', '<=', $request->start_date)
-                            ->where('end_date', '>=', $request->end_date);
+            ->where(function ($q) use ($startDate, $endDate) {
+                $q->whereBetween('start_date', [$startDate, $endDate])
+                    ->orWhereBetween('end_date', [$startDate, $endDate])
+                    ->orWhere(function ($sub) use ($startDate, $endDate) {
+                        $sub->where('start_date', '<=', $startDate)
+                            ->where('end_date', '>=', $endDate);
                     });
             })
             ->exists();
@@ -472,17 +490,17 @@ class AlsintanReportController extends Controller
             'kecamatan'         => $kecamatan,
             'desa'              => $desa,
             'kelompok_tani'     => $kelompokTani,
-            'start_date'        => $request->start_date,
-            'end_date'          => $request->end_date,
-            'total_area'        => $request->total_area,
-            'condition'         => $request->condition,
+            'start_date'        => $startDate,
+            'end_date'          => $endDate,
+            'total_area'        => $totalArea,
+            'condition'         => $condition,
             'maintenance_done'  => $maintenanceDone,
             'description'       => $description,
             'report_date'       => now()->toDateString(),
             'user_and_location' => $userAndLocation,
             'rental_fee'        => $request->rental_fee ?? 0,
             'evidence_photo'    => $photoName,
-            'coordinate'        => $request->coordinate,
+            'coordinate'        => $coordinate,
             'status_verifikasi' => 'Pending', // Default ke Pending agar ditinjau oleh Admin
         ]);
 
@@ -502,12 +520,12 @@ class AlsintanReportController extends Controller
             'voucher_type'      => 'PEMINJAMAN_TRAKTOR',
             'reference_id'      => $report->id,
             'item_name'         => $alsintanName,
-            'start_date'        => $request->start_date,
-            'end_date'          => $request->end_date,
-            'quantity'          => $request->total_area,
+            'start_date'        => $startDate,
+            'end_date'          => $endDate,
+            'quantity'          => $totalArea,
             'unit_satuan'       => 'Ha',
             'target_location'   => $targetLoc,
-            'coordinate'        => $request->coordinate,
+            'coordinate'        => $coordinate,
             'status'            => 'ACTIVE',
             'signature_hash'    => $signature,
             'catatan_transaksi' => 'Permohonan peminjaman mandiri petani via form publik SILILA.',
@@ -523,8 +541,8 @@ class AlsintanReportController extends Controller
                 'item_name'         => $voucher->item_name,
                 'kelompok_tani'     => $kelompokTani,
                 'user_and_location' => $userAndLocation,
-                'start_date'        => optional($report->start_date)->format('d M Y') ?? $request->start_date,
-                'end_date'          => optional($report->end_date)->format('d M Y') ?? $request->end_date,
+                'start_date'        => optional($report->start_date)->format('d M Y') ?? $startDate,
+                'end_date'          => optional($report->end_date)->format('d M Y') ?? $endDate,
                 'total_area'        => $report->total_area . ' Ha',
                 'signature_hash'    => $voucher->signature_hash,
                 'status'            => $voucher->status,
