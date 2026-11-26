@@ -47,17 +47,17 @@
 
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" />
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 
     
 
     <!-- ⚡ UPDATE CDN FULLSCREEN CSS (jsDelivr) -->
 
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-fullscreen/dist/leaflet.fullscreen.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-fullscreen@1.0.2/dist/leaflet.fullscreen.css" />
 
     
 
@@ -686,17 +686,17 @@
 
         .hero-metric-card {
 
-            border: none !important;
+            border: 1px solid #e2e8f0 !important;
 
-            border-radius: 12px !important;
+            border-radius: 14px !important;
 
-            transition: all 0.25s ease-in-out !important;
+            transition: all 0.22s ease-in-out !important;
 
             overflow: hidden;
 
             position: relative;
 
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
 
             background: #ffffff;
 
@@ -706,15 +706,17 @@
 
             transform: translateY(-3px);
 
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.09) !important;
+            box-shadow: 0 10px 20px -3px rgba(0, 0, 0, 0.08) !important;
+
+            border-color: #cbd5e1 !important;
 
         }
 
         .hero-metric-icon {
 
-            width: 48px;
+            width: 46px;
 
-            height: 48px;
+            height: 46px;
 
             border-radius: 12px;
 
@@ -724,7 +726,7 @@
 
             justify-content: center;
 
-            font-size: 22px;
+            font-size: 20px;
 
             flex-shrink: 0;
 
@@ -732,21 +734,21 @@
 
         .hero-metric-value {
 
-            font-size: 1.55rem;
+            font-size: 1.45rem;
 
             font-weight: 800;
 
             line-height: 1.2;
 
-            letter-spacing: -0.5px;
+            letter-spacing: -0.4px;
 
-            color: #1e293b;
+            color: #0f172a;
 
         }
 
         .hero-metric-title {
 
-            font-size: 0.78rem;
+            font-size: 11px;
 
             text-transform: uppercase;
 
@@ -756,7 +758,55 @@
 
             color: #64748b;
 
-            margin-bottom: 2px;
+            margin-bottom: 3px;
+
+        }
+
+        .hero-metric-grid-5 {
+
+            display: grid;
+
+            grid-template-columns: repeat(1, minmax(0, 1fr));
+
+            gap: 1rem;
+
+        }
+
+        .hero-metric-grid-5 .hero-metric-value {
+
+            font-size: clamp(1.15rem, 1.35vw, 1.45rem);
+
+            white-space: nowrap;
+
+        }
+
+        @media (min-width: 576px) {
+
+            .hero-metric-grid-5 {
+
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+
+            }
+
+        }
+
+        @media (min-width: 768px) {
+
+            .hero-metric-grid-5 {
+
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+
+            }
+
+        }
+
+        @media (min-width: 1200px) {
+
+            .hero-metric-grid-5 {
+
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+
+            }
 
         }
 
@@ -1337,15 +1387,15 @@
 
     <!-- 7. Leaflet (Peta / GIS) + MarkerCluster + Fullscreen Plugin -->
 
-    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
-    <script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 
     
 
     <!-- ⚡ UPDATE CDN FULLSCREEN JS (jsDelivr) -->
 
-    <script src="https://cdn.jsdelivr.net/npm/leaflet-fullscreen/dist/Leaflet.fullscreen.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/leaflet-fullscreen@1.0.2/dist/Leaflet.fullscreen.min.js"></script>
 
 
 

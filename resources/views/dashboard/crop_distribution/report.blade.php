@@ -134,6 +134,8 @@
     $rotationPattern = $p['rotation_pattern'] ?? 'Padi Sawah (MT1) &rarr; Padi/Horti (MT2) &rarr; Palawija/Bera (MT3)';
     $sourceLabel = $p['source_label'] ?? 'Satelit Sentinel-2 & Database Spasial';
     $isLive = !empty($p['is_live_satellite']);
+    $currentCrop = $p['current_crop_status'] ?? null;
+    $freshness = $p['data_freshness'] ?? null;
 @endphp
 
 <div class="report-page">
@@ -215,10 +217,54 @@
             </tr>
             <tr>
                 <td class="label-col">Metode / Sumber Data Spektral</td>
-                <td>{{ $sourceLabel }} (Resolusi Piksel 10m &times; 10m)</td>
+                <td>
+                    {{ $sourceLabel }} (Resolusi Piksel ~{{ $freshness['pixel_size_m'] ?? 10 }}m)
+                    @if(!empty($freshness['latest_date_formatted']))
+                        <br><small class="text-muted">Citra bersih terakhir: <strong>{{ $freshness['latest_date_formatted'] }}</strong> ({{ $freshness['days_ago'] ?? 0 }} hari lalu &bull; {{ $freshness['total_observations'] ?? 0 }} observasi bebas awan)</small>
+                    @endif
+                </td>
             </tr>
         </tbody>
     </table>
+
+    @if($isLive && !empty($currentCrop))
+    <!-- Status Tanam Aktual Saat Ini -->
+    <div class="section-title">
+        <i class="fas fa-seedling mr-1"></i> II-A. Deteksi Status Tanam Aktual &amp; Estimasi Panen (Saat Ini)
+    </div>
+    <div class="row mb-4">
+        <div class="col-3">
+            <div class="p-2 bg-light rounded border h-100">
+                <div class="text-muted font-weight-bold" style="font-size: 0.72rem;">KOMODITAS TERDETEKSI</div>
+                <div class="font-weight-bold text-dark mt-1" style="font-size: 0.85rem;">{{ $currentCrop['detected_commodity'] ?? '-' }}</div>
+                @if(!empty($currentCrop['regional_reference']))
+                    <div class="text-muted mt-1" style="font-size: 0.7rem;">{{ $currentCrop['regional_reference'] }}</div>
+                @endif
+            </div>
+        </div>
+        <div class="col-3">
+            <div class="p-2 bg-light rounded border h-100">
+                <div class="text-muted font-weight-bold" style="font-size: 0.72rem;">FASE &amp; UMUR ESTIMASI</div>
+                <div class="font-weight-bold text-primary mt-1" style="font-size: 0.85rem;">{{ $currentCrop['growth_phase'] ?? '-' }}</div>
+                @if(!empty($currentCrop['cycle_notes']))
+                    <div class="text-muted mt-1" style="font-size: 0.7rem;">{{ $currentCrop['cycle_notes'] }}</div>
+                @endif
+            </div>
+        </div>
+        <div class="col-3">
+            <div class="p-2 bg-light rounded border h-100">
+                <div class="text-muted font-weight-bold" style="font-size: 0.72rem;">PERKIRAAN MULAI TANAM</div>
+                <div class="font-weight-bold text-success mt-1" style="font-size: 0.85rem;">{{ $currentCrop['planting_date_label'] ?? '-' }}</div>
+            </div>
+        </div>
+        <div class="col-3">
+            <div class="p-2 bg-light rounded border h-100">
+                <div class="text-muted font-weight-bold" style="font-size: 0.72rem;">PERKIRAAN PANEN</div>
+                <div class="font-weight-bold text-dark mt-1" style="font-size: 0.85rem;">{{ $currentCrop['harvest_window_label'] ?? '-' }}</div>
+            </div>
+        </div>
+    </div>
+    @endif
 
     <!-- Grafik Kurva Fenologi -->
     <div class="section-title">

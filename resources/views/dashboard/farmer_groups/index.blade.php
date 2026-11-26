@@ -18,90 +18,55 @@
     </div>
 
     <!-- ========================================= -->
-    <!-- 🆕 KARTU STATISTIK (Dinamis sesuai filter) -->
+    <!-- 🆕 KARTU STATISTIK (Dinamis sesuai filter, 5 kolom sejajar) -->
     <!-- ========================================= -->
-    <div class="row mb-4" id="statistics-cards">
-        <!-- Card 1: Total Poktan -->
-        <div class="col-lg-3 col-md-6 col-sm-6 mb-3">
-            <div class="card card-table-clean h-100">
-                <div class="card-body p-3">
-                    <div class="d-flex align-items-center">
-                        <div class="stats-icon stats-icon-primary mr-3">
-                            <i class="material-icons">group_work</i>
-                        </div>
-                        <div>
-                            <div class="stats-label">Total Poktan</div>
-                            <div class="stats-value font-weight-bold" id="stat-total-poktan">0</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Card 2: Total Petani -->
-        <div class="col-lg-3 col-md-6 col-sm-6 mb-3">
-            <div class="card card-table-clean h-100">
-                <div class="card-body p-3">
-                    <div class="d-flex align-items-center">
-                        <div class="stats-icon stats-icon-info mr-3">
-                            <i class="material-icons">people</i>
-                        </div>
-                        <div>
-                            <div class="stats-label">Total Petani</div>
-                            <div class="stats-value font-weight-bold" id="stat-total-petani">0</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Card 3: Total Gapoktan -->
-        <div class="col-lg-3 col-md-6 col-sm-6 mb-3">
-            <div class="card card-table-clean h-100">
-                <div class="card-body p-3">
-                    <div class="d-flex align-items-center">
-                        <div class="stats-icon stats-icon-success mr-3">
-                            <i class="material-icons">workspaces</i>
-                        </div>
-                        <div>
-                            <div class="stats-label">Total Gapoktan</div>
-                            <div class="stats-value font-weight-bold" id="stat-total-gapoktan">0</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Card 4: Total Subsektor -->
-        <div class="col-lg-3 col-md-6 col-sm-6 mb-3">
-            <div class="card card-table-clean h-100">
-                <div class="card-body p-3">
-                    <div class="d-flex align-items-center">
-                        <div class="stats-icon stats-icon-warning mr-3">
-                            <i class="material-icons">category</i>
-                        </div>
-                        <div>
-                            <div class="stats-label">Total Subsektor</div>
-                            <div class="stats-value font-weight-bold" id="stat-total-subsektor">0</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-        <!-- Card 5: Total Luas Lahan -->
-        <div class="col-lg-3 col-md-6 col-sm-6 mb-3">
-            <div class="card card-table-clean h-100">
-                <div class="card-body p-3">
-                    <div class="d-flex align-items-center">
-                        <div class="stats-icon stats-icon-danger mr-3">
-                            <i class="material-icons">terrain</i>
-                        </div>
-                        <div>
-                            <div class="stats-label">Total Luas Lahan</div>
-                            <div class="stats-value font-weight-bold" id="stat-total-land-area">0,00 Ha</div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    @include('dashboard.partials.hero_metric_cards', [
+        'columns' => 5,
+        'containerId' => 'statistics-cards',
+        'cards' => [
+            [
+                'title'   => 'Total Poktan',
+                'value'   => '0',
+                'valueId' => 'stat-total-poktan',
+                'icon'    => 'fas fa-layer-group',
+                'bg'      => '#f5f3ff',
+                'color'   => '#7c3aed',
+            ],
+            [
+                'title'   => 'Total Petani',
+                'value'   => '0',
+                'valueId' => 'stat-total-petani',
+                'icon'    => 'fas fa-users',
+                'bg'      => '#eff6ff',
+                'color'   => '#2563eb',
+            ],
+            [
+                'title'   => 'Total Gapoktan',
+                'value'   => '0',
+                'valueId' => 'stat-total-gapoktan',
+                'icon'    => 'fas fa-sitemap',
+                'bg'      => '#ecfdf5',
+                'color'   => '#059669',
+            ],
+            [
+                'title'   => 'Total Subsektor',
+                'value'   => '0',
+                'valueId' => 'stat-total-subsektor',
+                'icon'    => 'fas fa-seedling',
+                'bg'      => '#fffbeb',
+                'color'   => '#d97706',
+            ],
+            [
+                'title'   => 'Total Luas Lahan',
+                'value'   => '0,00',
+                'valueId' => 'stat-total-land-area',
+                'unit'    => 'Ha',
+                'icon'    => 'fas fa-map-marked-alt',
+                'bg'      => '#f0fdfa',
+                'color'   => '#0d9488',
+            ],
+        ],
+    ])
 
     <!-- ========================================= -->
     <!-- 🆕 BARIS FILTER DINAMIS (Inline Filter Bar) -->
@@ -155,30 +120,12 @@
     </div>
 
     <!-- ========================================= -->
-    <!-- TAB SUB-NAVIGASI MODUL KELOMPOK TANI TERPADU (GAYA MODUL LTT: BESAR & MENCOLOK) -->
-    <!-- ========================================= -->
-    <ul class="nav nav-tabs mb-3" id="poktan-module-tabs" style="border-bottom: 2px solid #e2e8f0;">
-        <li class="nav-item">
-            <a class="nav-link active font-weight-bold" id="poktan-tab-table-link" href="javascript:void(0)" onclick="setPoktanActiveView('list')" style="color: #059669; border: none; border-bottom: 3px solid #059669; background: transparent; padding: 10px 22px; font-size: 0.95rem;">
-                <i class="fas fa-th-list mr-1 text-success"></i> 1. Daftar Kelompok Tani
-                <span class="badge badge-success ml-2" id="badge-tab-poktan-count" style="font-size: 0.72rem;">1.610 Poktan</span>
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link font-weight-bold text-muted" id="poktan-tab-map-link" href="javascript:void(0)" onclick="setPoktanActiveView('map')" style="border: none; border-bottom: 3px solid transparent; padding: 10px 22px; font-size: 0.95rem;">
-                <i class="fas fa-map-marked-alt mr-1 text-primary"></i> 2. Peta Spasial Sebaran Poktan &amp; LP2B 2026
-                <span class="badge badge-primary ml-2" style="font-size: 0.72rem;">GIS Spasial</span>
-            </a>
-        </li>
-    </ul>
-
-    <!-- ========================================= -->
     <!-- DAFTAR DATA & PETA KELOMPOK TANI -->
     <!-- ========================================= -->
     <div class="row">
         <div class="col">
 
-            <div class="card card-table-clean mb-4">
+            <div class="card card-table-clean mb-4" id="poktan-main-card">
                 <div class="card-header border-bottom bg-white d-flex justify-content-between align-items-center py-3 flex-wrap gap-2">
                     <!-- TOMBOL VIEW SWITCHER -->
                     <div class="view-switcher" role="group">
@@ -189,14 +136,14 @@
                             <i class="fas fa-table mr-1"></i> Mode Tabel
                         </button>
                         <button class="btn" data-view="map">
-                            <i class="fas fa-map-marked-alt mr-1"></i> Mode Peta
+                            <i class="fas fa-map-marked-alt mr-1"></i> Mode Peta &amp; LP2B 2026
                         </button>
                     </div>
 
-                    <!-- TOMBOL TAMBAH DI KANAN -->
-                    <button type="button" class="btn btn-action-green btn-tambah-poktan" data-toggle="modal" data-target="#add-farmer-group-modal">
-                        <i class="fas fa-plus mr-1"></i> Tambah Data
-                    </button>
+                    <!-- RINGKASAN JUMLAH POKTAN TERFILTER -->
+                    <span class="badge badge-pill font-weight-bold" id="badge-tab-poktan-count" style="background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; font-size: 0.8rem; padding: 6px 12px;">
+                        0 Poktan
+                    </span>
                 </div>
 
                 <!-- FILTER CEPAT & LIVE SEARCH (TIDAK MOLOR / SCROLL PANJANG) -->
@@ -314,28 +261,6 @@
 
 @push('styles')
 <style>
-    .stats-card { border-left: 4px solid; transition: all .2s ease; }
-    .stats-card-primary { border-left-color: #007bff; }
-    .stats-card-info { border-left-color: #17a2b8; }
-    .stats-card-success { border-left-color: #28a745; }
-    .stats-card-warning { border-left-color: #ffc107; }
-    .stats-card-danger { border-left-color: #dc3545; }
-
-    .stats-icon {
-        width: 50px; height: 50px;
-        border-radius: 12px;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 24px;
-    }
-    .stats-icon-primary { background: rgba(0,123,255,.12); color: #007bff; }
-    .stats-icon-info { background: rgba(23,162,184,.12); color: #17a2b8; }
-    .stats-icon-success { background: rgba(40,167,69,.12); color: #28a745; }
-    .stats-icon-warning { background: rgba(255,193,7,.12); color: #d39e00; }
-    .stats-icon-danger { background: rgba(220,53,69,.12); color: #dc3545; }
-
-    .stats-label { font-size: 12px; color: #6c757d; text-transform: uppercase; letter-spacing: .5px; }
-    .stats-value { font-size: 28px; font-weight: 700; color: #343a40; line-height: 1.1; }
-
     .select2-container--default .select2-selection--multiple {
         overflow-x: hidden !important;
     }
@@ -561,17 +486,17 @@
 </style>
 
 <!-- CSS MarkerCluster -->
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css" />
-<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
 <!-- CSS Leaflet Fullscreen (Updated to jsDelivr) -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-fullscreen/dist/leaflet.fullscreen.css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet-fullscreen@1.0.2/dist/leaflet.fullscreen.css" />
 @endpush
 
 @push('script')
 <!-- JS MarkerCluster -->
-<script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
 <!-- JS Leaflet Fullscreen (Updated to jsDelivr) -->
-<script src="https://cdn.jsdelivr.net/npm/leaflet-fullscreen/dist/Leaflet.fullscreen.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet-fullscreen@1.0.2/dist/Leaflet.fullscreen.min.js"></script>
 <script>
 $(document).ready(function() {
 
@@ -1341,7 +1266,7 @@ $(document).ready(function() {
         poktanCurrentPage = page;
         renderPoktanCurrentPage();
         $('html, body').animate({
-            scrollTop: $('#poktan-module-tabs').offset().top - 70
+            scrollTop: $('#poktan-main-card').offset().top - 70
         }, 200);
     };
 
@@ -1352,19 +1277,19 @@ $(document).ready(function() {
             headers: { Authorization: getAuthorization() },
             data: params,
             success: function (res) {
-                $('#stat-total-poktan').text(res.total_poktan || 0);
-                $('#stat-total-petani').text(res.total_petani || 0);
-                $('#stat-total-gapoktan').text(res.total_gapoktan || 0);
-                $('#stat-total-subsektor').text(res.total_subsektor || 0);
+                $('#stat-total-poktan').text(Number(res.total_poktan || 0).toLocaleString('id-ID'));
+                $('#stat-total-petani').text(Number(res.total_petani || 0).toLocaleString('id-ID'));
+                $('#stat-total-gapoktan').text(Number(res.total_gapoktan || 0).toLocaleString('id-ID'));
+                $('#stat-total-subsektor').text(Number(res.total_subsektor || 0).toLocaleString('id-ID'));
 
                 const land = Number(res.total_land_area || 0);
                 $('#stat-total-land-area').text(
-                    land.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' Ha'
+                    land.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
                 );
             },
             error: function () {
                 $('#stat-total-poktan, #stat-total-petani, #stat-total-gapoktan, #stat-total-subsektor').text('0');
-                $('#stat-total-land-area').text('0,00 Ha');
+                $('#stat-total-land-area').text('0,00');
             }
         });
     }
@@ -1378,24 +1303,18 @@ $(document).ready(function() {
         $(`[data-view="${target}"]`).addClass('active');
 
         if (target === 'list') {
-            $('#poktan-tab-table-link').addClass('active').css({'color': '#059669', 'border-bottom': '3px solid #059669'});
-            $('#poktan-tab-map-link').removeClass('active').css({'color': '#64748b', 'border-bottom': '3px solid transparent'});
             $('#view-list').show();
             $('#view-table').hide();
             $('#view-map').hide();
             $('#poktan-quick-filter-bar').show();
             renderPoktanCurrentPage();
         } else if (target === 'table') {
-            $('#poktan-tab-table-link').addClass('active').css({'color': '#059669', 'border-bottom': '3px solid #059669'});
-            $('#poktan-tab-map-link').removeClass('active').css({'color': '#64748b', 'border-bottom': '3px solid transparent'});
             $('#view-list').hide();
             $('#view-table').show();
             $('#view-map').hide();
             $('#poktan-quick-filter-bar').show();
             renderPoktanCurrentPage();
         } else if (target === 'map') {
-            $('#poktan-tab-map-link').addClass('active').css({'color': '#059669', 'border-bottom': '3px solid #059669'});
-            $('#poktan-tab-table-link').removeClass('active').css({'color': '#64748b', 'border-bottom': '3px solid transparent'});
             $('#view-list').hide();
             $('#view-table').hide();
             $('#view-map').show();

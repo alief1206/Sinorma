@@ -2,47 +2,8 @@
 
 @section('title', 'Program')
 
-@push('style')
+@push('styles')
 <style>
-    .hero-metric-card {
-        background: #ffffff;
-        border-radius: 16px;
-        padding: 1.15rem 1.25rem;
-        border: 1px solid rgba(0, 0, 0, 0.05);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
-        display: flex;
-        align-items: center;
-        gap: 1rem;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-    }
-    .hero-metric-card:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
-    }
-    .hero-metric-card .metric-icon {
-        width: 48px;
-        height: 48px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 1.35rem;
-        flex-shrink: 0;
-    }
-    .hero-metric-card .metric-value {
-        font-size: 1.55rem;
-        font-weight: 800;
-        line-height: 1.1;
-        color: #0f172a;
-    }
-    .hero-metric-card .metric-label {
-        font-size: 12px;
-        font-weight: 600;
-        color: #64748b;
-        margin-top: 3px;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-    }
     .quick-pill {
         border: 1px solid #e2e8f0;
         background: #ffffff;
@@ -91,52 +52,38 @@
 
         <!-- HERO METRIC CARDS -->
         @if(isset($stats))
-        <div class="row mb-4">
-            <div class="col-6 col-lg-3 mb-3 mb-lg-0">
-                <div class="hero-metric-card">
-                    <div class="metric-icon" style="background: rgba(5, 150, 105, 0.1); color: #059669;">
-                        <i class="fas fa-hand-holding-heart"></i>
-                    </div>
-                    <div>
-                        <div class="metric-value">{{ number_format($stats['total'] ?? 0, 0, ',', '.') }}</div>
-                        <div class="metric-label">Total Program</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-lg-3 mb-3 mb-lg-0">
-                <div class="hero-metric-card">
-                    <div class="metric-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
-                        <i class="fas fa-check-circle"></i>
-                    </div>
-                    <div>
-                        <div class="metric-value">{{ number_format($stats['realisasi'] ?? 0, 0, ',', '.') }}</div>
-                        <div class="metric-label">Realisasi / Penyaluran</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-lg-3">
-                <div class="hero-metric-card">
-                    <div class="metric-icon" style="background: rgba(245, 158, 11, 0.1); color: #d97706;">
-                        <i class="fas fa-clock"></i>
-                    </div>
-                    <div>
-                        <div class="metric-value">{{ number_format($stats['usulan'] ?? 0, 0, ',', '.') }}</div>
-                        <div class="metric-label">Tahap Usulan</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-lg-3">
-                <div class="hero-metric-card">
-                    <div class="metric-icon" style="background: rgba(59, 130, 246, 0.1); color: #2563eb;">
-                        <i class="fas fa-thumbs-up"></i>
-                    </div>
-                    <div>
-                        <div class="metric-value">{{ number_format($stats['disetujui'] ?? 0, 0, ',', '.') }}</div>
-                        <div class="metric-label">Disetujui</div>
-                    </div>
-                </div>
-            </div>
-        </div>
+            @include('dashboard.partials.hero_metric_cards', [
+                'cards' => [
+                    [
+                        'title' => 'Total Program',
+                        'value' => number_format($stats['total'] ?? 0, 0, ',', '.'),
+                        'icon'  => 'fas fa-hand-holding-heart',
+                        'bg'    => '#ecfdf5',
+                        'color' => '#059669',
+                    ],
+                    [
+                        'title' => 'Realisasi / Penyaluran',
+                        'value' => number_format($stats['realisasi'] ?? 0, 0, ',', '.'),
+                        'icon'  => 'fas fa-check-circle',
+                        'bg'    => '#f0fdfa',
+                        'color' => '#0d9488',
+                    ],
+                    [
+                        'title' => 'Tahap Usulan',
+                        'value' => number_format($stats['usulan'] ?? 0, 0, ',', '.'),
+                        'icon'  => 'fas fa-clock',
+                        'bg'    => '#fffbeb',
+                        'color' => '#d97706',
+                    ],
+                    [
+                        'title' => 'Disetujui',
+                        'value' => number_format($stats['disetujui'] ?? 0, 0, ',', '.'),
+                        'icon'  => 'fas fa-thumbs-up',
+                        'bg'    => '#eff6ff',
+                        'color' => '#2563eb',
+                    ],
+                ],
+            ])
         @endif
 
         <div class="row">

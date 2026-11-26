@@ -409,6 +409,13 @@
                     <span class="sidebar-badge-pill badge-soft-info">GIS</span>
                 </a>
             </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/commodity-prices*') ? 'active' : '' }}" href="{{ route('dashboard.commodity-prices.index') }}" title="Tren Harga Komoditas Pangan & Pupuk 5 Tahun (SISKAPERBAPO)">
+                    <i class="material-icons" style="color: #fbbf24;">trending_up</i>
+                    <span>Tren Harga &amp; Pupuk</span>
+                    <span class="sidebar-badge-pill sidebar-badge-gold">5 Thn</span>
+                </a>
+            </li>
 
             <!-- GROUP 4: MONITORING & AUDIT -->
             <li class="nav-section-header">Monitoring &amp; Audit</li>
@@ -542,6 +549,13 @@
                     <i class="material-icons">terrain</i>
                     <span>Kesesuaian Lahan &amp; Spasial</span>
                     <span class="sidebar-badge-pill badge-soft-info">GIS</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/commodity-prices*') ? 'active' : '' }}" href="{{ route('dashboard.commodity-prices.index') }}" title="Tren Harga Komoditas Pangan & Pupuk 5 Tahun (SISKAPERBAPO)">
+                    <i class="material-icons" style="color: #fbbf24;">trending_up</i>
+                    <span>Tren Harga &amp; Pupuk</span>
+                    <span class="sidebar-badge-pill sidebar-badge-gold">5 Thn</span>
                 </a>
             </li>
 

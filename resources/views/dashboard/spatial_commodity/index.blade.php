@@ -415,7 +415,19 @@
             layerTanah = L.geoJSON(null, { pane: 'sptPane' });
             layerLbs = L.geoJSON(null, { pane: 'lbsPane' });
             layerBig = L.geoJSON(null, { pane: 'bigPane' });
-            layerIrigasi = L.geoJSON(null, { pane: 'irigasiPane' });
+            layerIrigasi = L.geoJSON(null, {
+                pane: 'irigasiPane',
+                pointToLayer: function(feature, latlng) {
+                    return L.circleMarker(latlng, {
+                        pane: 'irigasiPane',
+                        radius: 4,
+                        color: '#ffffff',
+                        weight: 1,
+                        fillColor: '#FF5722',
+                        fillOpacity: 0.9
+                    });
+                }
+            });
 
             // Basemaps
             const osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -543,7 +555,7 @@
         async function loadLayerLbs(districtId) {
             if (!districtId) {
                 // Di mode Seluruh Kabupaten:
-                if (map && map.getZoom() >= 12) {
+                if (map && map.getZoom() >= 14) {
                     currentLbsMode = 'parcel';
                     const b = map.getBounds();
                     const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
@@ -633,21 +645,22 @@
                 const p = l.feature.properties;
 
                 if (isDesaOverview) {
-                    // Tampilan Choropleth Makro Desa
+                    // Tampilan Hamparan LP2B/LBS Agregat Per Desa (MultiPolygon 15m)
                     const fillCol = p.warna_hex || '#16A34A';
                     l.setStyle({
                         fillColor: fillCol,
-                        fillOpacity: 0.45,
-                        color: '#ffffff',
-                        weight: 1.2,
+                        fillOpacity: 0.60,
+                        color: fillCol,
+                        opacity: 0.85,
+                        weight: 0.6,
                     });
 
                     l.on({
                         mouseover: function(e) {
-                            e.target.setStyle({ weight: 2.5, color: '#0f172a', fillOpacity: 0.65 });
+                            e.target.setStyle({ weight: 1.5, color: '#0f172a', opacity: 1, fillOpacity: 0.80 });
                         },
                         mouseout: function(e) {
-                            e.target.setStyle({ weight: 1.2, color: '#ffffff', fillOpacity: 0.45 });
+                            e.target.setStyle({ weight: 0.6, color: fillCol, opacity: 0.85, fillOpacity: 0.60 });
                         },
                         click: function(e) {
                             map.fitBounds(e.target.getBounds());
@@ -693,45 +706,25 @@
             });
         }
 
-        // 3. Muat Layer Tutupan Lahan Ladang (BIG)
-        async function loadLayerTutupanBig(districtId) {
-            if (!districtId) {
-                if (map && map.getZoom() >= 12) {
-                    const b = map.getBounds();
-                    const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
-                    return loadLayerTutupanBigBbox(bbox);
-                } else {
-                    layerBig.clearLayers();
-                    return;
-                }
+        // 3. Muat Layer Tutupan Lahan Ladang (BIG) - tersedia di semua level zoom seperti Satuan Peta Tanah (lazy-load saat dicentang)
+        async function loadLayerTutupanBig(districtId, forceLoad = false) {
+            if (!forceLoad && !map.hasLayer(layerBig)) {
+                layerBig.clearLayers();
+                return;
             }
 
             try {
-                const data = await fetchApi(`${API_BASE}/dashboard/spatial-suitability/geojson?layer=tutupan_big&district_id=${districtId}`);
+                const url = districtId
+                    ? `${API_BASE}/dashboard/spatial-suitability/geojson?layer=tutupan_big&district_id=${districtId}`
+                    : `${API_BASE}/dashboard/spatial-suitability/geojson?layer=tutupan_big`;
+
+                const data = await fetchApi(url);
                 layerBig.clearLayers();
                 if (data && data.features && data.features.length > 0) {
                     renderBigFeatures(data);
-                    if (!map.hasLayer(layerBig)) {
-                        layerBig.addTo(map);
-                    }
                 }
             } catch (e) {
                 console.warn('Gagal memuat tutupan lahan BIG:', e);
-            }
-        }
-
-        async function loadLayerTutupanBigBbox(bbox) {
-            try {
-                const data = await fetchApi(`${API_BASE}/dashboard/spatial-suitability/geojson?layer=tutupan_big&bbox=${bbox}`);
-                layerBig.clearLayers();
-                if (data && data.features && data.features.length > 0) {
-                    renderBigFeatures(data);
-                    if (!map.hasLayer(layerBig)) {
-                        layerBig.addTo(map);
-                    }
-                }
-            } catch (e) {
-                console.warn('Gagal memuat tutupan BIG BBOX:', e);
             }
         }
 
@@ -758,8 +751,13 @@
             });
         }
 
-        // 4. Muat Layer Jaringan Irigasi PU
-        async function loadLayerIrigasi(districtId) {
+        // 4. Muat Layer Jaringan Irigasi PU - tersedia di semua level zoom (lazy-load saat dicentang)
+        async function loadLayerIrigasi(districtId, forceLoad = false) {
+            if (!forceLoad && !map.hasLayer(layerIrigasi)) {
+                layerIrigasi.clearLayers();
+                return;
+            }
+
             try {
                 const url = districtId
                     ? `${API_BASE}/dashboard/spatial-suitability/geojson?layer=irigasi&district_id=${districtId}`
@@ -774,8 +772,8 @@
                         const p = l.feature.properties;
                         if (p.tipe_geometri && p.tipe_geometri.includes('Line')) {
                             l.setStyle({ color: '#00D2D3', weight: 3.5, opacity: 0.85 });
-                        } else {
-                            l.setStyle({ color: '#FF5722', weight: 2, fillColor: '#FF5722', fillOpacity: 0.9 });
+                        } else if (typeof l.setStyle === 'function') {
+                            l.setStyle({ color: '#ffffff', weight: 1, fillColor: '#FF5722', fillOpacity: 0.9 });
                         }
                         l.bindPopup(`
                             <div style="font-size:12px;">
@@ -1002,7 +1000,7 @@
                 clearTimeout(viewportDebounceTimer);
                 viewportDebounceTimer = setTimeout(() => {
                     const zoom = map.getZoom();
-                    if (zoom < 12) {
+                    if (zoom < 14) {
                         if (map.hasLayer(layerLbs)) {
                             // Jika sebelumnya di mode bidang (parcel), kembali ke mode makro desa
                             if (currentLbsMode !== 'desa') {
@@ -1010,13 +1008,10 @@
                                 loadLayerLbsOverview();
                             }
                         }
-                        if (map.hasLayer(layerBig)) {
-                            layerBig.clearLayers();
-                        }
                         return;
                     }
 
-                    // Zoom >= 12: Beralih otomatis ke mode rincian bidang (BBOX)
+                    // Zoom >= 14: Beralih otomatis ke mode rincian bidang (BBOX)
                     currentLbsMode = 'parcel';
                     const b = map.getBounds();
                     const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
@@ -1024,20 +1019,27 @@
                     if (map.hasLayer(layerLbs)) {
                         loadLayerLbsBbox(bbox);
                     }
-                    if (map.hasLayer(layerBig)) {
-                        loadLayerTutupanBigBbox(bbox);
-                    }
                 }, 350);
             });
 
             // Saat layer dicentang di layer control
             map.on('overlayadd', function (e) {
                 const districtId = $('#filter-district').val();
+
+                if (e.layer === layerBig) {
+                    loadLayerTutupanBig(districtId, true);
+                    return;
+                }
+                if (e.layer === layerIrigasi) {
+                    loadLayerIrigasi(districtId, true);
+                    return;
+                }
+
                 if (districtId) return;
 
                 if (e.layer === layerLbs) {
                     const zoom = map.getZoom();
-                    if (zoom >= 12) {
+                    if (zoom >= 14) {
                         currentLbsMode = 'parcel';
                         const b = map.getBounds();
                         const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
@@ -1045,13 +1047,6 @@
                     } else {
                         currentLbsMode = 'desa';
                         loadLayerLbsOverview();
-                    }
-                } else if (e.layer === layerBig) {
-                    const zoom = map.getZoom();
-                    if (zoom >= 12) {
-                        const b = map.getBounds();
-                        const bbox = `${b.getWest()},${b.getSouth()},${b.getEast()},${b.getNorth()}`;
-                        loadLayerTutupanBigBbox(bbox);
                     }
                 }
             });
@@ -1061,8 +1056,6 @@
         initGisMap();
         loadLayerTanah();
         loadLayerLbs(''); // Muat overview LP2B makro desa
-        loadLayerTutupanBig('');
-        loadLayerIrigasi('');
         loadLayerPoktan('');
         loadAgronomicAnalysis();
         initDynamicViewportEvents();

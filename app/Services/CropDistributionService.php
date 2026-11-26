@@ -417,15 +417,41 @@ class CropDistributionService
             });
         }
 
-        $villageRows = $query->get(['id', 'subdistrict_id', 'village_name', 'district_name', 'luas_lp2b', 'centroid_lat', 'centroid_lng', 'geojson']);
+        $villageRows = $query->get(['id', 'subdistrict_id', 'village_name', 'district_name', 'luas_lp2b', 'centroid_lat', 'centroid_lng']);
+
+        // Ambil poligon batas administrasi desa penuh dari subdistrict_boundaries
+        $subIds = $villageRows->pluck('subdistrict_id')->filter()->unique()->values()->all();
+        $boundariesBySub = DB::table('subdistrict_boundaries')
+            ->whereIn('subdistrict_id', $subIds)
+            ->select('subdistrict_id', 'geojson')
+            ->get()
+            ->groupBy('subdistrict_id');
 
         $features = [];
         foreach ($villageRows as $r) {
             $subId = (int)$r->subdistrict_id;
             $vData = $villagesMap->get($subId);
-            $geom = json_decode((string)$r->geojson, true);
 
-            if (!$geom) continue;
+            // Gabungkan bagian poligon batas desa (jika multi-part) menjadi 1 GeoJSON per desa
+            $subBounds = $boundariesBySub->get($subId, collect());
+            $allPolys = [];
+            foreach ($subBounds as $b) {
+                $bGeo = json_decode((string)$b->geojson, true);
+                if (!$bGeo) continue;
+                if (($bGeo['type'] ?? '') === 'Polygon') {
+                    $allPolys[] = $bGeo['coordinates'];
+                } elseif (($bGeo['type'] ?? '') === 'MultiPolygon') {
+                    foreach ($bGeo['coordinates'] as $poly) {
+                        $allPolys[] = $poly;
+                    }
+                }
+            }
+
+            if (empty($allPolys)) continue;
+
+            $geom = count($allPolys) === 1
+                ? ['type' => 'Polygon', 'coordinates' => $allPolys[0]]
+                : ['type' => 'MultiPolygon', 'coordinates' => $allPolys];
 
             $color = match($category) {
                 'Padi Sawah'   => '#10b981',

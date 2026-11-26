@@ -99,6 +99,7 @@ class NonLp2bSeasonalLandSeeder extends Seeder
 
         $bigLands = DB::table('spasial_tutupan_lahan_big')
             ->whereIn('kategori', ['ladang', 'tanaman_campur'])
+            ->whereRaw('EXISTS (SELECT 1 FROM subdistrict_boundaries sb WHERE ST_Intersects(spasial_tutupan_lahan_big.geom, sb.geom))')
             ->select('id', 'kategori', 'nama', 'luas_ha', 'geojson')
             ->selectRaw('ST_X(ST_Centroid(geom)) as lng, ST_Y(ST_Centroid(geom)) as lat')
             ->get();
@@ -177,12 +178,42 @@ class NonLp2bSeasonalLandSeeder extends Seeder
             ->get()
             ->keyBy('subdistrict_id');
 
-        // Ambil data batas desa dari lp2b_desa_2026
-        $desaBoundaries = DB::table('lp2b_desa_2026')->get();
+        // Ambil metadata desa dari lp2b_desa_2026 dan batas administrasi desa penuh dari subdistrict_boundaries
+        $desaMetaList = DB::table('lp2b_desa_2026')
+            ->select('subdistrict_id', 'district_id', 'district_name', 'village_name', 'luas_lp2b', 'centroid_lat', 'centroid_lng')
+            ->get();
 
-        foreach ($desaBoundaries as $db) {
+        $boundariesBySub = DB::table('subdistrict_boundaries')
+            ->select('subdistrict_id', 'geojson')
+            ->get()
+            ->groupBy('subdistrict_id');
+
+        foreach ($desaMetaList as $db) {
             $subId = (int)$db->subdistrict_id;
             $st = $statsBySub->get($subId);
+
+            $subBounds = $boundariesBySub->get($subId, collect());
+            $allPolys = [];
+            foreach ($subBounds as $b) {
+                $bGeo = json_decode((string)$b->geojson, true);
+                if (!$bGeo) continue;
+                if (($bGeo['type'] ?? '') === 'Polygon') {
+                    $allPolys[] = $bGeo['coordinates'];
+                } elseif (($bGeo['type'] ?? '') === 'MultiPolygon') {
+                    foreach ($bGeo['coordinates'] as $poly) {
+                        $allPolys[] = $poly;
+                    }
+                }
+            }
+
+            if (empty($allPolys)) {
+                continue;
+            }
+
+            $unifiedGeo = count($allPolys) === 1
+                ? ['type' => 'Polygon', 'coordinates' => $allPolys[0]]
+                : ['type' => 'MultiPolygon', 'coordinates' => $allPolys];
+            $geoJsonStr = json_encode($unifiedGeo);
 
             $luasSawahNon = $st ? (float)$st->luas_sawah_non_lp2b : 0;
             $bSawahNon = $st ? (int)$st->bidang_sawah_non_lp2b : 0;
@@ -233,14 +264,12 @@ class NonLp2bSeasonalLandSeeder extends Seeder
                     geom,
                     created_at,
                     updated_at
-                )
-                SELECT 
+                ) VALUES (
                     ?, ?, ?, ?,
                     ?, ?, ?, ?, ?, ?, ?, ?,
                     ?, ?, ?, ?,
-                    centroid_lat, centroid_lng, geojson, geom, NOW(), NOW()
-                FROM lp2b_desa_2026
-                WHERE subdistrict_id = ?
+                    ?, ?, ?, ST_GeomFromGeoJSON(?), NOW(), NOW()
+                )
             ", [
                 $subId,
                 $db->district_id,
@@ -258,7 +287,10 @@ class NonLp2bSeasonalLandSeeder extends Seeder
                 $pctNonLp2b,
                 $tingkatKerentanan,
                 $komoditas,
-                $subId
+                $db->centroid_lat,
+                $db->centroid_lng,
+                $geoJsonStr,
+                $geoJsonStr,
             ]);
         }
 

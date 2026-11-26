@@ -45,6 +45,7 @@ graphify-out/
 
 # Local sync scripts & uploads
 *.py
+!app/Console/Commands/scripts/*.py
 askpass.exe
 /public/uploads/*
 !/public/uploads/.gitkeep

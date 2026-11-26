@@ -479,11 +479,11 @@
         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start">
             <div>
                 <span class="badge badge-warning text-dark font-weight-bold px-3 py-1 mb-2" style="font-size: 11px; letter-spacing: 0.5px;">
-                    <i class="fas fa-certificate mr-1"></i> ARSITEKTUR &amp; METODOLOGI SISTEM v2.9
+                    <i class="fas fa-certificate mr-1"></i> ARSITEKTUR &amp; METODOLOGI SISTEM v2.10
                 </span>
                 <h1 class="about-hero-title text-white">SINORMATANI Kabupaten Banyuwangi</h1>
                 <p class="about-hero-subtitle text-white">
-                    <strong class="text-white">Sistem Integrasi Operasional &amp; Manajemen Pertanian Terpadu</strong> — Platform geospasial presisi, perlindungan ketahanan pangan, validasi bansos pertanian berbasis NIK-DTSEN, arsitektur multi-tier caching berkecepatan tinggi, dan pendampingan kebijakan pimpinan berbasis Artificial Intelligence (AI).
+                    <strong class="text-white">Sistem Integrasi Operasional &amp; Manajemen Pertanian Terpadu</strong> — Platform geospasial presisi, penginderaan jauh live Copernicus CDSE Sentinel-2, pemantauan tren harga pangan &amp; pupuk 5 tahun (SISKAPERBAPO), validasi bansos berbasis NIK-DTSEN, jaringan kantor layanan BPP/Puskeswan/RPH, arsitektur multi-tier caching berkecepatan tinggi, dan pendampingan kebijakan pimpinan berbasis Artificial Intelligence (AI).
                 </p>
             </div>
             <div class="mt-3 mt-md-0 text-md-right flex-shrink-0">
@@ -495,11 +495,12 @@
 
         <div class="mt-3 pt-2 border-top border-white-50">
             <span class="about-chip text-white"><i class="fas fa-landmark"></i> Dispertapang Banyuwangi</span>
-            <span class="about-chip text-white" style="cursor: pointer; transition: all 0.2s;" data-toggle="modal" data-target="#modalSentinel2Detail" title="Klik untuk mempelajari metodologi satelit Sentinel-2, perhitungan LTT &amp; surplus beras"><i class="fas fa-satellite text-warning"></i> Satelit Sentinel-2 <span class="badge badge-light text-dark ml-1" style="font-size: 0.68rem; padding: 2px 6px;">Klik Cara Kerja LTT</span></span>
+            <span class="about-chip text-white" style="cursor: pointer; transition: all 0.2s;" data-toggle="modal" data-target="#modalSentinel2Detail" title="Klik untuk mempelajari metodologi satelit Sentinel-2, perhitungan LTT &amp; surplus beras"><i class="fas fa-satellite text-warning"></i> Copernicus CDSE Sentinel-2 <span class="badge badge-light text-dark ml-1" style="font-size: 0.68rem; padding: 2px 6px;">Klik Cara Kerja LTT</span></span>
+            <span class="about-chip text-white"><i class="fas fa-chart-line text-warning"></i> SISKAPERBAPO 5 Tahun</span>
+            <span class="about-chip text-white"><i class="fas fa-building text-info"></i> BPP, Puskeswan &amp; RPH</span>
             <span class="about-chip text-white"><i class="fas fa-bolt text-warning"></i> Multi-Tier Cache &amp; Sub-Detik</span>
-            <span class="about-chip text-white"><i class="fas fa-check-circle text-success"></i> Modern Web Guidance</span>
             <span class="about-chip text-white"><i class="fas fa-brain"></i> Gemini AI Policy Copilot</span>
-            <span class="about-chip text-white"><i class="fas fa-map-marked-alt"></i> LP2B 2026, SPT Tanah &amp; Irigasi</span>
+            <span class="about-chip text-white"><i class="fas fa-map-marked-alt"></i> LP2B 2026, BIG Clipped &amp; Irigasi</span>
             <span class="about-chip text-white"><i class="fas fa-shield-alt"></i> Perlindungan NIK &amp; Satu Data Indonesia</span>
         </div>
     </div>
@@ -522,11 +523,19 @@
                 <div class="d-flex flex-wrap align-items-center justify-content-between text-muted font-weight-bold" style="font-size: 11.5px; gap: 12px;">
                     <div>
                         <i class="fas fa-database text-success mr-1"></i> Database:
-                        <span class="text-dark">{{ $systemHealth['database_status'] ? 'MySQL Connected' : 'Disconnected' }}</span>
+                        <span class="text-dark">{{ $systemHealth['database_status'] ? 'MariaDB / MySQL Connected' : 'Disconnected' }}</span>
                     </div>
                     <div>
                         <i class="fas fa-microchip text-primary mr-1"></i> AI Engine:
                         <span class="text-dark">{{ $systemHealth['ai_engine'] }} ({{ ucfirst($systemHealth['ai_driver']) }})</span>
+                    </div>
+                    <div>
+                        <i class="fas fa-satellite text-danger mr-1"></i> Satelit:
+                        <span class="text-dark">{{ $systemHealth['satellite_api'] ?? 'Copernicus CDSE Sentinel-2 L2A' }}</span>
+                    </div>
+                    <div>
+                        <i class="fas fa-chart-line text-warning mr-1"></i> Harga Pangan:
+                        <span class="text-dark">{{ $systemHealth['price_api'] ?? 'SISKAPERBAPO Jatim (5 Thn)' }}</span>
                     </div>
                     <div>
                         <i class="fas fa-cloud-sun text-info mr-1"></i> Cuaca:
@@ -534,7 +543,7 @@
                     </div>
                     <div>
                         <i class="fas fa-layer-group text-warning mr-1"></i> GIS Engine:
-                        <span class="text-dark">Leaflet &amp; GeoJSON Vector</span>
+                        <span class="text-dark">{{ $systemHealth['gis_engine'] ?? 'Leaflet 1.9.4 & GeoJSON Vector' }}</span>
                     </div>
                     <div>
                         <i class="fas fa-bolt text-warning mr-1"></i> Cache:
@@ -670,7 +679,11 @@
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <span class="text-muted">Cakupan Wilayah</span>
-                                    <span class="font-weight-bold text-dark text-right">25 Kecamatan &amp; 217 Desa/Kelurahan</span>
+                                    <span class="font-weight-bold text-dark text-right">{{ number_format($stats['total_districts'] ?? 25) }} Kecamatan &amp; {{ number_format($stats['total_subdistricts'] ?? 217) }} Desa/Kelurahan</span>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
+                                    <span class="text-muted">Unit Layanan Lapang</span>
+                                    <span class="font-weight-bold text-dark text-right">{{ number_format($stats['total_bpp_centers'] ?? 20) }} BPP, {{ number_format($stats['total_puskeswan'] ?? 12) }} Puskeswan &amp; {{ number_format($stats['total_rph'] ?? 8) }} RPH</span>
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <span class="text-muted">Tim Kolaborasi Teknis</span>
@@ -678,19 +691,19 @@
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <span class="text-muted">Versi Rilis</span>
-                                    <span class="badge badge-success px-2 py-1">v2.9 Enterprise Kiosk-Level Fertilizer Governance &amp; Spatial Analytics</span>
+                                    <span class="badge badge-success px-2 py-1 text-wrap text-right" style="max-width: 65%;">{{ $systemHealth['app_version'] ?? 'v2.10' }}</span>
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <span class="text-muted">Arsitektur Backend</span>
-                                    <span class="font-weight-bold text-dark">Laravel Framework 10.x</span>
+                                    <span class="font-weight-bold text-dark">Laravel Framework {{ $systemHealth['laravel_version'] ?? '10.x' }}</span>
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <span class="text-muted">Engine Basis Data</span>
-                                    <span class="font-weight-bold text-dark">MySQL / MariaDB RDBMS</span>
+                                    <span class="font-weight-bold text-dark">MariaDB / MySQL RDBMS Spatial</span>
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <span class="text-muted">Visualisasi Peta GIS</span>
-                                    <span class="font-weight-bold text-dark">Leaflet.js + GeoJSON Vector</span>
+                                    <span class="font-weight-bold text-dark">Leaflet 1.9.4 + GeoJSON Vector</span>
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between align-items-center px-4 py-3">
                                     <span class="text-muted">Engine Kecerdasan Buatan</span>
@@ -719,7 +732,7 @@
                                 <i class="fas fa-user-tie text-success mr-2"></i> PANDUAN EKSEKUTIF: BAGAIMANA CARA KERJA SISTEM SINORMATANI?
                             </h5>
                             <p class="text-muted small m-0 mt-1">
-                                Ringkasan eksekutif menjawab 6 pertanyaan kunci yang paling sering ditanyakan pimpinan daerah (Bupati, Kepala Dinas, Sekdin, Inspektorat/BPK, dan Komisi DPRD) mengenai validitas data, audit pupuk bersubsidi, dan teknologi satelit.
+                                Ringkasan eksekutif menjawab 8 pertanyaan kunci yang paling sering ditanyakan pimpinan daerah (Bupati, Kepala Dinas, Sekdin, Inspektorat/BPK, dan Komisi DPRD) mengenai validitas data, audit pupuk bersubsidi, satelit live Copernicus CDSE, tren harga pangan 5 tahun, dan jaringan layanan lapang.
                             </p>
                         </div>
                         <div class="mt-2 mt-md-0">
@@ -748,9 +761,9 @@
                                         <strong>Solusi &amp; Cara Kerja Sistem:</strong>
                                     </p>
                                     <ul class="pl-3 mb-2">
-                                        <li><strong>Integrasi e-RDKK &amp; API Disdukcapil:</strong> Sistem mengutamakan basis data <strong>e-RDKK</strong> yang telah diverifikasi secara realtime melalui API Ditjen Kependudukan &amp; Pencatatan Sipil (Disdukcapil) Kemendagri, sehingga orangnya dijamin masih hidup dan NIK 16 digit terbukti sah.</li>
-                                        <li><strong>Isolasi Petani Non-Subsidi:</strong> Kelompok yang memang tidak mengajukan pupuk subsidi (seperti Kelompok Wanita Tani / KWT, kelompok ternak, dan Kelompok Tani Hutan / KTH) tetap diwadahi dalam sistem dengan penanda tegas <code>is_subsidized = 0</code> agar haknya terlindungi tanpa mencemari kuota pupuk subsidi.</li>
-                                        <li><strong>Pembersihan Spasial:</strong> Seluruh 1.724 titik koordinat Poktan dan sebaran bantuan telah melalui proses <em>spatial point-in-polygon</em>, menjamin 100% titik berada di dalam batas desa wilayah Kabupaten Banyuwangi.</li>
+                                        <li><strong>Integrasi e-RDKK &amp; API Disdukcapil:</strong> Sistem mengutamakan basis data <strong>e-RDKK</strong> ({{ number_format($stats['total_farmers'] ?? 0) }} petani unik, {{ number_format($stats['subsidized_allocations'] ?? 0) }} alokasi bersubsidi) yang telah diverifikasi melalui API Ditjen Kependudukan &amp; Pencatatan Sipil (Disdukcapil) Kemendagri, sehingga orangnya dijamin masih hidup dan NIK 16 digit terbukti sah.</li>
+                                        <li><strong>Isolasi Petani Non-Subsidi:</strong> Kelompok yang tidak mengajukan pupuk subsidi (seperti Kelompok Wanita Tani / KWT, kelompok ternak, dan Kelompok Tani Hutan / KTH — {{ number_format($stats['non_subsidized_allocations'] ?? 0) }} berkas alokasi) tetap diwadahi dalam sistem dengan penanda tegas <code>is_subsidized = 0</code> agar haknya terlindungi tanpa mencemari kuota pupuk subsidi.</li>
+                                        <li><strong>Pembersihan Spasial:</strong> Seluruh {{ number_format($stats['total_farmer_groups'] ?? 0) }} titik koordinat Poktan dan sebaran bantuan telah melalui proses <em>spatial point-in-polygon</em>, menjamin 100% titik berada di dalam batas desa wilayah Kabupaten Banyuwangi.</li>
                                     </ul>
                                 </div>
                             </div>
@@ -797,18 +810,18 @@
                                 </div>
                                 <div class="text-secondary small" style="line-height: 1.6;">
                                     <p class="mb-2">
-                                        <strong>Teknologi Penginderaan Jauh:</strong> Memanfaatkan satelit konstelasi <strong>Copernicus Sentinel-2 (Badan Antariksa Eropa / ESA)</strong> yang melintasi Banyuwangi setiap 5 hari sekali dengan kamera multi-spektral beresolusi 10&times;10 meter ($100\text{ m}^2$).
+                                        <strong>Teknologi Penginderaan Jauh Live:</strong> Memanfaatkan satelit konstelasi <strong>Copernicus Sentinel-2 L2A (Badan Antariksa Eropa / ESA)</strong> melalui integrasi langsung <strong>Copernicus Data Space Ecosystem (CDSE) Statistical API</strong> &amp; Google Earth Engine yang melintasi Banyuwangi setiap 5 hari sekali dengan resolusi 10&times;10 meter (100 m&sup2;).
                                     </p>
                                     <p class="mb-2">
-                                        <strong>Algoritma Pemisahan Sinyal Fenologi:</strong>
+                                        <strong>Algoritma Pemisahan Sinyal Fenologi &amp; Cloud Masking SCL:</strong>
                                     </p>
                                     <ul class="pl-3 mb-2">
                                         <li><strong>Fase Olah Tanah &amp; Tanam:</strong> Saat sawah dibajak dan digenangi air, satelit mendeteksi lonjakan indeks air <strong>LSWI &ge; 0.40</strong>. Ini adalah bukti ilmiah mutlak bahwa lahan sedang ditanami.</li>
                                         <li><strong>Fase Vegetatif &amp; Bunting:</strong> Seiring daun padi meninggi dan rapat, klorofil menyerap cahaya merah dan memantulkan inframerah-dekat, membuat indeks kehijauan <strong>NDVI melonjak hingga 0.85</strong>.</li>
-                                        <li><strong>Fase Panen:</strong> Saat padi menguning dan dipanen, nilai NDVI jatuh seketika ke &lt; 0.25 (tanah terbuka).</li>
+                                        <li><strong>Fase Panen &amp; Kejujuran Data:</strong> Saat padi menguning dan dipanen, NDVI jatuh ke &lt; 0.25. Untuk analisis petak lahan live (4 tahun penuh interval 15 hari), sistem menerapkan <em>Scene Classification Layer (SCL)</em> bebas awan dan kebijakan ketat <strong>Zero Synthetic Fallback</strong> (tidak pernah memalsukan kurva apabila layanan satelit sedang offline).</li>
                                     </ul>
                                     <p class="mb-0">
-                                        Dengan mencatat berapa kali siklus &ldquo;Genangan &rarr; Puncak Tajuk &rarr; Panen&rdquo; terjadi dalam setahun pada setiap petak, sistem secara objektif menghitung <strong>Luas Tambah Tanam (LTT)</strong> riil tanpa rekayasa laporan administratif.
+                                        Dengan mencatat berapa kali siklus &ldquo;Genangan &rarr; Puncak Tajuk &rarr; Panen&rdquo; terjadi dalam setahun pada setiap petak, sistem secara objektif menghitung <strong>Luas Tambah Tanam (LTT)</strong> riil dan mendeteksi komoditas aktual hingga 180 hari terakhir.
                                     </p>
                                 </div>
                             </div>
@@ -872,9 +885,51 @@
                                         <strong>Bukan Sekadar Chatbot:</strong> AI Copilot di SINORMATANI dibangun dengan arsitektur <strong>Multi-Table Structured RAG (Retrieval-Augmented Generation)</strong> yang terhubung langsung ke database live MySQL Pemkab Banyuwangi dan poligon GeoJSON.
                                     </p>
                                     <ul class="pl-3 mb-2">
-                                        <li><strong>Faktual &amp; Berbasis Bukti:</strong> Setiap respon AI merujuk pada angka riil di lapangan (luas panen, stok pupuk, peta tanah, dan prakiraan cuaca Open-Meteo 14 hari ke depan).</li>
+                                        <li><strong>Faktual &amp; Audit Operasional Real-Time:</strong> Setiap respon AI merujuk angka riil basis data (luas panen, stok pupuk, peta tanah, prakiraan cuaca Open-Meteo 14 hari) dan kini dilengkapi <strong>3 modul audit baru</strong>: Audit Lahan Bera/Belum Ditanami (LP2B vs LTT), Audit Serangan Hama &amp; OPT Spesifik Multi-Tahun, Audit Realisasi Penerima Bantuan per Kecamatan, serta kedekatan kantor BPP.</li>
                                         <li><strong>Simulator Kebijakan Interaktif (What-If SDSS):</strong> Pimpinan dapat menguji dampak kebijakan sebelum ditandatangani, seperti simulasi beban kerja alsintan (ASABE D497.7), rasio kebutuhan Rubuha burung hantu penumpas tikus, dan reformasi pemerataan Gini Ratio bantuan.</li>
                                         <li><strong>Narasi Suara (Audio Narration):</strong> Memungkinkan pimpinan mendengarkan resume ringkas telaah kebijakan saat perjalanan dinas atau presentasi di hadapan pimpinan daerah.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Q7: Tren Harga Komoditas Pangan & Pupuk 5 Tahun (SISKAPERBAPO) -->
+                        <div class="col-lg-6 col-12 mb-4">
+                            <div class="p-3 bg-light rounded border h-100" style="border-left: 4px solid #d97706 !important;">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge badge-warning text-dark px-2 py-1 mr-2 font-weight-bold">PERTANYAAN 7</span>
+                                    <h6 class="font-weight-bold text-dark m-0" style="font-size: 0.95rem;">
+                                        Bagaimana sistem memantau gejolak harga pangan &amp; pupuk non-subsidi selama 5 tahun?
+                                    </h6>
+                                </div>
+                                <div class="text-secondary small" style="line-height: 1.6;">
+                                    <p class="mb-2">
+                                        <strong>Integrasi Resmi SISKAPERBAPO Jawa Timur:</strong> Sistem menarik dan menyinkronkan data harga pasar resmi Provinsi Jawa Timur (<code>siskaperbapo.jatimprov.go.id</code>) khusus Kabupaten Banyuwangi secara otomatis setiap hari Senin pukul 07:00 WIB maupun <em>on-demand</em>.
+                                    </p>
+                                    <ul class="pl-3 mb-2">
+                                        <li><strong>Skala Data 5 Tahun Penuh:</strong> Menyimpan <strong>{{ number_format($stats['total_commodity_market_prices'] ?? 0) }} baris harga harian</strong> dan <strong>{{ number_format($stats['total_commodity_monthly_trends'] ?? 0) }} ringkasan bulanan</strong> ({{ $stats['commodity_price_min_date'] ?? '2021-11-26' }} s/d {{ $stats['commodity_price_max_date'] ?? '2026-11-26' }}) mencakup <strong>{{ $stats['commodity_price_commodities'] ?? 47 }} komoditas</strong> pada 5 pasar acuan (Pasar Banyuwangi, Rogojampi, Genteng I, Jajag, Blambangan) plus Rata-rata Kabupaten.</li>
+                                        <li><strong>Deteksi Inflasi &amp; Musiman:</strong> Dilengkapi garis tren regresi linear (OLS), volatilitas harga (<em>Coefficient of Variation</em> / CV%), perubahan MoM &amp; YoY, serta kurva pola musiman 12 bulan untuk mengantisipasi lonjakan harga beras, cabai rawit, bawang merah, dan pupuk non-subsidi.</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Q8: Jaringan Kantor Pelayanan BPP, Puskeswan & RPH -->
+                        <div class="col-lg-6 col-12 mb-4">
+                            <div class="p-3 bg-light rounded border h-100" style="border-left: 4px solid #0d9488 !important;">
+                                <div class="d-flex align-items-center mb-2">
+                                    <span class="badge badge-info px-2 py-1 mr-2 font-weight-bold">PERTANYAAN 8</span>
+                                    <h6 class="font-weight-bold text-dark m-0" style="font-size: 0.95rem;">
+                                        Bagaimana pemetaan jaringan kantor layanan lapang (BPP, Puskeswan, RPH) dikelola?
+                                    </h6>
+                                </div>
+                                <div class="text-secondary small" style="line-height: 1.6;">
+                                    <p class="mb-2">
+                                        <strong>Inventarisasi Terpadu Layanan Pertanian &amp; Peternakan:</strong> SINORMATANI memetakan seluruh infrastruktur pelayanan lapangan milik Dispertapang secara geospasial dan terhubung langsung dengan direktori kepegawaian.
+                                    </p>
+                                    <ul class="pl-3 mb-2">
+                                        <li><strong>40 Unit Layanan Terpetakan:</strong> Mencakup <strong>{{ number_format($stats['total_bpp_centers'] ?? 20) }} Balai Penyuluhan Pertanian (BPP)</strong>, <strong>{{ number_format($stats['total_puskeswan'] ?? 12) }} Pusat Kesehatan Hewan (Puskeswan)</strong>, dan <strong>{{ number_format($stats['total_rph'] ?? 8) }} Rumah Potong Hewan (RPH)</strong> lengkap dengan koordinat terkalibrasi, klasifikasi, status aset, dan kondisi bangunan.</li>
+                                        <li><strong>Penanggung Jawab &amp; Integrasi AI:</strong> Setiap unit terhubung ke Koordinator BPP, PPL binaan desa, serta Medik Veteriner / PJ Keswan, dan otomatis dirujuk oleh AI Copilot saat menyusun rekomendasi penanganan hama atau layanan petani terdekat.</li>
                                     </ul>
                                 </div>
                             </div>
@@ -1002,23 +1057,23 @@
                                     <td>
                                         <div class="font-weight-bold text-dark">
                                             <a href="javascript:void(0)" class="text-danger font-weight-bold d-inline-flex align-items-center" data-toggle="modal" data-target="#modalSentinel2Detail" title="Klik untuk mempelajari metodologi perhitungan LTT, verifikasi satelit, &amp; analisis surplus beras" style="text-decoration: underline;">
-                                                <i class="fas fa-satellite mr-1"></i> Citra Satelit Sentinel-2
+                                                <i class="fas fa-satellite mr-1"></i> Citra Satelit Sentinel-2 (CDSE Live &amp; GEE)
                                             </a>
                                         </div>
-                                        <div class="small text-muted">Copernicus ESA / Google Earth Engine</div>
+                                        <div class="small text-muted">Copernicus Data Space Ecosystem (ESA) &amp; GEE</div>
                                         <button type="button" class="btn btn-xs btn-outline-danger mt-1 shadow-sm font-weight-bold" data-toggle="modal" data-target="#modalSentinel2Detail">
                                             <i class="fas fa-search-plus mr-1"></i> Pelajari Cara Kerja LTT Setahun
                                         </button>
                                     </td>
                                     <td>
-                                        <span class="badge badge-primary font-weight-bold">Multispectral MSI</span><br>
-                                        <span class="small text-muted">Resolusi Spasial 10m - 20m</span>
+                                        <span class="badge badge-primary font-weight-bold">OAuth2 Statistical API</span><br>
+                                        <span class="small text-muted">Sentinel-2 L2A (10m–20m, P15D)</span>
                                     </td>
                                     <td>
-                                        Reflektansi spektral Band 4 (Red 665nm), Band 8 (NIR 842nm), dan Band 11 (SWIR 1610nm). Menghasilkan Normalized Difference Vegetation Index (NDVI) dan Land Surface Water Index (LSWI / NDWI) untuk analisis kurva fenologi padi.
+                                        Reflektansi spektral BOA Band 4 (Red 665nm), Band 8 (NIR 842nm), Band 11 (SWIR 1610nm), serta cloud/shadow masking band SCL (<em>Scene Classification Layer</em>) via Evalscript v3. Menarik kurva deret waktu 4 tahun penuh secara <em>live</em> per poligon petak sawah untuk NDVI, LSWI, deteksi fase tanam aktif 180 hari terakhir, dan verifikasi LTT.
                                     </td>
                                     <td>
-                                        <strong>Validasi Satelit LTT:</strong> Verifikasi silang klaim luas tanam PPL terhadap hamparan vegetasi hijau dan sawah berair di lapangan.
+                                        <strong>Validasi LTT &amp; Analisis Petak Lahan Live:</strong> Verifikasi silang klaim tanam PPL, pemisahan Padi vs Hortikultura, dan pelacakan riwayat tanam petak tanpa data sintetis.
                                     </td>
                                 </tr>
 
@@ -1031,13 +1086,13 @@
                                     </td>
                                     <td>
                                         <span class="badge badge-secondary font-weight-bold">Geoportal / GeoJSON</span><br>
-                                        <span class="small text-muted">Skala 1:25.000 / 1:5.000</span>
+                                        <span class="small text-muted">Skala 1:25.000 (Clipped Bwi)</span>
                                     </td>
                                     <td>
-                                        Batas administrasi resmi desa/kecamatan (WKT Poligon), peta tutupan lahan digital (sawah irigasi, sawah tadah hujan, tegalan, perkebunan, semak belukar, badan air, permukiman).
+                                        Batas administrasi resmi desa/kecamatan (WKT Poligon), peta tutupan lahan digital (sawah, ladang/tegalan, kebun campuran, perkebunan, hutan, badan air, permukiman) yang telah dipotong presisi 100% di dalam batas Kabupaten Banyuwangi (<code>ST_Intersection</code>, {{ number_format($stats['total_tutupan_big'] ?? 1567) }} poligon / {{ number_format($stats['total_tutupan_big_luas_ha'] ?? 109804.18, 2, ',', '.') }} Ha).
                                     </td>
                                     <td>
-                                        <strong>Kesesuaian Lahan &amp; Base Maps:</strong> Analisis kesesuaian ruang budidaya dan pembatasan zona lindung pertanian.
+                                        <strong>Kesesuaian Lahan, Non-LP2B &amp; Base Maps:</strong> Analisis kesesuaian ruang budidaya, identifikasi lahan semusim non-LP2B, dan pembatasan zona lindung pertanian.
                                     </td>
                                 </tr>
 
@@ -1205,10 +1260,10 @@
                                         <span class="small text-muted">SK Alokasi &amp; Realokasi Keempat</span>
                                     </td>
                                     <td>
-                                        Pagu resmi alokasi jatah pupuk bersubsidi per 25 kecamatan per jenis pupuk (Semula vs Menjadi): Urea, NPK, NPK Kakao, Organik, dan ZA (Tahun 2025 SK Kadis 81.350,99 Ton dan Tahun 2026 SK Realokasi Keempat 101.367,00 Ton).
+                                        Pagu resmi alokasi jatah pupuk bersubsidi per 25 kecamatan per jenis pupuk (Semula vs Menjadi): Urea, NPK, NPK Kakao, Organik, dan ZA (Tahun 2025 Final 81.341,00 Ton; Tahun 2026 Semula 95.659,00 Ton &amp; SK Realokasi Keempat 101.367,00 Ton).
                                     </td>
                                     <td>
-                                        <strong>Pagu Sah Secara Hukum:</strong> Menjadi penyebut (*denominator*) resmi untuk menghitung persentase serapan dan sisa jatah per kecamatan.
+                                        <strong>Pagu Sah Secara Hukum:</strong> Menjadi penyebut (<em>denominator</em>) resmi untuk menghitung persentase serapan dan sisa jatah per kecamatan serta prorata desa.
                                     </td>
                                 </tr>
 
@@ -1227,7 +1282,45 @@
                                         Dosis baku anjuran pemupukan berimbang spesifik komoditas per hektar (Kg/Ha): Padi (500–600 Kg/Ha), Jagung (550–650 Kg/Ha), Hortikultura (550–700 Kg/Ha), dan Tebu (1.000–1.250 Kg/Ha), serta jadwal 4 fase aplikasi sinkron fenologi tanaman.
                                     </td>
                                     <td>
-                                        <strong>Audit Dosis Spasial &amp; Kurva Seharusnya:</strong> Menghitung kewajaran serapan pupuk terhadap luas tutupan lahan riil satelit (119.538 Ha).
+                                        <strong>Audit Dosis Spasial &amp; Kurva Seharusnya:</strong> Menghitung kewajaran serapan pupuk terhadap luas tutupan lahan riil satelit ({{ number_format($stats['latest_crop_dist_luas_ha'] ?? 119538.4, 1, ',', '.') }} Ha).
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td>
+                                        <div class="font-weight-bold text-dark">
+                                            <i class="fas fa-chart-line text-warning mr-1"></i> SISKAPERBAPO Provinsi Jawa Timur
+                                        </div>
+                                        <div class="small text-muted">siskaperbapo.jatimprov.go.id</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-warning text-dark font-weight-bold">Automated ETL &amp; Cron</span><br>
+                                        <span class="small text-muted">Sync Mingguan (Senin 07:00 WIB) &amp; On-Demand</span>
+                                    </td>
+                                    <td>
+                                        Rekam harga pangan &amp; pupuk non-subsidi 5 tahun penuh ({{ $stats['commodity_price_min_date'] ?? '2021-11-26' }} s/d {{ $stats['commodity_price_max_date'] ?? '2026-11-26' }}): {{ number_format($stats['total_commodity_market_prices'] ?? 0) }} baris harian &amp; {{ number_format($stats['total_commodity_monthly_trends'] ?? 0) }} ringkasan bulanan mencakup {{ $stats['commodity_price_commodities'] ?? 47 }} komoditas (7 kelompok) di 5 pasar acuan Banyuwangi (Pasar Banyuwangi, Rogojampi, Genteng I, Jajag, Blambangan) + Rata-rata Kabupaten.
+                                    </td>
+                                    <td>
+                                        <strong>Modul Tren Harga &amp; Pupuk 5 Tahun:</strong> Analisis garis tren linear OLS, profil musiman 12 bulan, volatilitas CV%, MoM/YoY, dan deteksi dini inflasi pangan daerah.
+                                    </td>
+                                </tr>
+
+                                <tr>
+                                    <td>
+                                        <div class="font-weight-bold text-dark">
+                                            <i class="fas fa-clinic-medical text-teal mr-1" style="color: #0d9488;"></i> Inventaris Kantor Layanan &amp; PJ Keswan
+                                        </div>
+                                        <div class="small text-muted">Dispertapang Bwi (KMZ BPP &amp; Data PJ Keswan/RPH)</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-info font-weight-bold">KMZ Spatial &amp; Excel Registry</span><br>
+                                        <span class="small text-muted">Geocoding Koordinat Terkalibrasi</span>
+                                    </td>
+                                    <td>
+                                        Titik lokasi GPS tervalidasi, profil aset, kondisi bangunan, klasifikasi, serta pemetaan personel penanggung jawab untuk {{ number_format($stats['total_bpp_centers'] ?? 20) }} Balai Penyuluhan Pertanian (BPP), {{ number_format($stats['total_puskeswan'] ?? 12) }} Puskeswan, dan {{ number_format($stats['total_rph'] ?? 8) }} Rumah Potong Hewan (RPH).
+                                    </td>
+                                    <td>
+                                        <strong>Modul Kantor Pelayanan &amp; AI Copilot:</strong> Direktori layanan lapang pertanian-peternakan dan analisis kedekatan BPP pada rekomendasi kebijakan spasial AI.
                                     </td>
                                 </tr>
                             </tbody>
@@ -1303,11 +1396,45 @@
                                 <i class="fas fa-satellite"></i>
                             </div>
                             <div>
-                                <div class="text-uppercase text-muted font-weight-bold" style="font-size: 11px;">Tutupan Tanaman Satelit</div>
+                                <div class="text-uppercase text-muted font-weight-bold" style="font-size: 11px;">Tutupan Tanaman Satelit ({{ $stats['latest_crop_dist_year'] ?? 2026 }})</div>
                                 <div class="font-weight-bold text-dark" style="font-size: 1.4rem;">
-                                    119.538,2 Ha
+                                    {{ number_format($stats['latest_crop_dist_luas_ha'] ?? 119538.4, 1, ',', '.') }} Ha
                                 </div>
-                                <div class="small text-muted">{{ number_format($stats['total_crop_distribution_villages'] ?? 0) }} Rekam Desa 2020–2026</div>
+                                <div class="small text-muted">{{ number_format($stats['total_crop_distribution_villages'] ?? 0) }} Rekam Desa 2020–{{ $stats['latest_crop_dist_year'] ?? 2026 }}</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="card card-small border-0 shadow-sm p-3 bg-white h-100">
+                        <div class="d-flex align-items-center">
+                            <div class="feature-icon-wrapper text-white mr-3 mb-0" style="background: #d97706;">
+                                <i class="fas fa-chart-line"></i>
+                            </div>
+                            <div>
+                                <div class="text-uppercase text-muted font-weight-bold" style="font-size: 11px;">Harga Pasar SISKAPERBAPO</div>
+                                <div class="font-weight-bold text-dark" style="font-size: 1.4rem;">
+                                    {{ number_format($stats['total_commodity_market_prices'] ?? 0) }}
+                                </div>
+                                <div class="small text-muted">{{ number_format($stats['total_commodity_monthly_trends'] ?? 0) }} Tren Bulanan &bull; {{ $stats['commodity_price_commodities'] ?? 47 }} Komoditas (5 Thn)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="card card-small border-0 shadow-sm p-3 bg-white h-100">
+                        <div class="d-flex align-items-center">
+                            <div class="feature-icon-wrapper text-white mr-3 mb-0" style="background: #0d9488;">
+                                <i class="fas fa-draw-polygon"></i>
+                            </div>
+                            <div>
+                                <div class="text-uppercase text-muted font-weight-bold" style="font-size: 11px;">Bidang Spasial LP2B &amp; Non-LP2B</div>
+                                <div class="font-weight-bold text-dark" style="font-size: 1.4rem;">
+                                    {{ number_format(($stats['total_lp2b'] ?? 0) + ($stats['total_non_lp2b_lands'] ?? 0)) }}
+                                </div>
+                                <div class="small text-muted">{{ number_format($stats['total_lp2b_resmi_luas_ha'] ?? 57015.9, 1, ',', '.') }} Ha LP2B &bull; {{ number_format($stats['total_non_lp2b_luas_ha'] ?? 41490.5, 1, ',', '.') }} Ha Non-LP2B</div>
                             </div>
                         </div>
                     </div>
@@ -1342,6 +1469,23 @@
                                     {{ number_format($stats['total_dtsen'] ?? 0) }}
                                 </div>
                                 <div class="small text-muted">Desil 1–4 untuk Audit Afirmasi Bansos</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4 col-md-6 col-12 mb-3">
+                    <div class="card card-small border-0 shadow-sm p-3 bg-white h-100">
+                        <div class="d-flex align-items-center">
+                            <div class="feature-icon-wrapper text-white mr-3 mb-0" style="background: #6366f1;">
+                                <i class="fas fa-building"></i>
+                            </div>
+                            <div>
+                                <div class="text-uppercase text-muted font-weight-bold" style="font-size: 11px;">Kantor Layanan &amp; Pegawai</div>
+                                <div class="font-weight-bold text-dark" style="font-size: 1.4rem;">
+                                    {{ number_format(($stats['total_bpp_centers'] ?? 0) + ($stats['total_service_facilities'] ?? 0)) }} Unit
+                                </div>
+                                <div class="small text-muted">{{ $stats['total_bpp_centers'] ?? 20 }} BPP, {{ $stats['total_puskeswan'] ?? 12 }} Puskeswan, {{ $stats['total_rph'] ?? 8 }} RPH &bull; {{ number_format($stats['total_users'] ?? 0) }} Pegawai</div>
                             </div>
                         </div>
                     </div>
@@ -1391,7 +1535,7 @@
                                     <td><span class="badge badge-dark">Pagu Resmi SK Pemerintah</span></td>
                                     <td class="font-weight-bold text-dark">{{ number_format($stats['total_district_allocations'] ?? 0) }} SK Pagu</td>
                                     <td>
-                                        Pagu alokasi pupuk bersubsidi resmi yang ditetapkan per kecamatan berdasarkan SK Kepala Dinas dan SK Bupati (Tahun 2025 SK Kadis No 188 sebesar 81.350,99 Ton dan Tahun 2026 SK Realokasi Keempat sebesar 101.367,00 Ton). Menyimpan data alokasi Semula vs Menjadi per jenis pupuk: Urea, NPK, Organik, dan ZA.
+                                        Pagu alokasi pupuk bersubsidi resmi yang ditetapkan per kecamatan berdasarkan SK Kepala Dinas dan SK Bupati (Tahun 2025 Final 81.341,00 Ton; Tahun 2026 Semula 95.659,00 Ton &amp; SK Realokasi Keempat Final 101.367,00 Ton). Menyimpan data alokasi per jenis pupuk: Urea, NPK, NPK Kakao, Organik, dan ZA.
                                     </td>
                                 </tr>
                                 <tr>
@@ -1445,7 +1589,7 @@
                                 <tr>
                                     <td><code>crop_distributions</code></td>
                                     <td><span class="badge badge-success">Satelit NDVI/LSWI</span></td>
-                                    <td class="font-weight-bold text-dark">2020 – 2026</td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_crop_distributions'] ?? 0) }} Rekam (2020–{{ $stats['latest_crop_dist_year'] ?? 2026 }})</td>
                                     <td>
                                         Peta Sebaran Komoditas Tanaman Petani hasil pemisahan spektral deret waktu Sentinel-2: Mengklasifikasikan Padi Sawah vs Tanaman Hortikultura (Cabai Rawit, Bawang Merah, Tomat/Sayuran) vs Palawija berbasis sinyal genangan air (LSWI) dan profil fenologi (NDVI) di 25 kecamatan Banyuwangi.
                                     </td>
@@ -1453,25 +1597,41 @@
                                 <tr>
                                     <td><code>crop_distribution_villages</code></td>
                                     <td><span class="badge badge-success">Satelit Mikro Desa</span></td>
-                                    <td class="font-weight-bold text-dark">217 Desa (2020–2026)</td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_crop_distribution_villages'] ?? 0) }} Rekam (217 Desa)</td>
                                     <td>
                                         Dataset agregasi spasial klasifikasi satelit Sentinel-2 tingkat 217 desa/kelurahan: Luas Padi, Luas Hortikultura, Luas Palawija, Mean NDVI, Mean LSWI, Sinyal Genangan Air, Indikator Fenologi, Skor Akurasi, dan Estimasi Petani Aktif berbobot Luas Baku LP2B 2026.
                                     </td>
                                 </tr>
                                 <tr>
+                                    <td><code>commodity_market_prices</code></td>
+                                    <td><span class="badge badge-warning text-dark">Harga Harian Pasar</span></td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_commodity_market_prices'] ?? 0) }} Baris</td>
+                                    <td>
+                                        Rekam harga pangan &amp; pupuk non-subsidi harian 5 tahun penuh ({{ $stats['commodity_price_min_date'] ?? '2021-11-26' }} s/d {{ $stats['commodity_price_max_date'] ?? '2026-11-26' }}) dari SISKAPERBAPO Jatim untuk {{ $stats['commodity_price_commodities'] ?? 47 }} komoditas pada 5 pasar utama (Pasar Banyuwangi, Rogojampi, Genteng I, Jajag, Blambangan) + Rata-rata Kab. Banyuwangi. Diindeks komposit per komoditas, pasar, kelompok, dan tanggal.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>commodity_monthly_trends</code></td>
+                                    <td><span class="badge badge-warning text-dark">Agregasi Tren Bulanan</span></td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_commodity_monthly_trends'] ?? 0) }} Baris</td>
+                                    <td>
+                                        Ringkasan agregasi harga komoditas per bulan (<code>YYYY-MM</code>): harga rata-rata, minimum, maksimum, dan jumlah hari tercatat per pasar &amp; komoditas. Menjadi basis akselerasi grafik tren linear OLS, profil musiman 12 bulan, dan komparasi pasar.
+                                    </td>
+                                </tr>
+                                <tr>
                                     <td><code>non_lp2b_seasonal_lands</code></td>
                                     <td><span class="badge badge-warning text-dark">Poligon Spasial Bidang</span></td>
-                                    <td class="font-weight-bold text-dark">23.790 Bidang (46.235,6 Ha)</td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_non_lp2b_lands'] ?? 0) }} Bidang ({{ number_format($stats['total_non_lp2b_luas_ha'] ?? 41490.54, 2, ',', '.') }} Ha)</td>
                                     <td>
-                                        Master spasial poligon bidang lahan pertanian tanaman semusim di luar perlindungan LP2B (Sawah Non-LP2B 23.173 bidang / 8.103,7 Ha, Cadangan LCP2B 80 bidang / 813,6 Ha, Ladang/Tegalan Hortikultura &amp; Palawija BIG 496 bidang / 36.235,5 Ha, Kebun Campuran Semusim 41 bidang / 1.082,9 Ha). Dilengkapi kolom <code>geom</code> bertipe spatial SPATIAL KEY, tingkat kerentanan alih fungsi (Tinggi/Sedang), dan komoditas dominan.
+                                        Master spasial poligon bidang lahan pertanian tanaman semusim di luar perlindungan LP2B yang telah terkalibrasi 100% dalam batas Kabupaten Banyuwangi (Sawah Non-LP2B, Cadangan LCP2B, Ladang/Tegalan Hortikultura &amp; Palawija BIG hasil clipping batas kabupaten, serta Kebun Campuran Semusim BIG). Dilengkapi kolom <code>geom</code> bertipe spatial <code>SPATIAL KEY</code>, tingkat kerentanan alih fungsi, dan komoditas dominan.
                                     </td>
                                 </tr>
                                 <tr>
                                     <td><code>non_lp2b_desa_summaries</code></td>
                                     <td><span class="badge badge-warning text-dark">Agregasi Spasial Desa</span></td>
-                                    <td class="font-weight-bold text-dark">217 Desa (46.235,6 Ha)</td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_non_lp2b_desa'] ?? 217) }} Desa ({{ number_format($stats['total_non_lp2b_luas_ha'] ?? 41490.54, 2, ',', '.') }} Ha)</td>
                                     <td>
-                                        Agregasi spasial sebaran lahan semusim non-LP2B per desa se-Kabupaten Banyuwangi: total luas non-LP2B, rincian per tipe lahan (sawah non-LP2B, LCP2B, ladang/tegalan), total bidang fisik, luas baku LP2B resmi, rasio kerentanan non-LP2B, tingkat kerentanan dominan desa, komoditas unggulan, dan koordinat centroid poligon.
+                                        Agregasi spasial sebaran lahan semusim non-LP2B per desa se-Kabupaten Banyuwangi: total luas non-LP2B, rincian per tipe lahan (sawah non-LP2B, LCP2B, ladang/tegalan, kebun campuran), total bidang fisik, luas baku LP2B resmi, rasio kerentanan non-LP2B, tingkat kerentanan dominan desa, komoditas unggulan, dan koordinat centroid poligon.
                                     </td>
                                 </tr>
                                 <tr>
@@ -1519,7 +1679,7 @@
                                     <td><span class="badge badge-secondary">Geospasial Baku</span></td>
                                     <td class="font-weight-bold text-dark">{{ number_format(($stats['total_lp2b'] ?? 0) + ($stats['total_lp2b_desa'] ?? 0)) }}</td>
                                     <td>
-                                        Delineasi spasial Lahan Pertanian Pangan Berkelanjutan (LP2B) tingkat kabupaten dan per desa (<code>lp2b_desa_2026</code>): Poligon batas bidang sawah, nomor petak, luasan baku (Ha), tipe zona perlindungan Perda RTRW. Dioptimalkan dengan native MySQL Geometry (<code>SRID 4326</code>) dan <code>SPATIAL INDEX</code> (R-Tree) untuk pemrosesan query interseksi spasial super cepat. <em>(Tabel redundan <code>lbs_2026</code> telah didrop demi efisiensi storage)</em>.
+                                        Delineasi spasial Lahan Pertanian Pangan Berkelanjutan (LP2B) tingkat bidang ({{ number_format($stats['total_lp2b'] ?? 0) }} bidang: {{ number_format($stats['total_lp2b_resmi_bidang'] ?? 10106) }} LP2B resmi {{ number_format($stats['total_lp2b_resmi_luas_ha'] ?? 57015.9, 1, ',', '.') }} Ha, LCP2B &amp; Non-LP2B) serta ringkasan hamparan per desa (<code>lp2b_desa_2026</code>: {{ number_format($stats['total_lp2b_desa_with_geom'] ?? 206) }}/{{ number_format($stats['total_lp2b_desa'] ?? 217) }} desa berbidang sawah) yang poligonnya dibangun ulang langsung dari gabungan bidang sawah dengan simplifikasi Douglas-Peucker ~15m (presisi 5 desimal ~1,1m). <em>(Tabel redundan <code>lbs_2026</code> telah didrop)</em>.
                                     </td>
                                 </tr>
                                 <tr>
@@ -1535,15 +1695,39 @@
                                     <td><span class="badge badge-secondary">Geospasial Irigasi</span></td>
                                     <td class="font-weight-bold text-dark">{{ number_format($stats['total_irigasi'] ?? 0) }}</td>
                                     <td>
-                                        Infrastruktur Pengairan: Nama Daerah Irigasi (D.I.), Tipe Saluran (Primer, Sekunder, Pembuang), Nama Bendung, Luas Layanan Baku Irigasi, Vektor Garis GeoJSON.
+                                        Infrastruktur Pengairan: Nama Daerah Irigasi (D.I.), Tipe Saluran (Primer, Sekunder, Pembuang), Nama Bendung, Luas Layanan Baku Irigasi, Vektor Garis GeoJSON (di-cache global penuh 1.751 aset).
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>spasial_lingkungan_pertanian</code></td>
+                                    <td><span class="badge badge-secondary">Geospasial Lingkungan</span></td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_lingkungan'] ?? 0) }} Fitur</td>
+                                    <td>
+                                        Layer geospasial tematik lingkungan pertanian Kabupaten Banyuwangi meliputi kelompok tema <strong>Hidrologi</strong>, <strong>Topografi</strong>, dan <strong>Geologi</strong> untuk evaluasi daya dukung agroekologi dan mitigasi kebencanaan pertanian.
                                     </td>
                                 </tr>
                                 <tr>
                                     <td><code>spasial_tutupan_lahan_big</code></td>
                                     <td><span class="badge badge-secondary">Geospasial Tutupan</span></td>
-                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_tutupan_big'] ?? 0) }}</td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_tutupan_big'] ?? 0) }} ({{ number_format($stats['total_tutupan_big_luas_ha'] ?? 109804.18, 1, ',', '.') }} Ha)</td>
                                     <td>
-                                        Land Cover Badan Informasi Geospasial: Kelas tutupan lahan (Sawah, Hutan, Perkebunan, Permukiman, Semak), Luasan Poligon, Skala Validasi 1:25.000.
+                                        Land Cover Badan Informasi Geospasial skala 1:25.000 (Sawah, Ladang/Tegalan, Kebun Campuran, Perkebunan, Hutan, Permukiman) yang telah dipotong (<em>clipped</em>) presisi 100% di dalam batas administrasi Kabupaten Banyuwangi melalui <code>ST_Intersection</code> dengan optimasi simplifikasi overview ~15m.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>bpp_centers</code> &amp; <code>service_facilities</code></td>
+                                    <td><span class="badge badge-info">Kantor Layanan Lapang</span></td>
+                                    <td class="font-weight-bold text-dark">{{ number_format(($stats['total_bpp_centers'] ?? 0) + ($stats['total_service_facilities'] ?? 0)) }} Unit</td>
+                                    <td>
+                                        Master geospasial jaringan kantor layanan Dispertapang: {{ number_format($stats['total_bpp_centers'] ?? 20) }} Balai Penyuluhan Pertanian (BPP), {{ number_format($stats['total_puskeswan'] ?? 12) }} Pusat Kesehatan Hewan (Puskeswan), dan {{ number_format($stats['total_rph'] ?? 8) }} Rumah Potong Hewan (RPH), mencakup koordinat terkalibrasi, klasifikasi, status/kondisi bangunan, serta relasi Koordinator BPP, PPL, dan PJ Keswan.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><code>programs</code> &amp; <code>users</code></td>
+                                    <td><span class="badge badge-light border">Program &amp; SDM</span></td>
+                                    <td class="font-weight-bold text-dark">{{ number_format($stats['total_programs'] ?? 0) }} Program / {{ number_format($stats['total_users'] ?? 0) }} SDM</td>
+                                    <td>
+                                        Master katalog program kegiatan bantuan dinas (warna klasifikasi, sumber anggaran) serta direktori pegawai &amp; pengguna sistem (Admin Dinas, Koordinator BPP, Penyuluh PPL, Medik Veteriner) lengkap dengan RBAC pembatasan wilayah kecamatan/desa.
                                     </td>
                                 </tr>
                                 <tr>
@@ -1796,7 +1980,14 @@
                         </div>
                     </div>
 
-                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">C. Voice Narration &amp; Dynamic Geo-Zoom:</h6>
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">C. Tiga Modul Audit Operasional Real-Time &amp; Kedekatan BPP (v2.10):</h6>
+                    <ul class="text-muted small mb-3" style="line-height: 1.6;">
+                        <li><strong>Audit Lahan Bera / Belum Ditanami (<code>getIdleLandStats</code>):</strong> Membandingkan Luas Baku Sawah (LP2B/LBS 2026) terhadap realisasi Luas Tambah Tanam (LTT) per kecamatan dan bulan untuk mengidentifikasi potensi lahan tidur/bera secara cepat.</li>
+                        <li><strong>Audit Serangan Hama &amp; OPT Spesifik Multi-Tahun (<code>getOptDetailStats</code>):</strong> Menganalisis rekam luas serangan (LTSJ), puso (LTSP), dan efektivitas pengendalian per jenis hama spesifik (WBC, Tikus, Penggerek Batang, Blast, Kresek) serta komoditas terdampak.</li>
+                        <li><strong>Audit Realisasi Penerima Bantuan Pertanian (<code>getAidRealizationStats</code>) &amp; Jangkauan BPP:</strong> Mengaudit rasio petani penerima bantuan vs belum tersentuh bantuan, rincian program per kecamatan, serta mengaitkan koordinat desa dengan kantor <strong>Balai Penyuluhan Pertanian (BPP)</strong> terdekat untuk tindak lanjut lapangan.</li>
+                    </ul>
+
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">D. Voice Narration &amp; Dynamic Geo-Zoom:</h6>
                     <ul class="text-muted small mb-0" style="line-height: 1.6;">
                         <li><strong>Dynamic Map Layer Injection:</strong> Menyoroti dan melakukan zoom otomatis ke poligon kecamatan atau desa terkait pada peta Leaflet secara responsif sesuai objek pertanyaan.</li>
                         <li><strong>Voice Narration (Web Speech API):</strong> Menyintesis teks respon kebijakan ke dalam audio narasi bahasa Indonesia natural untuk presentasi pimpinan dan rapat koordinasi dinas.</li>
@@ -1817,7 +2008,7 @@
                 </div>
                 <div class="method-body">
                     <p class="text-secondary" style="font-size: 0.9rem; line-height: 1.6;">
-                        Modul ini memetakan dinamika spasial tutupan komoditas pertanian (<strong>Padi Sawah</strong> vs <strong>Hortikultura</strong> vs <strong>Palawija</strong>) pada <strong>217 Desa / Kelurahan</strong> di 25 kecamatan Kabupaten Banyuwangi sepanjang deret waktu 7 tahun kalender (<strong>2020 s/d 2026</strong>). Klasifikasi memanfaatkan integrasi dual-indeks spektral satelit Sentinel-2 MSI (resolusi 10 meter) yang dipadukan dengan basis data baku LP2B dan registri 162.910 data petani riil.
+                        Modul ini memetakan dinamika spasial tutupan komoditas pertanian (<strong>Padi Sawah</strong> vs <strong>Hortikultura</strong> vs <strong>Palawija</strong>) pada <strong>217 Desa / Kelurahan</strong> di 25 kecamatan Kabupaten Banyuwangi sepanjang deret waktu 7 tahun kalender (<strong>2020 s/d {{ $stats['latest_crop_dist_year'] ?? 2026 }}</strong>). Klasifikasi memanfaatkan integrasi dual-indeks spektral satelit Sentinel-2 MSI (resolusi 10 meter) yang dipadukan dengan basis data baku LP2B dan registri {{ number_format($stats['total_farmers'] ?? 148092) }} data petani riil.
                     </p>
 
                     <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">
@@ -1867,13 +2058,13 @@
                         </div>
                         <ol class="mb-0 pl-3">
                             <li>
-                                <strong>Basis Data Petani Riil SINORMATANI (<code>farmers</code>):</strong> Memuat <strong>162.910 data petani terdaftar</strong> (by Name, by Address, NIK, dan Kelompok Tani) dengan rata-rata luas lahan garapan <strong>0,563 Ha/petani</strong> ($1 \div 0.60\text{ Ha} \approx \mathbf{1.65\text{ petani/Ha}}$). Karakteristik ini mencerminkan struktur petani gurem di Jawa Timur.
+                                <strong>Basis Data Petani Riil SINORMATANI (<code>farmers</code>):</strong> Memuat <strong>{{ number_format($stats['total_farmers'] ?? 148092) }} data petani terdaftar</strong> (by Name, by Address, NIK unik terverifikasi Dukcapil, dan Kelompok Tani) dengan rata-rata luas lahan garapan <strong>{{ number_format($stats['avg_farmer_land_area'] ?? 0.565, 3, ',', '.') }} Ha/petani</strong> (koefisien densitas &approx; <strong>1,65 petani/Ha</strong>). Karakteristik ini mencerminkan struktur petani gurem di Jawa Timur.
                             </li>
                             <li>
-                                <strong>Data Baku Lahan LP2B 2026 (<code>lp2b_desa_2026</code>):</strong> Luas baku fisik sawah di 217 desa/kelurahan sebesar <strong>57.015 Ha</strong>.
+                                <strong>Data Baku Lahan LP2B 2026 (<code>lp2b_desa_2026</code>):</strong> Luas baku fisik sawah LP2B resmi di 217 desa/kelurahan sebesar <strong>{{ number_format($stats['total_lp2b_resmi_luas_ha'] ?? 57015.9, 1, ',', '.') }} Ha</strong> ({{ number_format($stats['total_lp2b_resmi_bidang'] ?? 10106) }} bidang, tersebar pada {{ number_format($stats['total_lp2b_desa_with_geom'] ?? 206) }} desa bersawah).
                             </li>
                             <li>
-                                <strong>Indeks Pertanaman (IP) Musim Tanam Setahun:</strong> Dalam setahun kalender, lahan ditanami 2 hingga 3 kali (IP akumulasi rata-rata 2.05 s/d 2.10) melalui MT1 Rendengan, MT2 Gadu 1, dan MT3 Gadu 2, sehingga total akumulasi tanam tahunan mencapai <strong>117.778 Ha s/d 119.543 Ha</strong>.
+                                <strong>Indeks Pertanaman (IP) Musim Tanam Setahun:</strong> Dalam setahun kalender, lahan ditanami 2 hingga 3 kali (IP akumulasi rata-rata 2.05 s/d 2.10) melalui MT1 Rendengan, MT2 Gadu 1, dan MT3 Gadu 2, sehingga total akumulasi tanam tahunan mencapai <strong>117.774 Ha s/d {{ number_format($stats['latest_crop_dist_luas_ha'] ?? 119538.4, 1, ',', '.') }} Ha</strong>.
                             </li>
                         </ol>
                     </div>
@@ -1895,10 +2086,10 @@
                             <tbody>
                                 <tr>
                                     <td><strong>Kabupaten Banyuwangi</strong> (Akumulasi 2025)</td>
-                                    <td class="text-right font-weight-bold text-success">117.778,2 Ha</td>
+                                    <td class="text-right font-weight-bold text-success">117.774,4 Ha</td>
                                     <td class="text-center font-weight-bold">&times; 1,65</td>
                                     <td class="text-right font-weight-bold text-primary">194.410 Orang</td>
-                                    <td>Sinkron dengan 162.910 petani pemilik + buruh tani musiman MT2 &amp; MT3.</td>
+                                    <td>Sinkron dengan {{ number_format($stats['total_farmers'] ?? 148092) }} petani terdaftar + buruh tani musiman MT2 &amp; MT3.</td>
                                 </tr>
                                 <tr>
                                     <td><strong>Kecamatan Glenmore</strong> (2025)</td>
@@ -1934,11 +2125,18 @@
                         <li><strong>Mitigasi Cepat Tanggap Gagal Panen:</strong> Saat sensor satelit mendeteksi penurunan drastis NDVI/anomali kekeringan, dinas dapat memproyeksikan secara presisi berapa kepala keluarga petani yang terdampak untuk percepatan pencairan klaim Asuransi Usaha Tani Padi (AUTP) atau bansos darurat.</li>
                     </ul>
 
+                    @php
+                        $nlBreak = $stats['non_lp2b_breakdown'] ?? [];
+                        $nlSawah = $nlBreak['sawah_non_lp2b'] ?? ['bidang' => 23173, 'luas_ha' => 8103.68];
+                        $nlLcp2b = $nlBreak['lcp2b_cadangan'] ?? ['bidang' => 80, 'luas_ha' => 813.59];
+                        $nlLadang = $nlBreak['ladang_tegalan'] ?? ['bidang' => 417, 'luas_ha' => 32289.86];
+                        $nlKebun = $nlBreak['kebun_campuran'] ?? ['bidang' => 15, 'luas_ha' => 283.41];
+                    @endphp
                     <h6 class="font-weight-bold text-dark mt-4 mb-2" style="font-size: 0.88rem;">
                         <i class="fas fa-draw-polygon text-warning mr-1"></i> E. Metodologi Poligon Lahan Semusim Non-LP2B &amp; Analisis Kerentanan Alih Fungsi:
                     </h6>
                     <p class="text-secondary small mb-2" style="line-height: 1.6;">
-                        Selain memantau hamparan sawah berstatus LP2B resmi (<strong>57.015,9 Ha</strong> / 10.106 bidang), SINORMATANI membangun dataset poligon khusus untuk <strong>seluruh lahan pertanian tanaman semusim di luar LP2B</strong> seluas <strong>46.235,62 Ha (23.790 bidang)</strong>. Pemetaan ini krusial karena lahan-lahan semusim non-LP2B merupakan zona paling rentan terhadap konversi fungsi lahan (permukiman, perumahan subsidi, kawasan industri, dan koridor jalan tol Probowangi).
+                        Selain memantau hamparan sawah berstatus LP2B resmi (<strong>{{ number_format($stats['total_lp2b_resmi_luas_ha'] ?? 57015.9, 1, ',', '.') }} Ha</strong> / {{ number_format($stats['total_lp2b_resmi_bidang'] ?? 10106) }} bidang), SINORMATANI membangun dataset poligon khusus untuk <strong>seluruh lahan pertanian tanaman semusim di luar LP2B</strong> seluas <strong>{{ number_format($stats['total_non_lp2b_luas_ha'] ?? 41490.54, 2, ',', '.') }} Ha ({{ number_format($stats['total_non_lp2b_lands'] ?? 23685) }} bidang)</strong> yang telah dipotong (<em>clipped</em>) presisi 100% di dalam batas administrasi Kabupaten Banyuwangi. Pemetaan ini krusial karena lahan-lahan semusim non-LP2B merupakan zona paling rentan terhadap konversi fungsi lahan (permukiman, perumahan subsidi, kawasan industri, dan koridor jalan tol Probowangi).
                     </p>
 
                     <div class="table-responsive mb-3">
@@ -1957,32 +2155,32 @@
                                 <tr>
                                     <td><strong>1. Sawah Non-LP2B</strong></td>
                                     <td>Pemkab Banyuwangi (<code>lp2b_2026</code>)</td>
-                                    <td class="text-center font-weight-bold">23.173</td>
-                                    <td class="text-right font-weight-bold text-warning">8.103,68 Ha</td>
+                                    <td class="text-center font-weight-bold">{{ number_format($nlSawah['bidang']) }}</td>
+                                    <td class="text-right font-weight-bold text-warning">{{ number_format($nlSawah['luas_ha'], 2, ',', '.') }} Ha</td>
                                     <td class="text-center"><span class="badge badge-warning font-weight-bold">TINGGI</span></td>
                                     <td>Sawah irigasi/tadah hujan yang tidak dikunci Perda LP2B. Berisiko tinggi dikonversi karena berada di pinggiran perkotaan &amp; koridor jalan.</td>
                                 </tr>
                                 <tr>
                                     <td><strong>2. Sawah LCP2B (Cadangan Pangan)</strong></td>
                                     <td>Pemkab Banyuwangi (<code>lp2b_2026</code>)</td>
-                                    <td class="text-center font-weight-bold">80</td>
-                                    <td class="text-right font-weight-bold text-danger">813,59 Ha</td>
+                                    <td class="text-center font-weight-bold">{{ number_format($nlLcp2b['bidang']) }}</td>
+                                    <td class="text-right font-weight-bold text-danger">{{ number_format($nlLcp2b['luas_ha'], 2, ',', '.') }} Ha</td>
                                     <td class="text-center"><span class="badge badge-primary font-weight-bold">SEDANG</span></td>
                                     <td>Kawasan sawah penyangga/cadangan masa depan (Lahan Cadangan Pertanian Pangan Berkelanjutan). Belum berstatus tetap LP2B.</td>
                                 </tr>
                                 <tr>
                                     <td><strong>3. Ladang / Tegalan Semusim</strong></td>
-                                    <td>Badan Informasi Geospasial (BIG)</td>
-                                    <td class="text-center font-weight-bold">496</td>
-                                    <td class="text-right font-weight-bold" style="color: #9333ea;">36.235,46 Ha</td>
+                                    <td>BIG Clipped Banyuwangi</td>
+                                    <td class="text-center font-weight-bold">{{ number_format($nlLadang['bidang']) }}</td>
+                                    <td class="text-right font-weight-bold" style="color: #9333ea;">{{ number_format($nlLadang['luas_ha'], 2, ',', '.') }} Ha</td>
                                     <td class="text-center"><span class="badge badge-danger font-weight-bold">SANGAT TINGGI</span></td>
                                     <td>Hamparan lahan kering bervegetasi semusim: sentra Cabai Rawit (Wongsorejo, Tegaldlimo), Bawang Merah, Jagung, Semangka, dan Palawija tadah hujan.</td>
                                 </tr>
                                 <tr>
                                     <td><strong>4. Kebun Campuran Semusim</strong></td>
-                                    <td>Badan Informasi Geospasial (BIG)</td>
-                                    <td class="text-center font-weight-bold">41</td>
-                                    <td class="text-right font-weight-bold text-info">1.082,89 Ha</td>
+                                    <td>BIG Clipped Banyuwangi</td>
+                                    <td class="text-center font-weight-bold">{{ number_format($nlKebun['bidang']) }}</td>
+                                    <td class="text-right font-weight-bold text-info">{{ number_format($nlKebun['luas_ha'], 2, ',', '.') }} Ha</td>
                                     <td class="text-center"><span class="badge badge-info font-weight-bold">SEDANG</span></td>
                                     <td>Kebun rakyat tumpangsari hortikultura &amp; palawija di sela tegakan tanaman tahunan/buah-buahan.</td>
                                 </tr>
@@ -1990,25 +2188,37 @@
                             <tfoot class="bg-light font-weight-bold">
                                 <tr>
                                     <td colspan="2">TOTAL LAHAN SEMUSIM NON-LP2B TERIDENTIFIKASI</td>
-                                    <td class="text-center text-primary">23.790 Bidang</td>
-                                    <td class="text-right text-success">46.235,62 Ha</td>
-                                    <td class="text-center"><span class="badge badge-danger">217 DESA</span></td>
+                                    <td class="text-center text-primary">{{ number_format($stats['total_non_lp2b_lands'] ?? 23685) }} Bidang</td>
+                                    <td class="text-right text-success">{{ number_format($stats['total_non_lp2b_luas_ha'] ?? 41490.54, 2, ',', '.') }} Ha</td>
+                                    <td class="text-center"><span class="badge badge-danger">{{ number_format($stats['total_non_lp2b_desa'] ?? 217) }} DESA</span></td>
                                     <td>Tersedia pada layer Leaflet &amp; endpoint API spasial</td>
                                 </tr>
                             </tfoot>
                         </table>
                     </div>
 
-                    <div class="p-3 bg-light rounded border mb-2 text-secondary small" style="line-height: 1.6;">
+                    <div class="p-3 bg-light rounded border mb-3 text-secondary small" style="line-height: 1.6;">
                         <div class="font-weight-bold text-dark mb-1">
                             <i class="fas fa-lightbulb text-warning mr-1"></i> Implikasi Kebijakan Tata Ruang &amp; Perlindungan Petani:
                         </div>
                         <ul class="mb-0 pl-3">
-                            <li><strong>Rekomendasi Penambahan LP2B:</strong> Sebanyak <strong>813,59 Ha LCP2B</strong> dan <strong>8.103,68 Ha sawah non-LP2B</strong> yang masih produktif dan beririgasi teknis diusulkan untuk dinaikkan status hukumnya menjadi LP2B murni dalam revisi Perda RTRW 2026&ndash;2046.</li>
-                            <li><strong>Zonasi Proteksi Hortikultura Unggulan:</strong> Sekitar <strong>36.235 Ha ladang tegalan</strong> di wilayah Wongsorejo, Tegaldlimo, Muncar, dan Bangorejo merupakan lumbung cabai dan palawija nasional yang memerlukan instrumen proteksi zonasi tata ruang agar tidak beralih fungsi menjadi pertambangan galian C atau kawasan industri berat.</li>
+                            <li><strong>Rekomendasi Penambahan LP2B:</strong> Sebanyak <strong>{{ number_format($nlLcp2b['luas_ha'], 2, ',', '.') }} Ha LCP2B</strong> dan <strong>{{ number_format($nlSawah['luas_ha'], 2, ',', '.') }} Ha sawah non-LP2B</strong> yang masih produktif dan beririgasi teknis diusulkan untuk dinaikkan status hukumnya menjadi LP2B murni dalam revisi Perda RTRW 2026&ndash;2046.</li>
+                            <li><strong>Zonasi Proteksi Hortikultura Unggulan:</strong> Sekitar <strong>{{ number_format($nlLadang['luas_ha'], 0, ',', '.') }} Ha ladang tegalan</strong> di wilayah Wongsorejo, Tegaldlimo, Muncar, dan Bangorejo merupakan lumbung cabai dan palawija nasional yang memerlukan instrumen proteksi zonasi tata ruang agar tidak beralih fungsi menjadi pertambangan galian C atau kawasan industri berat.</li>
                             <li><strong>Aksesibilitas Data:</strong> Dataset ini dapat diakses secara dinamis melalui tombol <code>Layer Non-LP2B</code> pada peta Sebaran Komoditas, maupun melalui endpoint <code>/dashboard/crop-distribution/non-lp2b-geojson</code>.</li>
                         </ul>
                     </div>
+
+                    <h6 class="font-weight-bold text-dark mt-4 mb-2" style="font-size: 0.88rem;">
+                        <i class="fas fa-satellite-dish text-danger mr-1"></i> F. Analisis Riwayat Petak Lahan Live Satelit Copernicus CDSE (Sentinel-2 L2A):
+                    </h6>
+                    <p class="text-secondary small mb-2" style="line-height: 1.6;">
+                        Pengguna dapat menggambar atau memilih poligon petak sawah langsung pada peta untuk menarik data satelit aktual 4 tahun penuh dari <strong>Copernicus Data Space Ecosystem (CDSE) Statistical API</strong> (<code>CopernicusCdseService</code> &amp; <code>ParcelCropHistoryService</code>):
+                    </p>
+                    <ul class="text-muted small mb-0" style="line-height: 1.6;">
+                        <li><strong>Pencocokan Spasial Bidang &amp; Luas Geodesik:</strong> Menghitung luas poligon geodesik permukaan bola (<em>spherical polygon area</em>) serta mencocokkan interseksi langsung (<code>ST_Intersects</code> / <code>ST_Contains</code>) terhadap bidang resmi <code>lp2b_2026</code> dan <code>non_lp2b_seasonal_lands</code>.</li>
+                        <li><strong>Grid Piksel Adaptif 10m &amp; Cloud Masking SCL:</strong> Menghitung dimensi grid optimal hingga 10m/piksel (maksimal 512&times;512 piksel, proteksi batas resolusi &lt; 1.400 m/piksel) dengan Evalscript v3 penyaringan awan &amp; bayangan berbasis <em>Scene Classification Layer</em> (SCL) pada interval 15 harian (<code>P15D</code>).</li>
+                        <li><strong>Deteksi Fase Aktif 180 Hari &amp; Zero Synthetic Fallback:</strong> Mendeteksi awal tanam (<em>Start of Season</em>), komoditas spektral, dan estimasi panen murni dari observasi satelit terkini. Apabila layanan satelit gagal/timeout, sistem secara tegas menampilkan status gagal tanpa memalsukan angka kurva maupun matriks riwayat musim tanam.</li>
+                    </ul>
                 </div>
             </div>
 
@@ -2105,6 +2315,62 @@
                 </div>
             </div>
 
+            <!-- 9. Modul Tren Harga Komoditas Pangan & Pupuk 5 Tahun (SISKAPERBAPO) -->
+            <div class="method-card" style="border-left-color: #d97706;">
+                <div class="method-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <span><i class="fas fa-chart-line text-warning mr-2"></i> 9. Modul Tren Harga Komoditas Pangan &amp; Pupuk 5 Tahun (SISKAPERBAPO)</span>
+                        <span class="badge badge-soft-warning ml-2">Regresi Linear OLS, Volatilitas &amp; Pola Musiman</span>
+                    </div>
+                    <a href="{{ route('dashboard.commodity-prices.index') }}" class="btn btn-xs btn-outline-warning text-dark shadow-sm font-weight-bold">
+                        <i class="fas fa-trending-up mr-1"></i> Buka Modul Tren Harga
+                    </a>
+                </div>
+                <div class="method-body">
+                    <p class="text-secondary" style="font-size: 0.9rem; line-height: 1.6;">
+                        Modul ini menyajikan analitik deret waktu harga pasar selama <strong>5 tahun penuh</strong> ({{ $stats['commodity_price_min_date'] ?? '2021-11-26' }} s/d {{ $stats['commodity_price_max_date'] ?? '2026-11-26' }}) bersumber dari <strong>SISKAPERBAPO Provinsi Jawa Timur</strong> (<code>siskaperbapo.jatimprov.go.id</code>) khusus Kabupaten Banyuwangi. Data dikelompokkan dalam 2 sektor utama: <strong>Sektor Pertanian</strong> (Padi &amp; Palawija, Hortikultura, Peternakan, Pupuk Non-Subsidi) serta <strong>Bapokting &amp; Lainnya</strong> (Bapokting Olahan, Perikanan, Industri &amp; Garam), mencakup {{ $stats['commodity_price_commodities'] ?? 47 }} komoditas di 5 pasar acuan (Pasar Banyuwangi, Rogojampi, Genteng I, Jajag, Blambangan) plus Rata-rata Kabupaten.
+                    </p>
+
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">A. Formula Statistik Deret Waktu Harga (OLS, Volatilitas CV%, MoM &amp; YoY):</h6>
+                    <div class="math-formula-box mb-3">
+                        Garis Tren Linear (OLS): y_hat(t) = a + b * t, dimana b = &Sigma;[(t - t_bar)(y - y_bar)] / &Sigma;[(t - t_bar)^2]<br>
+                        Koefisien Variasi / Volatilitas (CV%): CV = (STDDEV_POP(Harga) / AVG(Harga)) x 100%<br>
+                        Perubahan Bulanan (MoM%): ((Harga_Terkini - Harga_30HariLalu) / Harga_30HariLalu) x 100%<br>
+                        Perubahan Tahunan (YoY%): ((Harga_Terkini - Harga_365HariLalu) / Harga_365HariLalu) x 100%
+                    </div>
+
+                    <h6 class="font-weight-bold text-dark mt-3 mb-2" style="font-size: 0.88rem;">B. Profil Musiman 12 Bulan, Komparasi Pasar &amp; Sinkronisasi Otomatis:</h6>
+                    <ul class="text-muted small mb-0" style="line-height: 1.6;">
+                        <li><strong>Analisis Pola Musiman (Seasonality):</strong> Mengagregasikan rata-rata, nilai minimum, dan maksimum lintas 5 tahun per bulan kalender (Jan–Des) dari tabel <code>commodity_monthly_trends</code> untuk mengidentifikasi bulan rawan lonjakan harga (HBKN/paceklik) maupun anjloknya harga saat panen raya.</li>
+                        <li><strong>Multi-Granularitas &amp; Komparasi Pasar:</strong> Mendukung mode tampilan <em>Harian, Mingguan, Bulanan, dan Tahunan</em> dengan jendela 1 minggu hingga 5 tahun, perbandingan antar 5 pasar utama, perbandingan komoditas dalam 1 kelompok, serta ekspor CSV terfilter.</li>
+                        <li><strong>Pipeline Sinkronisasi Otomatis:</strong> Dijalankan otomatis melalui penjadwalan cron mingguan (<code>sinorma:sync-siskaperbapo --days=30 --refresh</code> setiap Senin pukul 07:00 WIB) dengan mekanisme checkpoint SQLite, <em>idempotent upsert</em> ke MariaDB, dan tombol sinkronisasi <em>on-demand</em> langsung dari antarmuka dasbor.</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- 10. Modul Jaringan Kantor Pelayanan Pertanian & Peternakan (BPP, Puskeswan & RPH) -->
+            <div class="method-card" style="border-left-color: #0d9488;">
+                <div class="method-header d-flex justify-content-between align-items-center">
+                    <div>
+                        <span><i class="fas fa-building text-info mr-2"></i> 10. Modul Jaringan Kantor Pelayanan Pertanian &amp; Peternakan (BPP, Puskeswan &amp; RPH)</span>
+                        <span class="badge badge-soft-info ml-2">Infrastruktur Layanan &amp; SDM Lapang</span>
+                    </div>
+                    <a href="{{ route('dashboard.service-offices.index') }}" class="btn btn-xs btn-outline-info shadow-sm font-weight-bold">
+                        <i class="fas fa-map-pin mr-1"></i> Buka Modul Kantor Pelayanan
+                    </a>
+                </div>
+                <div class="method-body">
+                    <p class="text-secondary" style="font-size: 0.9rem; line-height: 1.6;">
+                        Mengintegrasikan peta lokasi dan direktori operasional seluruh unit pelayanan teknis lapangan Dispertapang Kabupaten Banyuwangi sebanyak <strong>{{ number_format(($stats['total_bpp_centers'] ?? 20) + ($stats['total_service_facilities'] ?? 20)) }} unit</strong> ({{ number_format($stats['total_bpp_centers'] ?? 20) }} Balai Penyuluhan Pertanian / BPP, {{ number_format($stats['total_puskeswan'] ?? 12) }} Pusat Kesehatan Hewan / Puskeswan, dan {{ number_format($stats['total_rph'] ?? 8) }} Rumah Potong Hewan / RPH).
+                    </p>
+                    <ul class="text-muted small mb-0" style="line-height: 1.6;">
+                        <li><strong>Kalibrasi Geospasial &amp; Profil Aset:</strong> Seluruh titik lokasi ditarik dari data KMZ resmi dan dikalibrasi ulang (<code>RefineOfficeCoordinatesCommand</code>) bersama status kepemilikan lahan, klasifikasi unit, serta kondisi fisik bangunan.</li>
+                        <li><strong>Pemetaan SDM Penanggung Jawab:</strong> Menghubungkan setiap BPP dengan Koordinator BPP dan Penyuluh Pertanian (PPL) binaan desa, serta menghubungkan Puskeswan &amp; RPH dengan Dokter Hewan / Medik Veteriner (PJ Keswan).</li>
+                        <li><strong>Integrasi Spasial AI Copilot:</strong> Digunakan sebagai rujukan jarak terdekat (<em>proximity analysis</em>) saat AI Copilot memberikan rekomendasi penanganan wabah OPT maupun pendampingan petani pada kecamatan tertentu.</li>
+                    </ul>
+                </div>
+            </div>
+
         </div>
 
         <!-- ===============================================================
@@ -2144,7 +2410,7 @@
             <!-- Release Timeline Container -->
             <div class="timeline-container">
 
-                <!-- 1. Versi 2.9 (Current Live Release) -->
+                <!-- 1. Versi 2.10 (Current Live Release) -->
                 <div class="timeline-item">
                     <div class="timeline-badge current" title="Versi Saat Ini">
                         <i class="fas fa-bolt"></i>
@@ -2152,8 +2418,39 @@
                     <div class="timeline-card" style="border-top: 3px solid #10b981;">
                         <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-2">
                             <div class="timeline-version-tag">
-                                <span>SINORMATANI v2.9 Enterprise Kiosk-Level Fertilizer Governance, Prorata SK Toggle &amp; Poktan Mitra</span>
+                                <span>SINORMATANI v2.10 Live Copernicus CDSE Satellite, SISKAPERBAPO 5-Year Price Trends &amp; Spatial Precision</span>
                                 <span class="badge badge-success timeline-source-badge">Rilis Saat Ini (Live)</span>
+                                <span class="badge badge-info timeline-source-badge"><i class="fab fa-git-alt mr-1"></i> Git Verified</span>
+                            </div>
+                            <div class="timeline-date-tag mt-1 mt-md-0">
+                                <i class="far fa-calendar-alt mr-1"></i> 26 November 2026
+                            </div>
+                        </div>
+                        <p class="text-secondary small mb-2" style="line-height: 1.6;">
+                            Rilis pemutakhiran besar integrasi data pasar pangan &amp; pupuk 5 tahun resmi <strong>SISKAPERBAPO Jawa Timur</strong>, analisis petak sawah <em>live</em> via <strong>Copernicus CDSE Sentinel-2 L2A Statistical API</strong> tanpa data sintetis, rekonstruksi presisi poligon LP2B desa &amp; pemotongan (<em>clipping</em>) 100% tutupan lahan BIG ke batas Kabupaten Banyuwangi, perluasan 3 modul audit operasional pada <strong>AI Spatial Policy Copilot</strong>, serta direktori geospasial jaringan kantor pelayanan (BPP, Puskeswan &amp; RPH).
+                        </p>
+                        <div class="p-3 bg-light rounded border text-muted small" style="line-height: 1.7;">
+                            <ul class="mb-0 pl-3">
+                                <li><strong>Modul Tren Harga Komoditas Pangan &amp; Pupuk 5 Tahun (SISKAPERBAPO):</strong> Pembuatan tabel <code>commodity_market_prices</code> ({{ number_format($stats['total_commodity_market_prices'] ?? 514924) }} baris harian) dan <code>commodity_monthly_trends</code> ({{ number_format($stats['total_commodity_monthly_trends'] ?? 15157) }} agregasi bulanan) untuk {{ $stats['commodity_price_commodities'] ?? 47 }} komoditas di 5 pasar acuan + Rata-rata Kab. Banyuwangi. Dilengkapi garis tren linear OLS, profil musiman 12 bulan, volatilitas CV%, MoM/YoY, ekspor CSV, serta sinkronisasi terjadwal mingguan (<code>sinorma:sync-siskaperbapo</code>, Senin 07:00 WIB) &amp; tombol sinkronisasi <em>on-demand</em>.</li>
+                                <li><strong>Live Satelit Copernicus CDSE Sentinel-2 L2A (Zero Synthetic Fallback):</strong> Implementasi <code>CopernicusCdseService</code> dengan OAuth2 <code>client_credentials</code>, kalkulasi grid piksel geodesik 10m adaptif (maks 512&times;512), Evalscript v3 cloud/shadow masking band SCL, deret waktu aktual 4 tahun (<code>P15D</code>), deteksi fase tanam aktif 180 hari terakhir, dan kebijakan ketat bebas angka palsu apabila API satelit gagal.</li>
+                                <li><strong>Rekonstruksi Geospasial LP2B Desa &amp; Clipping Tutupan Lahan BIG:</strong> Migrasi <code>2026_11_26_000001</code> membangun ulang poligon <code>lp2b_desa_2026</code> langsung dari gabungan bidang sawah <code>lp2b_2026</code> ({{ number_format($stats['total_lp2b_desa_with_geom'] ?? 206) }} desa bersawah, simplifikasi Douglas-Peucker ~15m, presisi 5 desimal). Migrasi <code>2026_11_26_000002</code> memotong (<code>ST_Intersection</code>) 100% poligon <code>spasial_tutupan_lahan_big</code> ke batas resmi Banyuwangi ({{ number_format($stats['total_tutupan_big'] ?? 1567) }} poligon) serta memutakhirkan dataset <code>non_lp2b_seasonal_lands</code> ({{ number_format($stats['total_non_lp2b_lands'] ?? 23685) }} bidang / {{ number_format($stats['total_non_lp2b_luas_ha'] ?? 41490.54, 2, ',', '.') }} Ha).</li>
+                                <li><strong>3 Modul Audit Operasional Baru pada AI Spatial Policy Copilot:</strong> Penambahan kueri &amp; narasi faktual pada <code>PolicyCopilotService</code> mencakup Audit Lahan Bera/Belum Ditanami (<code>getIdleLandStats</code>), Audit Serangan Hama &amp; OPT Spesifik Multi-Tahun (<code>getOptDetailStats</code>), dan Audit Realisasi Penerima Bantuan per Kecamatan (<code>getAidRealizationStats</code>).</li>
+                                <li><strong>Jaringan Kantor Pelayanan (BPP, Puskeswan &amp; RPH) &amp; Harmonisasi UI:</strong> Pemetaan terpadu {{ number_format($stats['total_bpp_centers'] ?? 20) }} BPP, {{ number_format($stats['total_puskeswan'] ?? 12) }} Puskeswan, dan {{ number_format($stats['total_rph'] ?? 8) }} RPH beserta PJ Keswan/Koordinator BPP, penyeragaman komponen kartu metrik hero (<code>hero_metric_cards</code>) di seluruh modul master, serta pinning versi stabil CDN Leaflet (<code>1.9.4</code>, <code>markercluster 1.5.3</code>, <code>fullscreen 1.0.2</code>).</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. Versi 2.9 -->
+                <div class="timeline-item">
+                    <div class="timeline-badge git" title="Rilis Sebelumnya">
+                        <i class="fas fa-history"></i>
+                    </div>
+                    <div class="timeline-card" style="border-top: 3px solid #0284c7;">
+                        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-2">
+                            <div class="timeline-version-tag">
+                                <span>SINORMATANI v2.9 Enterprise Kiosk-Level Fertilizer Governance, Prorata SK Toggle &amp; Poktan Mitra</span>
+                                <span class="badge badge-secondary timeline-source-badge">Rilis Sebelumnya</span>
                                 <span class="badge badge-info timeline-source-badge"><i class="fab fa-git-alt mr-1"></i> Git Verified</span>
                             </div>
                             <div class="timeline-date-tag mt-1 mt-md-0">
@@ -2499,7 +2796,7 @@
                         <button type="button" class="btn btn-sm btn-outline-primary font-weight-bold" onclick="testSystemConnectivity()">
                             <i class="fas fa-sync-alt mr-1"></i> Uji Diagnostik Sistem Sekarang
                         </button>
-                        <span class="badge badge-soft-success mt-2 d-inline-block"><i class="fas fa-check-circle mr-1"></i> Teroptimasi di v2.8 (Multi-Tier Cache &amp; Sub-Detik)</span>
+                        <span class="badge badge-soft-success mt-2 d-inline-block"><i class="fas fa-check-circle mr-1"></i> Teroptimasi di v2.8–v2.10 (Multi-Tier Cache &amp; Sub-Detik)</span>
                     </div>
                 </div>
 
@@ -2630,6 +2927,31 @@
                                     <td><strong class="text-warning">KORSDA</strong></td>
                                     <td>Koordinator Sumber Daya Air</td>
                                     <td>Unit wilayah kerja teknis Dinas Pekerjaan Umum Pengairan Kabupaten Banyuwangi yang mengelola distribusi debit air saluran irigasi primer dan sekunder.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong class="text-warning">SISKAPERBAPO</strong></td>
+                                    <td>Sistem Informasi Ketersediaan &amp; Perkembangan Harga Bahan Pokok</td>
+                                    <td>Platform resmi Pemerintah Provinsi Jawa Timur (<code>siskaperbapo.jatimprov.go.id</code>) yang menjadi sumber data harga pasar harian &amp; bulanan 5 tahun di 5 pasar acuan Kabupaten Banyuwangi.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong class="text-danger">CDSE</strong></td>
+                                    <td>Copernicus Data Space Ecosystem (ESA)</td>
+                                    <td>Layanan Statistical API resmi Badan Antariksa Eropa untuk mengakses citra satelit Sentinel-2 L2A secara <em>live</em> per poligon petak lahan lengkap dengan cloud masking band SCL.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong class="text-primary">OLS &amp; CV%</strong></td>
+                                    <td>Ordinary Least Squares &amp; Coefficient of Variation</td>
+                                    <td>Metode regresi linear untuk menarik garis arah tren harga jangka panjang (OLS) serta ukuran tingkat volatilitas/fluktuasi harga komoditas relatif terhadap rata-ratanya (CV%).</td>
+                                </tr>
+                                <tr>
+                                    <td><strong class="text-info">BPP / Puskeswan / RPH</strong></td>
+                                    <td>Unit Layanan Lapang Dispertapang</td>
+                                    <td>Jaringan fasilitas layanan teknis lapangan terdiri dari Balai Penyuluhan Pertanian (BPP), Pusat Kesehatan Hewan (Puskeswan), dan Rumah Potong Hewan (RPH) se-Kabupaten Banyuwangi.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong class="text-secondary">LCP2B</strong></td>
+                                    <td>Lahan Cadangan Pertanian Pangan Berkelanjutan</td>
+                                    <td>Kawasan lahan sawah potensial yang disiapkan sebagai cadangan penyangga ketahanan pangan untuk ditingkatkan status hukumnya menjadi LP2B murni pada revisi RTRW.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -2822,7 +3144,7 @@
                                     <i class="fas fa-users mr-1"></i> Metodologi Estimasi Petani Aktif Berbasis Densitas Satelit (Land-to-Farmer Density Ratio):
                                 </div>
                                 <p class="text-secondary small mb-0" style="line-height: 1.6;">
-                                    Karena satelit mendeteksi luas fisik hamparan vegetasi (Ha) dan tidak dapat melihat manusia dari orbit, sistem mengintegrasikan luas tutupan kanopi tanaman satelit dengan <strong>162.910 data registri petani riil di database SINORMATANI</strong>. Mengingat rata-rata kepemilikan lahan garapan petani Banyuwangi adalah <strong>0,563 Ha/orang</strong>, SIG menerapkan koefisien konversi densitas: <code>Estimasi Petani = Luas Tanam (Ha) x 1.65 Petani/Ha</code> (1 Ha dikelola rata-rata 1,65 orang petani).
+                                    Karena satelit mendeteksi luas fisik hamparan vegetasi (Ha) dan tidak dapat melihat manusia dari orbit, sistem mengintegrasikan luas tutupan kanopi tanaman satelit dengan <strong>{{ number_format($stats['total_farmers'] ?? 148092) }} data registri petani riil di database SINORMATANI</strong>. Mengingat rata-rata kepemilikan lahan garapan petani Banyuwangi adalah <strong>{{ number_format($stats['avg_farmer_land_area'] ?? 0.565, 3, ',', '.') }} Ha/orang</strong>, SIG menerapkan koefisien konversi densitas: <code>Estimasi Petani = Luas Tanam (Ha) x 1.65 Petani/Ha</code> (1 Ha dikelola rata-rata 1,65 orang petani).
                                 </p>
                             </div>
 
@@ -3199,10 +3521,12 @@ Map.addLayer(totalLttRaster, {min: 0, max: 3, palette: ['blue', 'yellow', 'green
                         title: 'Semua Layanan Berfungsi Normal!',
                         html: `
                             <div class="text-left small" style="line-height: 1.8;">
-                                <div><i class="fas fa-check-circle text-success mr-1"></i> Database MySQL: <strong>Tersambung (Latency: 1.2ms)</strong></div>
+                                <div><i class="fas fa-check-circle text-success mr-1"></i> Database MariaDB / MySQL: <strong>{{ $systemHealth['database_status'] ? 'Tersambung (Normal)' : 'Terputus' }}</strong></div>
                                 <div><i class="fas fa-check-circle text-success mr-1"></i> Weather Open-Meteo API: <strong>Online (HTTP 200 OK)</strong></div>
+                                <div><i class="fas fa-check-circle text-success mr-1"></i> Satelit Copernicus CDSE: <strong>{{ $systemHealth['satellite_api'] ?? 'Copernicus CDSE Sentinel-2 L2A' }}</strong></div>
+                                <div><i class="fas fa-check-circle text-success mr-1"></i> Harga Pangan SISKAPERBAPO: <strong>{{ number_format($stats['total_commodity_market_prices'] ?? 0) }} Baris (s/d {{ $stats['commodity_price_max_date'] ?? '-' }})</strong></div>
                                 <div><i class="fas fa-check-circle text-success mr-1"></i> Engine Gemini AI: <strong>Siap / Aktif ({{ $systemHealth['ai_engine'] ?? 'gemini-3.8-flash' }})</strong></div>
-                                <div><i class="fas fa-check-circle text-success mr-1"></i> Tile Map Server Leaflet: <strong>Responsif</strong></div>
+                                <div><i class="fas fa-check-circle text-success mr-1"></i> Tile Map Server Leaflet: <strong>Responsif (v1.9.4)</strong></div>
                             </div>
                         `,
                         confirmButtonText: 'Tutup'

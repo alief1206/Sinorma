@@ -83,7 +83,7 @@ class FarmerGroupController extends Controller
                             CASE 
                                 WHEN fg.coordinate IS NULL OR fg.coordinate = '' OR fg.coordinate = 'Belum ada koordinat' THEN 'unassigned'
                                 WHEN sd.coordinate IS NOT NULL AND REPLACE(fg.coordinate, ' ', '') = REPLACE(sd.coordinate, ' ', '') THEN 'default_village'
-                                WHEN MAX(CASE WHEN sb.geom IS NOT NULL AND fg.geom IS NOT NULL AND ST_Contains(ST_SRID(sb.geom, 0), ST_SRID(fg.geom, 0)) THEN 1 ELSE 0 END) = 1 THEN 'inside'
+                                WHEN MAX(CASE WHEN sb.geom IS NOT NULL AND fg.geom IS NOT NULL AND ST_Contains(ST_GeomFromWKB(ST_AsWKB(sb.geom), 0), ST_GeomFromWKB(ST_AsWKB(fg.geom), 0)) THEN 1 ELSE 0 END) = 1 THEN 'inside'
                                 ELSE 'outside'
                             END as coord_status
                         ")
@@ -377,7 +377,7 @@ class FarmerGroupController extends Controller
                 sd.id,
                 sd.name as subdistrict_name,
                 d.name as district_name,
-                COALESCE(MAX(CASE WHEN sb.geom IS NOT NULL AND ST_Contains(ST_SRID(sb.geom, 0), ST_SRID(ST_PointFromText(?, 4326), 0)) THEN 1 ELSE 0 END), 0) as is_inside
+                COALESCE(MAX(CASE WHEN sb.geom IS NOT NULL AND ST_Contains(ST_GeomFromWKB(ST_AsWKB(sb.geom), 0), ST_PointFromText(?, 0)) THEN 1 ELSE 0 END), 0) as is_inside
             FROM subdistricts sd
             LEFT JOIN districts d ON d.id = sd.id_district
             LEFT JOIN subdistrict_boundaries sb ON sb.subdistrict_id = sd.id

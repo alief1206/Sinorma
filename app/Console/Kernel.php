@@ -17,6 +17,13 @@ class Kernel extends ConsoleKernel
 
         // 2. Analisis Rutin Mingguan Risiko Serangan OPT vs LTT (Setiap Senin Jam 06:00 WIB)
         $schedule->command('sinorma:analyze-opt')->weeklyOn(1, '06:00')->runInBackground();
+
+        // 3. Sinkronisasi Mingguan Harga Pangan & Pupuk SISKAPERBAPO Kab. Banyuwangi (Setiap Senin Jam 07:00 WIB)
+        $schedule->command('sinorma:sync-siskaperbapo --days=30 --refresh')
+            ->weeklyOn(1, '07:00')
+            ->timezone('Asia/Jakarta')
+            ->withoutOverlapping()
+            ->runInBackground();
     }
 
     /**

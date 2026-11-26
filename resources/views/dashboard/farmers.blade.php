@@ -228,44 +228,8 @@
     }
 
     /* ════════════════════════════════════════════════════
-       KARTU METRIK UTAMA & QUICK FILTER PILLS
+       QUICK FILTER PILLS
        ════════════════════════════════════════════════════ */
-    .hero-metric-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0 !important;
-        border-radius: 14px !important;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
-        transition: all 0.22s ease-in-out !important;
-    }
-    .hero-metric-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 10px 20px -3px rgba(0, 0, 0, 0.08) !important;
-        border-color: #cbd5e1 !important;
-    }
-    .hero-metric-icon {
-        width: 46px;
-        height: 46px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 20px;
-        flex-shrink: 0;
-    }
-    .hero-metric-title {
-        font-size: 11px;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.5px;
-        color: #64748b;
-        margin-bottom: 2px;
-    }
-    .hero-metric-value {
-        font-size: 1.55rem;
-        font-weight: 800;
-        color: #0f172a;
-        line-height: 1.2;
-    }
     .quick-pill {
         border: 1px solid #e2e8f0 !important;
         background: #ffffff !important;
@@ -318,52 +282,39 @@
 
         <!-- HERO METRIC CARDS -->
         @if(isset($stats))
-        <div class="row mb-4">
-            <div class="col-6 col-lg-3 mb-3 mb-lg-0">
-                <div class="hero-metric-card">
-                    <div class="metric-icon" style="background: rgba(5, 150, 105, 0.1); color: #059669;">
-                        <i class="fas fa-users"></i>
-                    </div>
-                    <div>
-                        <div class="metric-value">{{ number_format($stats['totalPetani'] ?? 0, 0, ',', '.') }}</div>
-                        <div class="metric-label">Total Petani Terdata</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-lg-3 mb-3 mb-lg-0">
-                <div class="hero-metric-card">
-                    <div class="metric-icon" style="background: rgba(16, 185, 129, 0.1); color: #10b981;">
-                        <i class="fas fa-chart-area"></i>
-                    </div>
-                    <div>
-                        <div class="metric-value">{{ number_format($stats['totalLuasLahan'] ?? 0, 1, ',', '.') }} <span style="font-size: 13px; font-weight: 500; color: #64748b;">Ha</span></div>
-                        <div class="metric-label">Total Luas Lahan Terdata</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-lg-3">
-                <div class="hero-metric-card">
-                    <div class="metric-icon" style="background: rgba(245, 158, 11, 0.1); color: #d97706;">
-                        <i class="fas fa-hand-holding-heart"></i>
-                    </div>
-                    <div>
-                        <div class="metric-value">{{ number_format($stats['totalDtsen'] ?? 0, 0, ',', '.') }}</div>
-                        <div class="metric-label">Petani DTSEN (Desil 1-4)</div>
-                    </div>
-                </div>
-            </div>
-            <div class="col-6 col-lg-3">
-                <div class="hero-metric-card">
-                    <div class="metric-icon" style="background: rgba(59, 130, 246, 0.1); color: #2563eb;">
-                        <i class="fas fa-layer-group"></i>
-                    </div>
-                    <div>
-                        <div class="metric-value">{{ number_format($stats['totalPoktan'] ?? 0, 0, ',', '.') }}</div>
-                        <div class="metric-label">Kelompok Tani (Poktan)</div>
-                    </div>
-                </div>
-            </div>
-        </div>
+            @include('dashboard.partials.hero_metric_cards', [
+                'cards' => [
+                    [
+                        'title' => 'Total Petani Terdata',
+                        'value' => number_format($stats['totalPetani'] ?? 0, 0, ',', '.'),
+                        'icon'  => 'fas fa-users',
+                        'bg'    => '#ecfdf5',
+                        'color' => '#059669',
+                    ],
+                    [
+                        'title' => 'Total Luas Lahan Terdata',
+                        'value' => number_format($stats['totalLuasLahan'] ?? 0, 1, ',', '.'),
+                        'unit'  => 'Ha',
+                        'icon'  => 'fas fa-chart-area',
+                        'bg'    => '#f0fdfa',
+                        'color' => '#0d9488',
+                    ],
+                    [
+                        'title' => 'Petani DTSEN (Desil 1-4)',
+                        'value' => number_format($stats['totalDtsen'] ?? 0, 0, ',', '.'),
+                        'icon'  => 'fas fa-hand-holding-heart',
+                        'bg'    => '#fffbeb',
+                        'color' => '#d97706',
+                    ],
+                    [
+                        'title' => 'Kelompok Tani (Poktan)',
+                        'value' => number_format($stats['totalPoktan'] ?? 0, 0, ',', '.'),
+                        'icon'  => 'fas fa-layer-group',
+                        'bg'    => '#eff6ff',
+                        'color' => '#2563eb',
+                    ],
+                ],
+            ])
         @endif
 
         <!-- 2. NAVIGASI TAB MENU -->
@@ -421,26 +372,7 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @foreach ($farmers as $farmer)
-                                            <tr>
-                                                <td class="text-center col-no">{{ $loop->iteration }}.</td>
-                                                <td>{{ $farmer->subdistrict->district->name ?? '-' }}</td>
-                                                <td>{{ $farmer->subdistrict->name ?? '-' }}</td>
-                                                <td>{{ $farmer->farmer_group ?? '-' }}</td>
-                                                <td class="font-weight-bold text-dark">{{ $farmer->name }}</td>
-                                                <td>{{ $farmer->nik }}</td>
-                                                <td class="text-center col-desil"><strong>{{ $farmer->desil ?? '-' }}</strong></td>
-                                                <td>{{ $farmer->address }}</td>
-                                                <td>{{ $farmer->subsektor ?? '-' }}</td>
-                                                <td class="text-right col-number font-weight-bold">{{ number_format((float)$farmer->land_area, 2, ',', '.') }}</td>
-                                                <td>{{ $farmer->komoditas_mt1 ?? '-' }}</td>
-                                                <td>{{ $farmer->komoditas_mt2 ?? '-' }}</td>
-                                                <td>{{ $farmer->komoditas_mt3 ?? '-' }}</td>
-                                                <td class="text-center col-action">
-                                                    <!-- Actions dihandle oleh Datatables JS -->
-                                                </td>
-                                            </tr>
-                                        @endforeach
+                                        <!-- Dimuat via DataTables AJAX server-side -->
                                     </tbody>
                                 </table>
                             </div>

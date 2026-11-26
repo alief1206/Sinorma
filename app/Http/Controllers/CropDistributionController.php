@@ -261,6 +261,9 @@ class CropDistributionController extends Controller
      */
     public function analyzeParcel(Request $request): JsonResponse
     {
+        // Guard waktu eksekusi khusus kueri Live Satelit CDSE agar tidak terhenti oleh batas default 30s PHP
+        @set_time_limit(90);
+
         $polygon = $request->input('polygon');
         $forceLive = filter_var($request->input('force_live', false), FILTER_VALIDATE_BOOLEAN);
 
@@ -314,16 +317,43 @@ class CropDistributionController extends Controller
         $cadastreWarning = null;
 
         if (!$isInCadastre) {
-            $cadastreWarning = 'Perhatian: Bidang ini berada di luar basis data 33.896 bidang baku pertanian (LP2B & Non-LP2B) Banyuwangi. Kemungkinan merupakan fasilitas umum (seperti lapangan sepak bola/olahraga), pekarangan terbuka, atau padang rumput. Fluktuasi kurva spektral di bawah murni membaca pantulan klorofil vegetasi rumput alami musiman.';
+            $cadastreWarning = 'Perhatian: Bidang ini berada di luar basis data 33.896 bidang baku pertanian (LP2B & Non-LP2B) Banyuwangi. Kemungkinan merupakan fasilitas umum (seperti lapangan sepak bola/olahraga), pekarangan terbuka, atau padang rumput. Fluktuasi kurva spektral di bawah murni membaca pantulan klorofil vegetasi aktual di lokasi.';
         }
 
+        if ($geomMeta['area_ha'] > 1000) {
+            return response()->json([
+                'success'               => false,
+                'error_type'            => 'POLYGON_TOO_LARGE',
+                'can_fallback_database' => $isInCadastre,
+                'message'               => 'Luas poligon (' . number_format($geomMeta['area_ha'], 1, ',', '.') . ' Ha) terlalu besar untuk kueri Live Satelit tingkat petak (batas maks. 1.000 Ha). Perkecil area digitasi menjadi blok sawah yang lebih spesifik.',
+            ], 422);
+        }
+
+        $districtName = $matchedParcel['district_name'] ?? 'Banyuwangi';
         $parcelContext = [
-            'district_name' => $matchedParcel['district_name'] ?? 'Banyuwangi',
-            'village_name'  => $matchedParcel['village_name'] ?? 'Banyuwangi',
-            'tipe_lahan'    => $matchedParcel['tipe_lahan'] ?? ($isInCadastre ? 'Sawah Semusim' : 'Fasum / Lahan Terbuka Non-Pertanian'),
+            'district_name'    => $districtName,
+            'village_name'     => $matchedParcel['village_name'] ?? 'Banyuwangi',
+            'tipe_lahan'       => $matchedParcel['tipe_lahan'] ?? ($isInCadastre ? 'Sawah Semusim' : 'Fasum / Lahan Terbuka Non-Pertanian'),
+            'is_in_cadastre'   => $isInCadastre,
+            'district_profile' => $isInCadastre ? $this->parcelService->getDistrictProfile($districtName) : null,
         ];
 
         $analysis = $this->cdseService->analyzePolygonFull($coordinates, $parcelContext);
+
+        // Jangan lakukan silent fallback ke angka palsu apabila Live Satelit CDSE gagal
+        if (empty($analysis['is_live_satellite'])) {
+            $statusCode = (int)($analysis['error_status_code'] ?? 502);
+            if ($statusCode < 400 || $statusCode >= 600) {
+                $statusCode = 502;
+            }
+
+            return response()->json([
+                'success'               => false,
+                'error_type'            => $forceLive ? 'CDSE_LIVE_FAILED' : 'CDSE_FALLBACK_FAILED',
+                'can_fallback_database' => $isInCadastre,
+                'message'               => $analysis['live_error'] ?? 'Gagal menarik data spektral aktual dari satelit Copernicus CDSE.',
+            ], $statusCode);
+        }
 
         // Gabungkan metadata spasial & Guardrail Flag
         $analysis['measured_area_ha']            = $geomMeta['area_ha'];
@@ -343,25 +373,18 @@ class CropDistributionController extends Controller
             $analysis['status_label']     = 'Di Luar Peta Baku Pertanian (Fasum / Lapangan / Terbuka)';
             $analysis['kerentanan_label'] = 'Non-Lahan Pertanian Terdaftar';
             $analysis['tipe_lahan']       = 'Fasilitas Umum / Lapangan Terbuka';
-            $analysis['agronomic_recommendation'] = 'Lahan berada di luar basis data LP2B maupun hortikultura terdaftar. Jika merupakan lapangan olahraga/fasilitas umum, disarankan perbaikan drainase rumput saat musim hujan agar tidak tergenang lumpur.';
         }
 
         $modeLabel = $forceLive ? 'LIVE_CDSE_FORCED' : 'FALLBACK_CDSE';
-        $badgeText = $analysis['is_live_satellite']
-            ? '🔵 Terverifikasi Live Satelit Sentinel-2 (Copernicus CDSE)'
-            : '🟠 Terverifikasi Model Satelit Sentinel-2 Terkalibrasi';
-        $badgeClass = $analysis['is_live_satellite'] ? 'badge-primary' : 'badge-warning';
+        $badgeText = '🔵 Terverifikasi Live Satelit Sentinel-2 (Copernicus CDSE)';
+        $badgeClass = 'badge-primary';
 
         return response()->json([
             'success'     => true,
             'mode'        => $modeLabel,
             'badge_class' => $badgeClass,
             'badge_text'  => $badgeText,
-            'message'     => $forceLive
-                ? 'Analisis satelit berhasil ditarik langsung dari Copernicus Data Space Ecosystem (CDSE).'
-                : ($isInCadastre
-                    ? 'Lahan berada di luar database instan. Sistem memindai citra satelit Sentinel-2.'
-                    : 'Lahan terdeteksi di luar zona baku LP2B & Non-LP2B Banyuwangi.'),
+            'message'     => 'Analisis spektral aktual berhasil ditarik dari Copernicus Data Space Ecosystem (CDSE).',
             'data'        => $analysis,
         ]);
     }

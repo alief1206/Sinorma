@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\DataHelpController;
 use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\AiSpatialCopilotController;
 use App\Http\Controllers\AlsintanReportController;
+use App\Http\Controllers\CommodityPriceTrendController;
 use App\Http\Controllers\CropDistributionController;
 use App\Http\Controllers\DtsenController;
 use App\Http\Controllers\FarmerController;
@@ -170,6 +171,16 @@ Route::middleware('check.token')->group(function () {
         Route::get('kalender-tanam', [KalenderTanamController::class, 'index'])->name('dashboard.kalender-tanam.index');
         Route::get('kalender-tanam/data', [KalenderTanamController::class, 'getData'])->name('dashboard.kalender-tanam.data');
         Route::get('kalender-tanam/geojson', [KalenderTanamController::class, 'getGeojson'])->name('dashboard.kalender-tanam.geojson');
+
+        // Modul Produksi & Komoditas Pertanian: Tren Harga Pangan & Pupuk 5 Tahun (SISKAPERBAPO)
+        Route::get('commodity-prices', [CommodityPriceTrendController::class, 'index'])->name('dashboard.commodity-prices.index');
+        Route::get('commodity-prices/overview', [CommodityPriceTrendController::class, 'getOverviewStats'])->name('dashboard.commodity-prices.overview');
+        Route::get('commodity-prices/trend', [CommodityPriceTrendController::class, 'getTrendSeries'])->name('dashboard.commodity-prices.trend');
+        Route::get('commodity-prices/seasonality', [CommodityPriceTrendController::class, 'getSeasonality'])->name('dashboard.commodity-prices.seasonality');
+        Route::get('commodity-prices/market-comparison', [CommodityPriceTrendController::class, 'getMarketComparison'])->name('dashboard.commodity-prices.market-comparison');
+        Route::get('commodity-prices/table', [CommodityPriceTrendController::class, 'getCommodityTable'])->name('dashboard.commodity-prices.table');
+        Route::get('commodity-prices/export', [CommodityPriceTrendController::class, 'exportCsv'])->name('dashboard.commodity-prices.export');
+        Route::post('commodity-prices/sync', [CommodityPriceTrendController::class, 'syncLatest'])->name('dashboard.commodity-prices.sync');
 
         Route::get('profile', function () {
             $user = FuncController::getUser();

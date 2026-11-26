@@ -213,11 +213,12 @@ class SpatialCommodityController extends Controller
                     }
                     break;
 
-                // 2a. Lahan LP2B Ringkasan Per Desa (Hybrid Drill Down Overview - 217 Desa)
+                // 2a. Lahan LP2B/LBS Ringkasan Hamparan Per Desa (Hybrid Drill Down Overview - Gabungan Poligon lp2b_2026 disimplifikasi 15m)
                 case 'lp2b_desa':
-                    $cacheKey = 'lp2b_desa_geojson_' . ($districtId ?: 'all');
-                    $features = Cache::rememberForever($cacheKey, function () use ($districtId) {
-                        $query = DB::table('lp2b_desa_2026');
+                    $cacheKey = 'lp2b_desa_geojson_raw_v2_' . ($districtId ?: 'all');
+                    $rawPayload = Cache::rememberForever($cacheKey, function () use ($districtId) {
+                        $query = DB::table('lp2b_desa_2026')
+                            ->whereNotNull('geojson');
                         if (!empty($districtId)) {
                             $dist = District::find($districtId);
                             if ($dist) {
@@ -225,60 +226,66 @@ class SpatialCommodityController extends Controller
                             }
                         }
 
+                        // Gunakan kolom geojson (sudah 5-desimal & disimplifikasi 15m) langsung tanpa decode-encode array masif (hemat RAM >90%)
                         $rows = $query->get([
                             'id', 'subdistrict_id', 'district_id', 'district_name', 'village_name',
                             'luas_lp2b', 'bidang_lp2b', 'luas_lcp2b', 'bidang_lcp2b',
                             'luas_non_lp2b', 'bidang_non_lp2b', 'total_luas', 'total_bidang',
                             'persentase_lp2b', 'centroid_lat', 'centroid_lng',
-                            DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
+                            DB::raw('COALESCE(geojson, ST_AsGeoJSON(geom)) as geojson')
                         ]);
 
-                        $feats = [];
+                        $parts = [];
                         foreach ($rows as $r) {
-                            $geom = is_string($r->geojson) ? json_decode($r->geojson, true) : $r->geojson;
-                            if ($geom) {
-                                $luas = (float)$r->luas_lp2b;
-                                if ($luas >= 500) {
-                                    $warnaHex = '#15803D'; // Hijau Pekat (>500 Ha)
-                                } elseif ($luas >= 200) {
-                                    $warnaHex = '#16A34A'; // Hijau Subur (200-500 Ha)
-                                } elseif ($luas >= 50) {
-                                    $warnaHex = '#22C55E'; // Hijau Sedang (50-200 Ha)
-                                } elseif ($luas > 0) {
-                                    $warnaHex = '#EAB308'; // Kuning (Lahan Terbatas 1-50 Ha)
-                                } else {
-                                    $warnaHex = '#94A3B8'; // Abu-abu (Kawasan Perkotaan/0 Ha)
-                                }
-
-                                $feats[] = [
-                                    'type' => 'Feature',
-                                    'geometry' => $geom,
-                                    'properties' => [
-                                        'layer' => 'lp2b_desa',
-                                        'id' => $r->id,
-                                        'subdistrict_id' => $r->subdistrict_id,
-                                        'district_id' => $r->district_id,
-                                        'district_name' => $r->district_name,
-                                        'village_name' => $r->village_name,
-                                        'luas_lp2b' => round((float)$r->luas_lp2b, 2),
-                                        'bidang_lp2b' => (int)$r->bidang_lp2b,
-                                        'luas_lcp2b' => round((float)$r->luas_lcp2b, 2),
-                                        'bidang_lcp2b' => (int)$r->bidang_lcp2b,
-                                        'luas_non_lp2b' => round((float)$r->luas_non_lp2b, 2),
-                                        'bidang_non_lp2b' => (int)$r->bidang_non_lp2b,
-                                        'total_luas' => round((float)$r->total_luas, 2),
-                                        'total_bidang' => (int)$r->total_bidang,
-                                        'persentase_lp2b' => round((float)$r->persentase_lp2b, 1),
-                                        'centroid_lat' => $r->centroid_lat,
-                                        'centroid_lng' => $r->centroid_lng,
-                                        'warna_hex' => $warnaHex,
-                                    ]
-                                ];
+                            $geomJson = trim((string) $r->geojson);
+                            if ($geomJson === '' || $geomJson[0] !== '{') {
+                                continue;
                             }
+
+                            $luas = (float)$r->luas_lp2b;
+                            $luasLcp = (float)$r->luas_lcp2b;
+                            if ($luas >= 500) {
+                                $warnaHex = '#15803D'; // Hijau Pekat (>500 Ha)
+                            } elseif ($luas >= 200) {
+                                $warnaHex = '#16A34A'; // Hijau Subur (200-500 Ha)
+                            } elseif ($luas >= 50) {
+                                $warnaHex = '#22C55E'; // Hijau Sedang (50-200 Ha)
+                            } elseif ($luas > 0) {
+                                $warnaHex = '#EAB308'; // Kuning (Lahan Terbatas 1-50 Ha)
+                            } elseif ($luasLcp > 0) {
+                                $warnaHex = '#F59E0B'; // Oranye (Cadangan LCP2B)
+                            } else {
+                                $warnaHex = '#94A3B8'; // Abu-abu (Sawah Non-LP2B / LBS)
+                            }
+
+                            $propsJson = json_encode([
+                                'layer' => 'lp2b_desa',
+                                'id' => $r->id,
+                                'subdistrict_id' => $r->subdistrict_id,
+                                'district_id' => $r->district_id,
+                                'district_name' => $r->district_name,
+                                'village_name' => $r->village_name,
+                                'luas_lp2b' => round((float)$r->luas_lp2b, 2),
+                                'bidang_lp2b' => (int)$r->bidang_lp2b,
+                                'luas_lcp2b' => round((float)$r->luas_lcp2b, 2),
+                                'bidang_lcp2b' => (int)$r->bidang_lcp2b,
+                                'luas_non_lp2b' => round((float)$r->luas_non_lp2b, 2),
+                                'bidang_non_lp2b' => (int)$r->bidang_non_lp2b,
+                                'total_luas' => round((float)$r->total_luas, 2),
+                                'total_bidang' => (int)$r->total_bidang,
+                                'persentase_lp2b' => round((float)$r->persentase_lp2b, 1),
+                                'centroid_lat' => $r->centroid_lat,
+                                'centroid_lng' => $r->centroid_lng,
+                                'warna_hex' => $warnaHex,
+                            ]);
+
+                            $parts[] = '{"type":"Feature","geometry":' . $geomJson . ',"properties":' . $propsJson . '}';
                         }
-                        return $feats;
+
+                        return '{"type":"FeatureCollection","layer":"lp2b_desa","count":' . count($parts) . ',"features":[' . implode(',', $parts) . ']}';
                     });
-                    break;
+
+                    return JsonResponse::fromJsonString($rawPayload, 200);
 
                 // 2b. Lahan LP2B 2026 Tingkat Bidang (Detail Viewport BBOX & Kecamatan)
                 case 'lp2b':
@@ -328,7 +335,7 @@ class SpatialCommodityController extends Controller
                     }
 
                     // Ambil data poligon via native ST_AsGeoJSON(geom) dengan limit dinamis aman
-                    $limit = $hasBbox ? 1500 : 3000;
+                    $limit = $hasBbox ? 3500 : 3000;
                     $rows = $query->limit($limit)->get([
                         'id', 'subdistrict_id', 'district_name', 'village_name', 'lbs', 'lp2b', 'luas',
                         DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
@@ -368,10 +375,47 @@ class SpatialCommodityController extends Controller
 
                 // 3. Jaringan Irigasi PU (1.751 Aset Saluran & Bangunan Utama)
                 case 'irigasi':
+                    $bboxParam = $request->filled('bbox') ? (string) $request->input('bbox') : null;
+                    $korsdaParam = !empty($request->input('korsda')) ? strtoupper(trim((string) $request->input('korsda'))) : null;
+
+                    // Jika request global seluruh kabupaten (tanpa filter), gunakan cache agar instan dan utuh 1.751 aset
+                    if (!$bboxParam && !$korsdaParam && empty($districtId)) {
+                        $rawPayload = Cache::rememberForever('irigasi_geojson_all_v1', function () {
+                            $rows = DB::table('spasial_infrastruktur_irigasi')->limit(2500)->get([
+                                'id', 'korsda', 'kategori_aset', 'nama_di', 'nama_objek', 'elevasi_mdpl', 'tipe_geometri',
+                                DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
+                            ]);
+
+                            $parts = [];
+                            foreach ($rows as $r) {
+                                $geomJson = trim((string) $r->geojson);
+                                if ($geomJson === '' || $geomJson[0] !== '{') {
+                                    continue;
+                                }
+                                $propsJson = json_encode([
+                                    'layer' => 'irigasi',
+                                    'id' => $r->id,
+                                    'korsda' => $r->korsda,
+                                    'kategori_aset' => $r->kategori_aset,
+                                    'nama_objek' => $r->nama_objek,
+                                    'nama_di' => $r->nama_di,
+                                    'elevasi_mdpl' => $r->elevasi_mdpl,
+                                    'tipe_geometri' => $r->tipe_geometri,
+                                    'warna_hex' => ($r->tipe_geometri === 'LineString' || $r->tipe_geometri === 'MultiLineString') ? '#00D2D3' : '#FF5722',
+                                ]);
+                                $parts[] = '{"type":"Feature","geometry":' . $geomJson . ',"properties":' . $propsJson . '}';
+                            }
+
+                            return '{"type":"FeatureCollection","layer":"irigasi","count":' . count($parts) . ',"features":[' . implode(',', $parts) . ']}';
+                        });
+
+                        return JsonResponse::fromJsonString($rawPayload, 200);
+                    }
+
                     $query = SpasialInfrastrukturIrigasi::query();
 
-                    if ($request->filled('bbox')) {
-                        $bboxParts = array_map('floatval', explode(',', (string) $request->input('bbox')));
+                    if ($bboxParam) {
+                        $bboxParts = array_map('floatval', explode(',', $bboxParam));
                         if (count($bboxParts) === 4) {
                             // bbox = [west, south, east, north]
                             $query->whereRaw(
@@ -379,8 +423,8 @@ class SpatialCommodityController extends Controller
                                 [$bboxParts[0], $bboxParts[1], $bboxParts[2], $bboxParts[3]]
                             );
                         }
-                    } elseif (!empty($request->input('korsda'))) {
-                        $query->where('korsda', strtoupper(trim($request->input('korsda'))));
+                    } elseif ($korsdaParam) {
+                        $query->where('korsda', $korsdaParam);
                     } elseif (!empty($districtId)) {
                         // Petakan KORSDA terdekat jika district_id diberikan
                         $dist = District::find($districtId);
@@ -390,7 +434,7 @@ class SpatialCommodityController extends Controller
                         }
                     }
 
-                    $rows = $query->limit(600)->get([
+                    $rows = $query->limit(2500)->get([
                         'id', 'korsda', 'kategori_aset', 'nama_di', 'nama_objek', 'elevasi_mdpl', 'tipe_geometri',
                         DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
                     ]);
@@ -417,15 +461,64 @@ class SpatialCommodityController extends Controller
                     }
                     break;
 
-                // 4. Tutupan Lahan BIG (Ladang/Tegalan & Perkebunan)
+                // 4. Tutupan Lahan BIG (Ladang/Tegalan & Perkebunan - 1.732 Poligon)
                 case 'tutupan_big':
-                    $query = SpasialTutupanLahanBig::query();
-                    if (!empty($kategori)) {
-                        $query->where('kategori', strtolower(trim($kategori)));
+                    $bboxParam = $request->filled('bbox') ? (string) $request->input('bbox') : null;
+                    $katParam = !empty($kategori) ? strtolower(trim($kategori)) : null;
+
+                    // Opsi A2: Untuk overview global seluruh kabupaten (tanpa filter bbox/kecamatan),
+                    // lakukan simplifikasi ~15 meter + cache agar ringan di semua level zoom (~1.2 MB).
+                    if (!$bboxParam && empty($districtId)) {
+                        $cacheKey = 'tutupan_big_geojson_15m_v1_' . ($katParam ?: 'all');
+                        $rawPayload = Cache::rememberForever($cacheKey, function () use ($katParam) {
+                            $query = SpasialTutupanLahanBig::query();
+                            if ($katParam) {
+                                $query->where('kategori', $katParam);
+                            }
+
+                            $rows = $query->limit(2500)->get([
+                                'id', 'kategori', 'nama', 'remark', 'luas_ha', 'warna_hex',
+                                DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
+                            ]);
+
+                            $parts = [];
+                            foreach ($rows as $r) {
+                                $geom = is_string($r->geojson) ? json_decode($r->geojson, true) : $r->geojson;
+                                if (!$geom) {
+                                    continue;
+                                }
+
+                                $simplifiedGeom = $this->simplifyGeoJsonPolygon($geom, 0.000135, 5);
+                                if (!$simplifiedGeom) {
+                                    continue;
+                                }
+
+                                $propsJson = json_encode([
+                                    'layer' => 'tutupan_big',
+                                    'id' => $r->id,
+                                    'nama' => $r->nama,
+                                    'kategori' => $r->kategori,
+                                    'remark' => $r->remark,
+                                    'luas_ha' => (float)$r->luas_ha,
+                                    'warna_hex' => $r->warna_hex ?: ($r->kategori === 'ladang' ? '#D4A373' : '#2EC4B6'),
+                                ]);
+
+                                $parts[] = '{"type":"Feature","geometry":' . json_encode($simplifiedGeom) . ',"properties":' . $propsJson . '}';
+                            }
+
+                            return '{"type":"FeatureCollection","layer":"tutupan_big","count":' . count($parts) . ',"features":[' . implode(',', $parts) . ']}';
+                        });
+
+                        return JsonResponse::fromJsonString($rawPayload, 200);
                     }
 
-                    if ($request->filled('bbox')) {
-                        $bboxParts = array_map('floatval', explode(',', (string) $request->input('bbox')));
+                    $query = SpasialTutupanLahanBig::query();
+                    if ($katParam) {
+                        $query->where('kategori', $katParam);
+                    }
+
+                    if ($bboxParam) {
+                        $bboxParts = array_map('floatval', explode(',', $bboxParam));
                         if (count($bboxParts) === 4) {
                             // bbox = [west, south, east, north]
                             $query->whereRaw(
@@ -469,7 +562,7 @@ class SpatialCommodityController extends Controller
                         }
                     }
 
-                    $rows = $query->limit(500)->get([
+                    $rows = $query->limit(2500)->get([
                         'id', 'kategori', 'nama', 'remark', 'luas_ha', 'warna_hex',
                         DB::raw('COALESCE(ST_AsGeoJSON(geom), geojson) as geojson')
                     ]);
@@ -909,5 +1002,162 @@ class SpatialCommodityController extends Controller
             return 'PESANGGARAN';
         }
         return 'BANYUWANGI';
+    }
+
+    /**
+     * Simplifikasi GeoJSON Polygon/MultiPolygon dengan Douglas-Peucker (fallback mempertahankan poligon kecil).
+     */
+    protected function simplifyGeoJsonPolygon(array $geom, float $eps, int $precision): ?array
+    {
+        $type = $geom['type'] ?? '';
+        $coords = $geom['coordinates'] ?? null;
+        if (empty($coords)) {
+            return null;
+        }
+
+        $polyList = [];
+        if ($type === 'Polygon') {
+            $polyList[] = $coords;
+        } elseif ($type === 'MultiPolygon') {
+            $polyList = $coords;
+        } else {
+            return $geom;
+        }
+
+        $outPolys = [];
+        foreach ($polyList as $poly) {
+            $newPoly = [];
+            foreach ($poly as $ringIdx => $ring) {
+                $sr = $this->simplifyRing($ring, $eps, $precision);
+                if ($sr !== null) {
+                    $newPoly[] = $sr;
+                } elseif ($ringIdx === 0) {
+                    // Fallback jika poligon sangat kecil agar fitur tidak hilang
+                    $fb = $this->normalizeClosedRing($ring, $precision);
+                    if ($fb !== null) {
+                        $newPoly[] = $fb;
+                    } else {
+                        $newPoly = [];
+                        break;
+                    }
+                }
+            }
+            if (!empty($newPoly)) {
+                $outPolys[] = $newPoly;
+            }
+        }
+
+        if (empty($outPolys)) {
+            return null;
+        }
+
+        return count($outPolys) === 1
+            ? ['type' => 'Polygon', 'coordinates' => $outPolys[0]]
+            : ['type' => 'MultiPolygon', 'coordinates' => $outPolys];
+    }
+
+    private function simplifyRing(array $ring, float $eps, int $precision): ?array
+    {
+        $n = count($ring);
+        if ($n < 4) {
+            return null;
+        }
+
+        $mid = intdiv($n, 2);
+        $r1 = $this->douglasPeucker(array_slice($ring, 0, $mid + 1), $eps);
+        $r2 = $this->douglasPeucker(array_slice($ring, $mid), $eps);
+        array_pop($r1);
+
+        return $this->normalizeClosedRing(array_merge($r1, $r2), $precision);
+    }
+
+    private function normalizeClosedRing(array $pts, int $precision): ?array
+    {
+        $out = [];
+        foreach ($pts as $p) {
+            if (!is_array($p) || count($p) < 2) {
+                continue;
+            }
+            $pt = [round((float) $p[0], $precision), round((float) $p[1], $precision)];
+            $lastIdx = count($out) - 1;
+            if ($lastIdx < 0 || $out[$lastIdx][0] !== $pt[0] || $out[$lastIdx][1] !== $pt[1]) {
+                $out[] = $pt;
+            }
+        }
+
+        if (count($out) < 3) {
+            return null;
+        }
+
+        $first = $out[0];
+        $last = $out[count($out) - 1];
+        if ($first[0] !== $last[0] || $first[1] !== $last[1]) {
+            $out[] = $first;
+        }
+
+        return count($out) >= 4 ? $out : null;
+    }
+
+    private function douglasPeucker(array $pts, float $eps): array
+    {
+        $n = count($pts);
+        if ($n <= 2) {
+            return $pts;
+        }
+
+        $keep = array_fill(0, $n, false);
+        $keep[0] = true;
+        $keep[$n - 1] = true;
+        $stack = [[0, $n - 1]];
+
+        while (!empty($stack)) {
+            [$start, $end] = array_pop($stack);
+            if ($end - $start <= 1) {
+                continue;
+            }
+
+            $ax = (float) $pts[$start][0];
+            $ay = (float) $pts[$start][1];
+            $bx = (float) $pts[$end][0];
+            $by = (float) $pts[$end][1];
+            $dx = $bx - $ax;
+            $dy = $by - $ay;
+            $lenSq = ($dx * $dx) + ($dy * $dy);
+
+            $maxDist = 0.0;
+            $maxIdx = $start;
+
+            for ($i = $start + 1; $i < $end; $i++) {
+                $px = (float) $pts[$i][0];
+                $py = (float) $pts[$i][1];
+
+                if ($lenSq == 0.0) {
+                    $dist = hypot($px - $ax, $py - $ay);
+                } else {
+                    $t = max(0.0, min(1.0, (($px - $ax) * $dx + ($py - $ay) * $dy) / $lenSq));
+                    $dist = hypot($px - ($ax + $t * $dx), $py - ($ay + $t * $dy));
+                }
+
+                if ($dist > $maxDist) {
+                    $maxDist = $dist;
+                    $maxIdx = $i;
+                }
+            }
+
+            if ($maxDist > $eps) {
+                $keep[$maxIdx] = true;
+                $stack[] = [$start, $maxIdx];
+                $stack[] = [$maxIdx, $end];
+            }
+        }
+
+        $result = [];
+        for ($i = 0; $i < $n; $i++) {
+            if ($keep[$i]) {
+                $result[] = $pts[$i];
+            }
+        }
+
+        return $result;
     }
 }

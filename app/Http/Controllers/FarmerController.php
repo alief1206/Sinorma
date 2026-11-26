@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use App\Models\Farmer;
 use App\Http\Controllers\FuncController;
 
@@ -21,22 +22,28 @@ class FarmerController extends Controller
             return redirect()->route('test-login')->withErrors(['message' => 'Anda harus login terlebih dahulu']);
         }
 
-        $query = Farmer::with(['subdistrict.district', 'farmerGroup']);
+        // Hitung statistik agregat langsung di SQL agar tidak memuat ratusan ribu model Eloquent ke memori
+        $statsQuery = DB::table('farmers as f');
         if ($user && $user->role == '2' && !empty($user->id_district)) {
-            $query->whereHas('subdistrict.district', function ($q) use ($user) {
-                $q->where('id_district', $user->id_district);
-            });
+            $statsQuery->join('subdistricts as s', 's.id', '=', 'f.id_subdistrict')
+                ->where('s.id_district', $user->id_district);
         }
-        $farmers = $query->get();
+
+        $agg = $statsQuery->selectRaw("
+            COUNT(*) as total_petani,
+            COALESCE(SUM(f.land_area), 0) as total_luas_lahan,
+            SUM(CASE WHEN f.desil IN ('1', '2', '3', '4') THEN 1 ELSE 0 END) as total_dtsen,
+            COUNT(DISTINCT CASE WHEN f.farmer_group_id IS NOT NULL AND f.farmer_group_id != 0 THEN f.farmer_group_id END) as total_poktan
+        ")->first();
 
         $stats = [
-            'totalPetani'    => $farmers->count(),
-            'totalLuasLahan' => (float) $farmers->sum('land_area'),
-            'totalDtsen'     => $farmers->filter(fn($f) => !empty($f->desil) && in_array($f->desil, ['1', '2', '3', '4', 1, 2, 3, 4]))->count(),
-            'totalPoktan'    => $farmers->pluck('farmer_group_id')->filter()->unique()->count(),
+            'totalPetani'    => (int) ($agg->total_petani ?? 0),
+            'totalLuasLahan' => (float) ($agg->total_luas_lahan ?? 0),
+            'totalDtsen'     => (int) ($agg->total_dtsen ?? 0),
+            'totalPoktan'    => (int) ($agg->total_poktan ?? 0),
         ];
 
-        return view('dashboard.farmers', compact(['farmers', 'user', 'stats']));
+        return view('dashboard.farmers', compact(['user', 'stats']));
     }
 
 

@@ -32,15 +32,6 @@
 
 {{-- 2. HAPUS @push('script') LAMA, LALU GANTI DENGAN INI --}}
 @push('script')
-    <!-- Aset JS Plugin Fullscreen (Updated to jsDelivr) -->
-    <script src="https://cdn.jsdelivr.net/npm/leaflet-fullscreen/dist/Leaflet.fullscreen.min.js"></script>
-
-    <!-- Aset JS MarkerCluster -->
-    <script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
-
-    <!-- Aset Select2 JS -->
-    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
     <script>
         // Dictionary/Map untuk menampung layer cluster per program_id
         let programClusterGroups = {}; 
@@ -574,11 +565,10 @@
                     }
                 },
                 success: function (res) {
+                    $('#loading-overlay').fadeOut();
                     if (currentMapMode !== 'gap') {
                         return;
                     }
-
-                    $('#loading-overlay').fadeOut();
 
                     if (!res.data || res.data.length === 0) {
                         Swal.fire('Info', 'Tidak ada data boundary desa untuk filter ini.', 'info');
@@ -971,9 +961,8 @@
                     console.error('Error:', err);
                 },
                 success: function (res) {
-                    if (currentMapMode !== 'bantuan') return;
-
                     $('#loading-overlay').fadeOut();
+                    if (currentMapMode !== 'bantuan') return;
                     clearAllClusters(map);
 
                     masterHelpCluster.addTo(map);

@@ -597,6 +597,28 @@
                     </div>
                 </div>
 
+                <!-- Banner Status Error Live Satelit Copernicus CDSE -->
+                <div id="cdseErrorBanner" class="py-2 px-3 mb-0 d-none" style="font-size: 12px; background-color: #fef2f2; border-left: 4px solid #ef4444; border-bottom: 1px solid #fecaca; color: #7f1d1d; line-height: 1.5;">
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center" style="gap: 8px;">
+                        <div class="d-flex align-items-start" style="gap: 8px;">
+                            <i class="fas fa-exclamation-circle text-danger mt-1" style="font-size: 1.1rem;"></i>
+                            <div>
+                                <div class="font-weight-bold text-danger" id="cdseErrorTitle">Gagal Mengambil Data Live Satelit Copernicus CDSE</div>
+                                <div id="cdseErrorMessage" style="color: #7f1d1d;">-</div>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center flex-wrap" style="gap: 6px; flex-shrink: 0;">
+                            <button type="button" class="btn btn-xs btn-danger font-weight-bold shadow-sm" onclick="executeParcelAnalysis(true)">
+                                <i class="fas fa-redo mr-1"></i> Coba Lagi Live CDSE
+                            </button>
+                            <button type="button" class="btn btn-xs btn-outline-success font-weight-bold bg-white d-none" id="btnFallbackToDatabase" onclick="fallbackToDatabaseMode()">
+                                <i class="fas fa-database mr-1"></i> Pakai Database Bidang
+                            </button>
+                            <button type="button" class="btn btn-xs btn-light border text-muted" onclick="$('#cdseErrorBanner').addClass('d-none')" title="Tutup pesan">&times;</button>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Container Peta & Floating Live Coordinate Tracker -->
                 <div style="position: relative;">
                     <div id="mapCropDistribution"></div>
@@ -911,28 +933,78 @@
                             <div class="bg-white p-3 rounded border shadow-sm h-100">
                                 <span class="text-muted small font-weight-bold">🌾 Indikator Terkini</span>
                                 <div class="font-weight-bold text-primary mt-1" style="font-size: 0.92rem;" id="resParcelIndices">-</div>
-                                <small class="text-success font-weight-bold" id="resParcelWaterSignal">-</small>
+                                <small class="text-success font-weight-bold d-block" id="resParcelWaterSignal">-</small>
+                                <small class="text-muted d-block mt-1" id="resParcelFreshness" style="font-size: 10.5px;"></small>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Grafik Deret Waktu 5 Tahun -->
+                    <!-- Panel Status Tanam Aktual & Estimasi Panen (Saat Ini) -->
+                    <div class="bg-white p-3 rounded border shadow-sm mb-3" id="panelCurrentCropStatus" style="border-left: 4px solid #0284c7 !important;">
+                        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-2 pb-2 border-bottom" style="gap: 6px;">
+                            <h6 class="font-weight-bold text-dark mb-0 small">
+                                <i class="fas fa-seedling text-success mr-1"></i> Status Tanam Aktual &amp; Estimasi Tanam–Panen (Saat Ini)
+                            </h6>
+                            <span class="badge badge-info px-2 py-1" id="resCurrentCropBadge" style="font-size: 10px;">Deteksi Spektral</span>
+                        </div>
+
+                        <!-- Konten saat Mode Live Satelit CDSE Aktif -->
+                        <div id="panelCurrentCropLiveContent">
+                            <div class="row">
+                                <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+                                    <div class="text-muted" style="font-size: 11px; font-weight: 700;">KOMODITAS TERDETEKSI</div>
+                                    <div class="font-weight-bold text-dark mt-1" style="font-size: 0.92rem;" id="resCurrentCommodity">-</div>
+                                    <div class="text-muted mt-1" style="font-size: 10.5px; line-height: 1.35;" id="resCurrentRegionalRef"></div>
+                                </div>
+                                <div class="col-md-3 col-sm-6 mb-2 mb-md-0">
+                                    <div class="text-muted" style="font-size: 11px; font-weight: 700;">FASE &amp; UMUR ESTIMASI</div>
+                                    <div class="font-weight-bold text-primary mt-1" style="font-size: 0.92rem;" id="resCurrentPhase">-</div>
+                                    <div class="text-muted mt-1" style="font-size: 10.5px; line-height: 1.35;" id="resCurrentCycleNotes"></div>
+                                </div>
+                                <div class="col-md-3 col-sm-6 mb-2 mb-sm-0">
+                                    <div class="text-muted" style="font-size: 11px; font-weight: 700;">PERKIRAAN MULAI TANAM</div>
+                                    <div class="font-weight-bold text-success mt-1" style="font-size: 0.92rem;" id="resCurrentPlanting">-</div>
+                                    <div class="text-muted mt-1" style="font-size: 10.5px;">Dihitung dari titik balik kurva aktual</div>
+                                </div>
+                                <div class="col-md-3 col-sm-6">
+                                    <div class="text-muted" style="font-size: 11px; font-weight: 700;">PERKIRAAN PANEN</div>
+                                    <div class="font-weight-bold text-warning mt-1" style="font-size: 0.92rem; color: #b45309 !important;" id="resCurrentHarvest">-</div>
+                                    <div class="text-muted mt-1" style="font-size: 10.5px;">Estimasi siklus biologis komoditas</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Konten saat Mode Database Bidang Fisik (Statis) -->
+                        <div id="panelCurrentCropDatabaseNotice" class="d-none">
+                            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center" style="gap: 8px;">
+                                <div class="small text-muted" style="line-height: 1.45;">
+                                    <i class="fas fa-info-circle text-info mr-1"></i>
+                                    Anda sedang melihat profil riwayat <strong>Database Bidang Fisik (Statis)</strong>. Untuk mengecek <strong>tanaman aktif hari ini, umur HST, perkiraan mulai tanam &amp; jadwal panen aktual</strong> di lahan ini, jalankan pemindaian Live Satelit Sentinel-2.
+                                </div>
+                                <button type="button" class="btn btn-xs btn-primary font-weight-bold shadow-sm flex-shrink-0" onclick="reanalyzeFromModalWithLiveCdse()">
+                                    <i class="fas fa-satellite mr-1"></i> Cek Tanaman Saat Ini (Live CDSE)
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Grafik Deret Waktu -->
                     <div class="bg-white p-3 rounded border shadow-sm mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h6 class="font-weight-bold text-dark mb-0 small">
+                            <h6 class="font-weight-bold text-dark mb-0 small" id="parcelChartTitle">
                                 <i class="fas fa-wave-square text-success mr-1"></i> Fluktuasi Spektral Deret Waktu 5 Tahun (NDVI vs LSWI)
                             </h6>
-                            <span class="badge badge-light border text-muted" style="font-size: 10px;">Resolusi 10m &bull; Sentinel-2 MSI</span>
+                            <span class="badge badge-light border text-muted" id="parcelChartSubtitle" style="font-size: 10px;">Resolusi 10m &bull; Sentinel-2 MSI</span>
                         </div>
                         <div style="height: 220px; position: relative;">
                             <canvas id="parcelNdviChart"></canvas>
                         </div>
                     </div>
 
-                    <!-- Tabel Matriks 5 Tahun: "Lahanku Tanam Apa" -->
+                    <!-- Tabel Matriks Musim Tanam: "Lahanku Tanam Apa" -->
                     <div class="bg-white p-3 rounded border shadow-sm mb-3">
                         <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h6 class="font-weight-bold text-dark mb-0 small">
+                            <h6 class="font-weight-bold text-dark mb-0 small" id="parcelHistoryTitle">
                                 <i class="fas fa-calendar-alt text-primary mr-1"></i> Matriks Riwayat Musim Tanam 5 Tahun ("Lahanku Tanam Apa")
                             </h6>
                             <span class="small text-muted font-italic">MT1: Rendengan &bull; MT2: Gadu 1 &bull; MT3: Kemarau</span>
@@ -1818,6 +1890,14 @@
 
         $('#lblDrawnArea').text(`${areaHa} Ha (${Math.round(areaM2).toLocaleString('id-ID')} m²)`);
         $('#badgeDrawnArea').removeClass('d-none');
+        $('#cdseErrorBanner').addClass('d-none');
+
+        const isAreaTooLarge = (areaM2 / 10000) > 1000;
+        const areaWarningHtml = isAreaTooLarge
+            ? `<div style="font-size: 10.5px; color: #991b1b; margin-bottom: 6px; background: #fef2f2; padding: 4px 6px; border-radius: 4px; border: 1px solid #fecaca;">
+                    <i class="fas fa-exclamation-triangle mr-1"></i> <strong>Luas &gt; 1.000 Ha:</strong> Terlalu besar untuk kueri Live Satelit petak. Perkecil batas poligon.
+               </div>`
+            : '';
 
         // Bind popup informatif pada poligon yang digambar
         const isLive = (currentEngineMode === 'live');
@@ -1827,11 +1907,12 @@
                     <span><i class="fas fa-draw-polygon mr-1"></i> Poligon Lahan Terpilih</span>
                 </div>
                 <div style="margin-bottom: 3px;">
-                    <strong>Luas:</strong> <span class="text-success font-weight-bold">${areaHa} Ha</span> (${Math.round(areaM2).toLocaleString('id-ID')} m²)
+                    <strong>Luas:</strong> <span class="${isAreaTooLarge ? 'text-danger' : 'text-success'} font-weight-bold">${areaHa} Ha</span> (${Math.round(areaM2).toLocaleString('id-ID')} m²)
                 </div>
                 <div style="font-size: 11px; color: #64748b; margin-bottom: 6px;">
                     <strong>Centroid:</strong> ${cLat}, ${cLng}
                 </div>
+                ${areaWarningHtml}
 
                 <!-- Pilihan Engine Satelit di Box Putih (Popup) -->
                 <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 8px; margin-bottom: 8px;">
@@ -2057,6 +2138,7 @@
         $('#lblRunAnalysis').html(loadingMsg);
         btnMain.prop('disabled', true);
         btnDrop.prop('disabled', true);
+        $('#cdseErrorBanner').addClass('d-none');
 
         if (popupLbl.length) {
             popupLbl.html(loadingMsg);
@@ -2084,10 +2166,11 @@
                 }
 
                 if (res.success && res.data) {
+                    $('#cdseErrorBanner').addClass('d-none');
                     currentParcelAnalysisData = res.data;
                     showParcelAnalysisModal(res);
                 } else {
-                    alert(res.message || 'Gagal memproses analisis spektral satelit.');
+                    showCdseErrorBanner(res.message || 'Gagal memproses analisis spektral satelit.', res.can_fallback_database);
                 }
             },
             error: function(xhr) {
@@ -2100,10 +2183,32 @@
                     popupBtn.prop('disabled', false);
                 }
 
-                const msg = xhr.responseJSON ? xhr.responseJSON.message : 'Terjadi gangguan jaringan saat memanggil satelit.';
-                alert(msg);
+                const resp = xhr.responseJSON || {};
+                const msg = resp.message || 'Terjadi gangguan jaringan saat memanggil satelit Copernicus CDSE.';
+                showCdseErrorBanner(msg, !!resp.can_fallback_database);
             }
         });
+    }
+
+    function showCdseErrorBanner(message, canFallbackToDb = false) {
+        exitMapFullscreenIfActive();
+        $('#cdseErrorMessage').text(message);
+        if (canFallbackToDb) {
+            $('#btnFallbackToDatabase').removeClass('d-none');
+        } else {
+            $('#btnFallbackToDatabase').addClass('d-none');
+        }
+        $('#cdseErrorBanner').removeClass('d-none');
+        const el = document.getElementById('cdseErrorBanner');
+        if (el) {
+            el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+    }
+
+    function fallbackToDatabaseMode() {
+        $('#cdseErrorBanner').addClass('d-none');
+        setEngineMode('default');
+        executeParcelAnalysis(false);
     }
 
     // Cegah menu dropdown engine terpotong di tepi kiri/kanan saat wrapping toolbar
@@ -2152,6 +2257,44 @@
             $('#resParcelWaterSignal').html('<i class="fas fa-sun text-warning"></i> Bebas Genangan (Kering / Mulsa)');
         }
 
+        // 2b. Freshness citra satelit & Panel Status Tanam Aktual
+        const freshness = d.data_freshness || null;
+        if (freshness && freshness.latest_date_formatted) {
+            const staleBadge = freshness.is_cloud_stale
+                ? `<span class="text-warning font-weight-bold"><i class="fas fa-cloud"></i> Tertutup awan ${freshness.days_ago} hr terakhir (citra terakhir: ${freshness.latest_date_formatted})</span>`
+                : `<i class="fas fa-clock text-primary"></i> Citra bersih terakhir: <strong>${freshness.latest_date_formatted}</strong> (${freshness.days_ago} hr lalu)`;
+            $('#resParcelFreshness').html(staleBadge);
+        } else {
+            $('#resParcelFreshness').html('<i class="fas fa-database"></i> Data profil historis wilayah');
+        }
+
+        const curr = d.current_crop_status || null;
+        if (d.is_live_satellite && curr) {
+            $('#panelCurrentCropLiveContent').removeClass('d-none');
+            $('#panelCurrentCropDatabaseNotice').addClass('d-none');
+            $('#resCurrentCropBadge').text(curr.confidence_badge || 'Observasi Live Sentinel-2').removeClass('badge-secondary').addClass('badge-info');
+            $('#resCurrentCommodity').text(curr.detected_commodity || '-');
+            $('#resCurrentRegionalRef').text(curr.regional_reference || '');
+            $('#resCurrentPhase').text(curr.growth_phase || '-');
+            $('#resCurrentCycleNotes').text(curr.cycle_notes || '');
+            $('#resCurrentPlanting').text(curr.planting_date_label || '-');
+            $('#resCurrentHarvest').text(curr.harvest_window_label || '-');
+        } else {
+            $('#panelCurrentCropLiveContent').addClass('d-none');
+            $('#panelCurrentCropDatabaseNotice').removeClass('d-none');
+            $('#resCurrentCropBadge').text('Mode Database Bidang (Statis)').removeClass('badge-info').addClass('badge-secondary');
+        }
+
+        if (freshness && freshness.total_observations) {
+            $('#parcelChartTitle').html('<i class="fas fa-wave-square text-success mr-1"></i> Fluktuasi Spektral Deret Waktu 4 Tahun (NDVI vs LSWI)');
+            $('#parcelHistoryTitle').html('<i class="fas fa-calendar-alt text-primary mr-1"></i> Matriks Riwayat Musim Tanam 4 Tahun ("Lahanku Tanam Apa")');
+            $('#parcelChartSubtitle').html(`Resolusi ~${freshness.pixel_size_m || 10}m &bull; ${freshness.total_observations} observasi bebas awan (${freshness.first_date} s/d ${freshness.latest_date})`);
+        } else {
+            $('#parcelChartTitle').html('<i class="fas fa-wave-square text-success mr-1"></i> Fluktuasi Spektral Deret Waktu 5 Tahun (NDVI vs LSWI)');
+            $('#parcelHistoryTitle').html('<i class="fas fa-calendar-alt text-primary mr-1"></i> Matriks Riwayat Musim Tanam 5 Tahun ("Lahanku Tanam Apa")');
+            $('#parcelChartSubtitle').html('Resolusi 10m &bull; Model Sentinel-2 MSI');
+        }
+
         // 3. Render Tabel Matriks 5 Tahun
         const tbody = $('#parcelHistoryTableBody');
         tbody.empty();
@@ -2195,7 +2338,7 @@
         renderParcelChart(d.chart_timeline || []);
 
         // 7. Tampilkan Tombol Uji Ulang via Live Satelit jika hasil dari cache database
-        if (res.source === 'database_parcels') {
+        if (res.mode === 'CACHE_BIDANG_FISIK') {
             $('#modalReanalyzeLiveBox').removeClass('d-none');
         } else {
             $('#modalReanalyzeLiveBox').addClass('d-none');

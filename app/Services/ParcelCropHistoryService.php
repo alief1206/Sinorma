@@ -41,6 +41,20 @@ class ParcelCropHistoryService
     ];
 
     /**
+     * Ambil profil tipologi pertanian kecamatan sebagai referensi konteks wilayah.
+     */
+    public function getDistrictProfile(string $districtName): array
+    {
+        return $this->districtProfiles[$districtName] ?? [
+            'cluster'       => 'padi_irigasi',
+            'horti_main'    => 'Cabai & Sayuran',
+            'subsektor'     => 'Pangan',
+            'dominant_mt2'  => 'Padi Sawah (Gadu)',
+            'dominant_mt3'  => 'Palawija (Jagung)',
+        ];
+    }
+
+    /**
      * Hitung centroid dan estimasi luas (Ha & m²) dari poligon GeoJSON.
      */
     public function calculateGeometryMeta(array $coordinates): array
