@@ -97,7 +97,7 @@ class ProgramController extends Controller
             'name' => 'required|string|max:255',
             'status' => 'required|array|min:1',
             'status.*' => 'required|string|max:100',
-            'color' => 'required|string|max:7',
+            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'year' => 'nullable|integer|min:1900|max:2100',
         ]);
 
@@ -171,7 +171,7 @@ class ProgramController extends Controller
             'name' => 'required|string|max:255',
             'status' => 'required|array|min:1',
             'status.*' => 'required|string|max:100',
-            'color' => 'required|string|max:7',
+            'color' => ['required', 'string', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'year' => 'nullable|integer|min:1900|max:2100',
         ]);
 

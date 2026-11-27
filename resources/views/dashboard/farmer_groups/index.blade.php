@@ -1461,8 +1461,23 @@ $(document).ready(function() {
         });
     }
 
+    // Modul Input Koordinat Pintar (Shareloc WA / DMS / UTM / Foto EXIF+OCR / GPS)
+    if (typeof SinormaCoordHelper !== 'undefined' && $('#poktanSmartCoordContainer').length) {
+        window.poktanSmartCoordWidget = SinormaCoordHelper.mountSmartCoordInput({
+            container: '#poktanSmartCoordContainer',
+            coordInput: '#input-poktan-coordinate',
+            pasteScopeSelector: '#add-farmer-group-modal',
+            apiEndpoint: "{{ url('/api/coordinate/resolve-link') }}",
+            onCoordinateChange: function () {
+                verifyCoordinateBoundary();
+            }
+        });
+    }
+
     // Event listener: saat mengetik koordinat (debounced 350ms)
     $(document).on('input propertychange', '#input-poktan-coordinate', function () {
+        const raw = ($(this).val() || '').trim();
+        if (/https?:\/\/|°|UTM|TM-?3/i.test(raw)) return;
         clearTimeout(checkCoordTimeout);
         checkCoordTimeout = setTimeout(verifyCoordinateBoundary, 350);
     });
@@ -1486,6 +1501,7 @@ $(document).ready(function() {
             $('#input-poktan-coordinate').css({ 'border-color': '', 'border-width': '', 'background-color': '' });
             $('#coord-feedback-msg').hide().empty();
             $('#coord-status-indicator-addon').hide();
+            if (window.poktanSmartCoordWidget) window.poktanSmartCoordWidget.reset();
             $('#btn-submit-poktan').text('Simpan');
         },
 
@@ -1497,6 +1513,7 @@ $(document).ready(function() {
             $('#form-add-farmer-group [name=gapoktan]').val(data.gapoktan);
             $('#form-add-farmer-group [name=subsektor]').val(data.subsektor);
             $('#form-add-farmer-group [name=address]').val(data.address);
+            if (window.poktanSmartCoordWidget) window.poktanSmartCoordWidget.reset();
             
             // Jika koordinat berasal dari fallback Balai Desa (belum disurvei mandiri poktan), kosongkan agar user isi koordinat presisi
             const customCoord = (data.has_custom_coordinate && data.raw_coordinate) ? data.raw_coordinate : (
@@ -1510,8 +1527,12 @@ $(document).ready(function() {
             setTimeout(verifyCoordinateBoundary, 250);
         },
 
-        submit: function () {
+        submit: async function () {
             const $form = $('#form-add-farmer-group');
+            const rawCoord = ($form.find('[name=coordinate]').val() || '').trim();
+            if (rawCoord && window.poktanSmartCoordWidget && !/^[-+]?\d{1,2}\.\d+,\s*[-+]?\d{1,3}\.\d+$/.test(rawCoord)) {
+                await window.poktanSmartCoordWidget.parseInput(rawCoord, false);
+            }
             const data = {
                 name: $form.find('[name=name]').val(),
                 gapoktan: $form.find('[name=gapoktan]').val(),

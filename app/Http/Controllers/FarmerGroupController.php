@@ -28,6 +28,13 @@ class FarmerGroupController extends Controller
         // Tambahkan withCount('farmers') untuk menghitung otomatis via relasi FK 'farmers'
         $query = FarmerGroup::with('subdistrict.district')->withCount('farmers');
 
+        $authUser = $request->user() ?: FuncController::getUser();
+        if ($authUser && (int) $authUser->role === 2 && !empty($authUser->id_district)) {
+            $query->whereHas('subdistrict', function ($q) use ($authUser) {
+                $q->where('id_district', $authUser->id_district);
+            });
+        }
+
         if ($request->has('id_subdistricts') && $request->id_subdistricts != '') {
             $subIds = array_filter(array_map('intval', explode(',', $request->id_subdistricts)));
             if (!empty($subIds)) {
@@ -241,6 +248,17 @@ class FarmerGroupController extends Controller
             ], 422);
         }
 
+        if ($authUser && (int) $authUser->role === 2 && !empty($authUser->id_district)) {
+            $targetSub = DB::table('subdistricts')->where('id', (int) $request->id_subdistrict)->first();
+            if (!$targetSub || (int) $targetSub->id_district !== (int) $authUser->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak dapat memindahkan kelompok tani ke desa di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
+        }
+
         // Normalisasi juga petani.farmer_group yang menggunakan nama ini
         $newName = ucwords(strtolower($request->name));
         $oldName = $group->name;
@@ -426,6 +444,11 @@ class FarmerGroupController extends Controller
         $query = DB::table('farmer_groups as fg')
             ->leftJoin('subdistricts as sd', 'sd.id', '=', 'fg.id_subdistrict')
             ->leftJoin('farmers as f', 'f.farmer_group_id', '=', 'fg.id');
+
+        $authUser = $request->user() ?: FuncController::getUser();
+        if ($authUser && (int) $authUser->role === 2 && !empty($authUser->id_district)) {
+            $query->where('sd.id_district', $authUser->id_district);
+        }
 
         if (!empty($subIds)) {
             $query->whereIn('fg.id_subdistrict', $subIds);

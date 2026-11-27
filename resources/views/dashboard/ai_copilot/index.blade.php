@@ -1944,10 +1944,23 @@
         return tables.join('');
     }
 
+    function escapeHtmlCopilot(text) {
+        if (text === null || text === undefined) return '';
+        return String(text)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
     function formatMarkdown(text) {
         if (!text) return '';
+        // 0. Escape HTML terlebih dahulu untuk mencegah XSS dari output AI / Prompt Injection
+        const safeText = escapeHtmlCopilot(text);
+
         // 1. Render Markdown Tables terlebih dahulu
-        let withTables = parseMarkdownTables(text);
+        let withTables = parseMarkdownTables(safeText);
 
         // 2. Kamus Badge Sumber Data Faktual
         const dsBadges = {
@@ -1961,7 +1974,7 @@
 
         // 3. Format struktur tipografi markdown
         let out = withTables
-            .replace(/^>\s+(.*)$/gm, '<div class="p-2 mb-2 bg-light border-left" style="border-left: 3px solid #059669 !important; border-radius: 4px; font-size: 0.8rem; color: #475569;">$1</div>')
+            .replace(/^&gt;\s+(.*)$/gm, '<div class="p-2 mb-2 bg-light border-left" style="border-left: 3px solid #059669 !important; border-radius: 4px; font-size: 0.8rem; color: #475569;">$1</div>')
             .replace(/#### (.*?)(?:\n|$)/g, '<h6 class="font-weight-bold text-dark mt-3 mb-1" style="font-size:0.83rem; color:#475569;"><i class="fas fa-caret-right text-success mr-1"></i>$1</h6>')
             .replace(/### (.*?)(?:\n|$)/g, '<h6 class="font-weight-bold text-dark mt-3 mb-1" style="font-size:0.88rem; color:#0f766e;">$1</h6>')
             .replace(/## (.*?)(?:\n|$)/g, '<h5 class="font-weight-bold text-dark mt-3 mb-2" style="font-size:0.95rem; color:#1e293b;">$1</h5>')
@@ -2008,11 +2021,11 @@
         }
 
         if (found) {
-            container.innerHTML = `<div class="verdict-callout verdict-${found.type}">
+            container.innerHTML = `<div class="verdict-callout verdict-${escapeHtmlCopilot(found.type)}">
                 <span class="verdict-icon">${found.icon}</span>
                 <div>
-                    <span class="verdict-label">${found.label}</span>
-                    <div class="verdict-text">${found.text}</div>
+                    <span class="verdict-label">${escapeHtmlCopilot(found.label)}</span>
+                    <div class="verdict-text">${escapeHtmlCopilot(found.text)}</div>
                 </div>
             </div>`;
             container.classList.remove('d-none');
@@ -2161,7 +2174,7 @@
 
         // Meta Info
         document.getElementById('res-title').textContent = data.title || 'Rekomendasi Kebijakan Spasial';
-        document.getElementById('res-period').innerHTML = `<strong>Komoditas:</strong> ${data.commodity || 'Jagung'} | <strong>Target:</strong> ${data.target_period || 'Desember 2026'}`;
+        document.getElementById('res-period').innerHTML = `<strong>Komoditas:</strong> ${escapeHtmlCopilot(data.commodity || 'Jagung')} | <strong>Target:</strong> ${escapeHtmlCopilot(data.target_period || 'Desember 2026')}`;
         // Engine Badge
         const badgeEl = document.getElementById('res-engine-badge');
         if (data.source === 'gemini_deep_reasoning' || data.is_deep_reasoning) {
@@ -2190,21 +2203,21 @@
                 const meta = data.deep_reasoning_metadata;
                 let stepsHtml = '';
                 if (meta.investigation_steps && Array.isArray(meta.investigation_steps)) {
-                    stepsHtml = meta.investigation_steps.map(s => `<li>${s}</li>`).join('');
+                    stepsHtml = meta.investigation_steps.map(s => `<li>${escapeHtmlCopilot(s)}</li>`).join('');
                 }
                 const toolBadge = meta.selected_tool 
-                    ? `<span class="badge badge-pill badge-success ml-2 font-weight-normal py-1 px-2" style="font-size:0.68rem; background: #047857;"><i class="fas fa-terminal mr-1"></i>Tool: ${meta.selected_tool} (${meta.db_records_count || 0} Data MySQL)</span>` 
+                    ? `<span class="badge badge-pill badge-success ml-2 font-weight-normal py-1 px-2" style="font-size:0.68rem; background: #047857;"><i class="fas fa-terminal mr-1"></i>Tool: ${escapeHtmlCopilot(meta.selected_tool)} (${parseInt(meta.db_records_count || 0, 10)} Data MySQL)</span>` 
                     : '';
 
                 trailContent.innerHTML = `
                     <div class="row">
                         <div class="col-md-7 mb-2">
                             <strong class="text-purple" style="color: #6b21a8;"><i class="fas fa-bullseye mr-1"></i> Fokus Investigasi & Tool Database:</strong>
-                            <div class="font-weight-bold text-dark mt-1">${meta.reasoning_focus || '-'}${toolBadge}</div>
+                            <div class="font-weight-bold text-dark mt-1">${escapeHtmlCopilot(meta.reasoning_focus || '-')}${toolBadge}</div>
                         </div>
                         <div class="col-md-5 mb-2">
                             <strong class="text-purple" style="color: #6b21a8;"><i class="fas fa-lightbulb mr-1"></i> Penalaran Hipotesis:</strong>
-                            <div class="text-muted mt-1" style="font-size:0.78rem;">${meta.preliminary_hypothesis || '-'}</div>
+                            <div class="text-muted mt-1" style="font-size:0.78rem;">${escapeHtmlCopilot(meta.preliminary_hypothesis || '-')}</div>
                         </div>
                     </div>
                     <div class="mt-2 pt-2 border-top">
@@ -2244,7 +2257,7 @@
         dataEl && dataEl.classList.add('d-none');
 
         // Ground Truth Warning
-        document.getElementById('ground-truth-text').innerHTML = (data.ground_truth_warning || '').replace(/\n/g, '<br>');
+        document.getElementById('ground-truth-text').innerHTML = escapeHtmlCopilot(data.ground_truth_warning || '').replace(/\n/g, '<br>');
 
         // Render Timeline Scene Cards
         const sceneList = document.getElementById('scene-cards-list');

@@ -35,8 +35,7 @@ class CopernicusCdseService
 
         return Cache::remember('cdse_oauth_token_' . substr(md5($this->clientId), 0, 8), 1500, function () {
             try {
-                $response = Http::withoutVerifying()
-                    ->asForm()
+                $response = Http::asForm()
                     ->timeout(12)
                     ->post($this->tokenUrl, [
                         'grant_type'    => 'client_credentials',
@@ -204,8 +203,7 @@ EOD;
         ];
 
         try {
-            $response = Http::withoutVerifying()
-                ->withToken($token)
+            $response = Http::withToken($token)
                 ->timeout(45)
                 ->post($this->statUrl, $payload);
 

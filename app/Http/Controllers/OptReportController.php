@@ -301,6 +301,14 @@ class OptReportController extends Controller
      */
     public function triggerAi(Request $request, PestAiService $aiService)
     {
+        $authUser = $request->user() ?: FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya Administrator Kabupaten yang berwenang menjalankan analisis AI.',
+            ], 403);
+        }
+
         $year = $request->get('year') ? (int)$request->get('year') : null;
         $month = $request->get('month') ? (int)$request->get('month') : null;
 
@@ -313,9 +321,10 @@ class OptReportController extends Controller
                 'data' => $result,
             ]);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Error OptReportController@triggerAi: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menjalankan analisis AI: ' . $e->getMessage(),
+                'message' => 'Gagal menjalankan analisis AI. Silakan coba beberapa saat lagi.',
             ], 500);
         }
     }
@@ -323,15 +332,24 @@ class OptReportController extends Controller
     /**
      * Endpoint Sinkronisasi Ramalan Cuaca Agroklimat 14 Hari (Open-Meteo)
      */
-    public function syncWeather(OpenMeteoService $weatherService)
+    public function syncWeather(Request $request, OpenMeteoService $weatherService)
     {
+        $authUser = $request->user() ?: FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya Administrator Kabupaten yang berwenang menyinkronkan data cuaca.',
+            ], 403);
+        }
+
         try {
             $res = $weatherService->syncDistrictForecasts(14);
             return response()->json($res);
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Error OptReportController@syncWeather: ' . $e->getMessage());
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menarik data cuaca: ' . $e->getMessage()
+                'message' => 'Gagal menarik data cuaca dari layanan eksternal.'
             ], 500);
         }
     }

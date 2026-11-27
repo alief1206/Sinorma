@@ -23,13 +23,14 @@ class EmployeeController extends Controller
         }
 
         $total_data = $produk->count();
-        $length = intval(isset($request->length) ? $request->length : 0);
-        $start = intval(isset($request->start) ? $request->start : 0);
+        $rawLength = intval(isset($request->length) ? $request->length : 0);
+        $start = max(0, intval(isset($request->start) ? $request->start : 0));
 
         $produk = $produk->orderBy("name", "asc");
         if (!isset($request->length) || !isset($request->start)) {
-            $produk = $produk->get();
+            $produk = $produk->limit(500)->get();
         } else {
+            $length = max(1, min($rawLength > 0 ? $rawLength : 10, 250));
             $produk = $produk->skip($start)->take($length)->get();
         }
         
@@ -64,9 +65,13 @@ class EmployeeController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'name' => 'required',
-            'email' => 'unique:users',
-            'password' => 'required',
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|min:8|regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/',
+            'role' => 'nullable|in:1,2',
+            'id_district' => 'nullable|integer|exists:districts,id',
+        ], [
+            'password.regex' => 'Kata sandi minimal 8 karakter dan wajib mengandung huruf besar, huruf kecil, serta angka.',
         ]);
 
         if ($validator->fails()) {
@@ -151,9 +156,13 @@ class EmployeeController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'name' => 'required',
+            'name' => 'required|string|max:255',
             'email' => 'required|email|unique:users,email,' . $id,
-            'password' => 'nullable|min:6', 
+            'password' => 'nullable|min:8|regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/',
+            'role' => 'nullable|in:1,2',
+            'id_district' => 'nullable|integer|exists:districts,id',
+        ], [
+            'password.regex' => 'Kata sandi minimal 8 karakter dan wajib mengandung huruf besar, huruf kecil, serta angka.',
         ]);
 
         if ($validator->fails()) {
@@ -164,19 +173,28 @@ class EmployeeController extends Controller
             ], 422);
         }
 
+        $oldRole = (int) $employee->role;
+        $newRole = (int) $request->input('role', $employee->role);
+
         $data = [
             'name' => ucwords($request->input('name', $employee->name)),
             'email' => $request->input('email', $employee->email),
-            'role' => $request->input('role', $employee->role),
+            'role' => $newRole,
             'kategori_jabatan' => $request->input('kategori_jabatan', $employee->kategori_jabatan ?: 'Penyuluh Pertanian (PPL)'),
             'id_district' => $request->input('id_district', $employee->id_district),
         ];
 
+        $shouldRevokeTokens = ($oldRole !== $newRole);
         if ($request->filled('password')) {
-            $data['password'] = bcrypt($request->password); 
+            $data['password'] = bcrypt($request->password);
+            $shouldRevokeTokens = true;
         }
 
         $employee->update($data);
+
+        if ($shouldRevokeTokens) {
+            $employee->tokens()->delete();
+        }
 
         // LOGIKA BARU SAAT UPDATE: 
         // Kosongkan dulu user_id lama dari desa-desa yang pernah dipegang pegawai ini sebelumnya
@@ -267,9 +285,10 @@ class EmployeeController extends Controller
                 'data' => null
             ], 200);
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal mengimpor pegawai: ' . $e->getMessage());
             return response()->json([
                 'status' => false,
-                'message' => 'Gagal mengimpor data: ' . $e->getMessage(),
+                'message' => 'Gagal mengimpor data pegawai. Silakan periksa format berkas Excel Anda.',
                 'data' => null
             ], 500);
         }

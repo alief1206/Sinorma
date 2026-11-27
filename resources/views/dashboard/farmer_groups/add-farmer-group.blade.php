@@ -61,16 +61,17 @@
                     </div>
 
                     <div class="form-group row mb-3">
-                        <label for="coordinate" class="col-sm-3 col-form-label">Koordinat</label>
+                        <label for="input-poktan-coordinate" class="col-sm-3 col-form-label">Koordinat</label>
                         <div class="col-sm-9">
                             <div class="input-group">
-                                <input type="text" id="input-poktan-coordinate" name="coordinate" class="form-control" placeholder="Contoh: -8.463210, 114.175430" autocomplete="off" style="transition: border-color .2s ease, background-color .2s ease;">
+                                <input type="text" id="input-poktan-coordinate" name="coordinate" class="form-control" placeholder="Contoh: -8.463210, 114.175430 atau tempel link Shareloc WA" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" style="transition: border-color .2s ease, background-color .2s ease;">
                                 <div class="input-group-append" id="coord-status-indicator-addon" style="display: none;">
                                     <span class="input-group-text py-0 px-2" id="coord-status-icon" style="background: transparent;"></span>
                                 </div>
                             </div>
                             <div id="coord-feedback-msg" class="mt-1 small font-weight-bold" style="display: none; transition: all .2s ease;"></div>
-                            <small class="text-muted d-block mt-1">Format: Latitude, Longitude (opsional). Sistem akan memverifikasi kesesuaian batas desa secara otomatis.</small>
+                            <small class="text-muted d-block mt-1">Opsional. Mendukung LatLng, DMS, UTM/TM-3&deg;, Link Shareloc WA, baca foto GPS/OpenCamera, atau GPS perangkat. Sistem memverifikasi batas desa otomatis.</small>
+                            <div id="poktanSmartCoordContainer"></div>
                         </div>
                     </div>
 

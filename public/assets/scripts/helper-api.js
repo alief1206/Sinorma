@@ -4,9 +4,18 @@ function apiRequest(method, url, data, onSuccess, onError = function(){}) {
     let headers = {};
 
     try {
-        headers = { Authorization: getAuthorization() };
+        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        if (csrfMeta && csrfMeta.getAttribute('content')) {
+            headers['X-CSRF-TOKEN'] = csrfMeta.getAttribute('content');
+        }
+        if (typeof getAuthorization === 'function') {
+            const authHeader = getAuthorization();
+            if (authHeader) {
+                headers['Authorization'] = authHeader;
+            }
+        }
     } catch (error) {
-        // Jika terjadi error saat mengambil authorization, biarkan headers kosong
+        // Abaikan jika header tambahan tidak tersedia
     }
 
     // Cek jika data sudah berupa FormData
@@ -46,6 +55,7 @@ function apiRequest(method, url, data, onSuccess, onError = function(){}) {
         url: url,
         type: method,
         headers: headers,
+        xhrFields: { withCredentials: true },
         data: method === 'GET' ? null : formData,
         processData: false,
         contentType: contentType

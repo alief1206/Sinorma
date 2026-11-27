@@ -341,7 +341,7 @@ KEMBALIKAN HANYA FORMAT JSON VALID TANPA MARKDOWN BACKTICKS DENGAN SKEMA:
             }
 
             try {
-                $res = Http::withoutVerifying()->timeout(30)->post($url, $payload);
+                $res = Http::timeout(30)->post($url, $payload);
                 if ($res->successful()) {
                     $response = $res;
                     break;

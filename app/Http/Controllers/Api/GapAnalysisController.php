@@ -318,11 +318,11 @@ class GapAnalysisController extends Controller
             ], 200);
 
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal menghitung gap analysis: ' . $e->getMessage());
             return response()->json([
                 'status'  => false,
-                'message' => 'Gagal menghitung gap analysis: ' . $e->getMessage(),
+                'message' => 'Gagal menghitung gap analysis.',
                 'data'    => [],
-                'trace'   => config('app.debug') ? $e->getTraceAsString() : null,
             ], 500);
         }
     }

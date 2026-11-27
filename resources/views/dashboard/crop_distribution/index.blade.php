@@ -569,12 +569,12 @@
                     </div>
                 </div>
 
-                <!-- Input Box Jump Koordinat (Collapsible) -->
+                <!-- Input Box Jump Koordinat Pintar (Collapsible) -->
                 <div id="jumpCoordinateBar" class="p-2 border-bottom d-none" style="background-color: #f8fafc; color: #1e293b;">
                     <div class="d-flex flex-wrap align-items-center justify-content-between" style="gap: 8px;">
                         <div class="d-flex flex-wrap align-items-center flex-grow-1" style="gap: 8px;">
-                            <span class="small font-weight-bold" style="color: #0f172a;"><i class="fas fa-crosshairs text-danger mr-1"></i> Ketik Koordinat:</span>
-                            <input type="text" id="inputJumpCoords" class="form-control form-control-sm" placeholder="Contoh: -8.351234, 114.254123" style="max-width: 280px; font-weight: 500;" onkeypress="if(event.key==='Enter') jumpToCoordinate()">
+                            <label for="inputJumpCoords" class="small font-weight-bold mb-0" style="color: #0f172a;"><i class="fas fa-crosshairs text-danger mr-1"></i> Koordinat / Link Shareloc:</label>
+                            <input type="text" id="inputJumpCoords" class="form-control form-control-sm" placeholder="LatLng, DMS, UTM, TM-3°, atau link Shareloc WA..." style="max-width: 340px; font-weight: 500;" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="search">
                             <button type="button" class="btn btn-xs btn-primary font-weight-bold shadow-sm" onclick="jumpToCoordinate()">
                                 <i class="fas fa-search-location mr-1"></i> Lompat
                             </button>
@@ -582,8 +582,9 @@
                                 Tutup
                             </button>
                         </div>
-                        <small style="color: #64748b;"><i class="fas fa-info-circle mr-1"></i> Format: <code>Latitude, Longitude</code> (otomatis switch ke Citra Satelit &amp; zoom detail)</small>
+                        <small style="color: #64748b;"><i class="fas fa-info-circle mr-1"></i> Dukung DD, DMS, UTM, Shareloc WA, foto GPS/OpenCamera, &amp; GPS (otomatis switch ke Citra Satelit)</small>
                     </div>
+                    <div id="cropJumpSmartCoordContainer" class="mt-1"></div>
                 </div>
 
                 <!-- Alert Instruksi Gambar (High-Contrast & Jelas Terbaca) -->
@@ -1953,6 +1954,30 @@
         return Math.abs(area * radius * radius / 2.0);
     }
 
+    // Inisialisasi Smart Coordinate Input pada Jump Bar Sebaran Tanaman
+    $(document).ready(function() {
+        if (typeof SinormaCoordHelper !== 'undefined' && $('#cropJumpSmartCoordContainer').length) {
+            window.cropJumpSmartWidget = SinormaCoordHelper.mountSmartCoordInput({
+                container: '#cropJumpSmartCoordContainer',
+                coordInput: '#inputJumpCoords',
+                pasteScopeSelector: '#jumpCoordinateBar',
+                autoActionOnPaste: true,
+                apiEndpoint: "{{ url('/api/coordinate/resolve-link') }}",
+                onCoordinateChange: function (coordStr, result, triggerAction) {
+                    if (triggerAction) {
+                        jumpToCoordinate(coordStr);
+                    }
+                }
+            });
+        }
+        $('#inputJumpCoords').on('keydown', function(e) {
+            if (e.key === 'Enter' && !e.isComposing) {
+                e.preventDefault();
+                jumpToCoordinate();
+            }
+        });
+    });
+
     /**
      * Tampilkan / Sembunyikan Kotak Input Jump to Koordinat
      */
@@ -1967,35 +1992,53 @@
     /**
      * Lompat Langsung ke Titik Koordinat Sawah & Otomatis Aktifkan Citra Satelit
      */
-    function jumpToCoordinate(customCoords = null) {
+    async function jumpToCoordinate(customCoords = null) {
         let raw = customCoords || $('#inputJumpCoords').val();
-        if (!raw || !raw.trim()) {
-            alert('Silakan masukkan koordinat Latitude, Longitude terlebih dahulu.');
+        if (!raw || !String(raw).trim()) {
+            alert('Silakan masukkan koordinat, DMS, UTM, link Shareloc WA, atau pilih foto GPS terlebih dahulu.');
             return;
         }
 
-        raw = raw.trim().replace(/[;]/g, ',');
-        const parts = raw.split(/[\s,]+/).filter(Boolean);
+        let lat = null;
+        let lng = null;
 
-        if (parts.length < 2) {
-            alert('Format koordinat tidak valid. Gunakan format: Latitude, Longitude (contoh: -8.351234, 114.254123)');
-            return;
+        if (typeof SinormaCoordHelper !== 'undefined') {
+            try {
+                const parsed = await SinormaCoordHelper.parseCoordinateAsync(String(raw).trim(), "{{ url('/api/coordinate/resolve-link') }}");
+                if (parsed && typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+                    lat = parsed.lat;
+                    lng = parsed.lng;
+                    $('#inputJumpCoords').val(SinormaCoordHelper.formatCoordString(lat, lng));
+                }
+            } catch (err) {
+                alert(err.message || 'Gagal membaca koordinat atau tautan Google Maps.');
+                return;
+            }
         }
 
-        let val1 = parseFloat(parts[0]);
-        let val2 = parseFloat(parts[1]);
+        if (lat === null || lng === null) {
+            let cleaned = String(raw).trim().replace(/[;]/g, ',');
+            const parts = cleaned.split(/[\s,]+/).filter(Boolean);
 
-        if (isNaN(val1) || isNaN(val2)) {
-            alert('Nilai koordinat harus berupa angka desimal.');
-            return;
-        }
+            if (parts.length < 2) {
+                alert('Format koordinat tidak valid. Gunakan LatLng (-8.351234, 114.254123), DMS, UTM, atau link Shareloc WA.');
+                return;
+            }
 
-        // Auto-detect jika latitude dan longitude terbalik (Banyuwangi: Lat -7.8 s/d -8.9 & Lng 113.8 s/d 114.6)
-        let lat = val1;
-        let lng = val2;
-        if (val1 > 100 && val2 < 0) {
-            lng = val1;
-            lat = val2;
+            let val1 = parseFloat(parts[0]);
+            let val2 = parseFloat(parts[1]);
+
+            if (isNaN(val1) || isNaN(val2)) {
+                alert('Nilai koordinat harus berupa angka valid.');
+                return;
+            }
+
+            lat = val1;
+            lng = val2;
+            if (val1 > 100 && val2 < 0) {
+                lng = val1;
+                lat = val2;
+            }
         }
 
         // 1. Otomatis beralih ke Citra Satelit Esri agar sawah langsung terlihat

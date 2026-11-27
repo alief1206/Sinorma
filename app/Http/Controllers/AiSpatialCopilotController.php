@@ -132,7 +132,7 @@ class AiSpatialCopilotController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal memproses analisis AI: ' . $e->getMessage(),
+                'message' => 'Gagal memproses analisis AI. Silakan coba beberapa saat lagi.',
             ], 500);
         }
     }
@@ -428,7 +428,7 @@ class AiSpatialCopilotController extends Controller
             return response()->json([
                 'type' => 'FeatureCollection',
                 'features' => [],
-                'error' => $e->getMessage(),
+                'error' => 'Gagal memuat lapisan data geospasial.',
             ], 500);
         }
     }
@@ -454,7 +454,7 @@ class AiSpatialCopilotController extends Controller
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal memproses simulasi kebijakan: ' . $e->getMessage(),
+                'message' => 'Gagal memproses simulasi kebijakan. Silakan coba beberapa saat lagi.',
             ], 500);
         }
     }

@@ -238,7 +238,7 @@ class ImportGisBagos extends Command
 
         $this->line(" Mengunduh GeoJSON dari GeoServer (typeName: <comment>{$typeNameToUse}</comment>)...");
 
-        // Fetch payload GeoJSON dengan HTTP Client timeout(300) dan withoutVerifying()
+        // Fetch payload GeoJSON dengan HTTP Client timeout(300) dan verifikasi TLS aktif
         $geoJson = $this->fetchGeoJson($typeNameToUse);
         if (!$geoJson || !isset($geoJson['features'])) {
             $this->error(" Respons dari GeoServer bukan GeoJSON valid atau kosong.");
@@ -368,8 +368,7 @@ class ImportGisBagos extends Command
 
         foreach ($candidates as $typeName) {
             try {
-                $res = Http::withoutVerifying()
-                    ->timeout(15)
+                $res = Http::timeout(15)
                     ->get($this->baseUrl, [
                         'service' => 'WFS',
                         'version' => '1.0.0',
@@ -401,8 +400,7 @@ class ImportGisBagos extends Command
     protected function fetchGeoJson(string $typeName): ?array
     {
         try {
-            $response = Http::withoutVerifying()
-                ->timeout(300)
+            $response = Http::timeout(300)
                 ->get($this->baseUrl, [
                     'service' => 'WFS',
                     'version' => '1.0.0',

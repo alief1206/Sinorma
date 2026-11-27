@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css" integrity="sha384-xOolHFLEh07PJGoPkLv1IbcEPTNtaed2xpHsD9ESMhqIYd0nLMwNLD69Npy4HI+N" crossorigin="anonymous">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css">
+    <link rel="stylesheet" href="{{ url('assets/styles/sinorma-coordinate-helper.css') }}?v={{ file_exists(public_path('assets/styles/sinorma-coordinate-helper.css')) ? filemtime(public_path('assets/styles/sinorma-coordinate-helper.css')) : time() }}">
     
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -468,62 +469,56 @@
                         <div class="section-title-wrap mt-4 pt-2">
                             <span class="section-badge">3</span>
                             <h6 class="section-heading mb-0">Foto Dokumentasi &amp; Koordinat Lokasi</h6>
-                            <i class="fas fa-info-circle section-tooltip-icon ml-2" data-toggle="tooltip" data-placement="top" title="Lampirkan foto fisik alsintan saat beroperasi di sawah. Koordinat GPS akan terdeteksi otomatis dari kamera/ponsel Anda."></i>
+                            <i class="fas fa-info-circle section-tooltip-icon ml-2" data-toggle="tooltip" data-placement="top" title="Lampirkan foto fisik alsintan (kamera, galeri, drag & drop, atau Ctrl+V WA Web). Koordinat dibaca otomatis dari EXIF GPS, watermark OpenCamera (OCR), link Shareloc WA, atau GPS perangkat."></i>
                         </div>
 
                         <div class="photo-gps-card mb-4">
-                            <div class="row align-items-center">
-                                <!-- Kolom Kiri: Tombol Pengambilan Foto -->
+                            <div class="row align-items-start">
+                                <!-- Kolom Kiri: Pengambilan & Unggah Foto (Terpadu) -->
                                 <div class="col-12 col-md-6 mb-3 mb-md-0 border-right-md pr-md-4">
                                     <label class="form-label-custom mb-2">
                                         Foto Kegiatan / Fisik Alsintan
                                     </label>
-                                    
-                                    <!-- Pilihan Pengambilan Foto Solid Aksen Hijau -->
-                                    <div class="d-flex flex-wrap align-items-center mb-2" style="gap: 10px;">
-                                        <button type="button" class="btn btn-emerald-solid font-weight-bold" id="btnBukaKamera">
-                                            <i class="fas fa-camera mr-1"></i> Ambil Foto Kamera Langsung
-                                        </button>
-                                        <button type="button" class="btn btn-dark-accent-solid font-weight-bold" id="btnPilihGaleri">
-                                            <i class="fas fa-images mr-1"></i> Pilih dari Galeri
-                                        </button>
-                                    </div>
 
-                                    <!-- Hidden Inputs untuk File Handling -->
-                                    <input type="file" id="inputKameraDirect" accept="image/*" capture="environment" class="d-none">
-                                    <input type="file" id="inputGaleriDirect" accept="image/*" class="d-none">
-                                    <input type="file" id="inputKegiatan" name="evidence_photo" class="d-none" accept="image/jpeg,image/png,image/jpg,image/webp">
-
-                                    <!-- Box Preview Foto Terpilih -->
-                                    <div id="previewBox" class="mt-3 p-2 bg-white rounded border d-none shadow-sm">
-                                        <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
-                                            <span class="small font-weight-bold text-success">
-                                                <i class="fas fa-check-circle mr-1"></i> Foto Siap Dilampirkan
-                                            </span>
-                                            <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" id="btnHapusFoto" title="Hapus Foto">
-                                                <i class="fas fa-trash-alt mr-1"></i> Hapus
-                                            </button>
-                                        </div>
-                                        <div class="text-center">
-                                            <img id="imgPreview" src="" class="img-fluid rounded border" style="max-height: 200px; object-fit: contain;">
-                                        </div>
-                                    </div>
+                                    <input type="file" id="inputKegiatan" name="evidence_photo" class="scw-visually-hidden" tabindex="-1" accept="image/jpeg,image/png,image/jpg,image/webp">
+                                    <div id="publicPhotoWidgetContainer"></div>
                                 </div>
 
-                                <!-- Kolom Kanan: Input Koordinat GPS & Tombol -->
+                                <!-- Kolom Kanan: Input Koordinat Pintar & Tombol GPS -->
                                 <div class="col-12 col-md-6 pl-md-4">
-                                    <label class="form-label-custom mb-2">
+                                    <label for="inputKoordinat" class="form-label-custom mb-2">
                                         Titik Koordinat GPS Lokasi
                                     </label>
                                     <div class="input-group mb-1">
-                                        <input type="text" id="inputKoordinat" name="coordinate" class="form-control form-control-custom" placeholder="-8.xxxx, 114.xxxx" style="border-top-right-radius: 0; border-bottom-right-radius: 0;">
+                                        <input type="text" id="inputKoordinat" name="coordinate" class="form-control form-control-custom" placeholder="-8.xxxx, 114.xxxx atau tempel link Shareloc WA" style="border-top-right-radius: 0; border-bottom-right-radius: 0;" autocorrect="off" autocapitalize="none" spellcheck="false">
                                         <div class="input-group-append">
-                                            <button class="btn btn-emerald-solid font-weight-bold px-3" type="button" id="btnManualGps" title="Ambil Ulang Koordinat GPS Saya" style="border-top-left-radius: 0; border-bottom-left-radius: 0;">
+                                            <button class="btn btn-emerald-solid font-weight-bold px-3" type="button" id="btnManualGps" title="Ambil Koordinat GPS Perangkat Saya" style="border-top-left-radius: 0; border-bottom-left-radius: 0;">
                                                 <i class="fas fa-crosshairs mr-1"></i> GPS
                                             </button>
                                         </div>
                                     </div>
-                                    <div id="koordinatFeedback" class="small mt-1"></div>
+                                    <div id="publicCoordWidgetContainer"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- VERIFIKASI KEAMANAN SEDERHANA (PERKALIAN MUDAH) -->
+                        <div class="p-3 mb-3 rounded" style="background-color: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 12px;">
+                            <div class="d-flex flex-wrap align-items-center justify-content-between mb-2">
+                                <label for="publicCaptchaAnswer" class="form-label-custom mb-0" style="color: #14532d;">
+                                    <i class="fas fa-shield-alt text-success mr-1"></i> Verifikasi Keamanan (Hitung Perkalian) <span class="required-star">*</span>
+                                </label>
+                                <button type="button" id="btnRefreshPublicCaptcha" class="btn btn-sm btn-outline-success py-0 px-2" style="font-size: 0.78rem; border-radius: 8px;">
+                                    <i class="fas fa-sync-alt mr-1"></i> Ganti Soal
+                                </button>
+                            </div>
+                            <div class="d-flex flex-wrap align-items-center" style="gap: 12px;">
+                                <div id="publicCaptchaQuestion" class="font-weight-bold text-center px-3 py-2" style="background: #14532d; color: #ffffff; border-radius: 10px; font-size: 1.05rem; letter-spacing: 1px; min-width: 125px; user-select: none;">
+                                    {{ $captcha['question'] ?? '' }}
+                                </div>
+                                <input type="hidden" id="publicCaptchaToken" name="captcha_token" value="{{ $captcha['token'] ?? '' }}">
+                                <div style="max-width: 220px; flex: 1;">
+                                    <input type="number" inputmode="numeric" id="publicCaptchaAnswer" name="captcha_answer" class="form-control form-control-custom" placeholder="Masukkan hasil..." required autocomplete="off">
                                 </div>
                             </div>
                         </div>
@@ -543,11 +538,12 @@
         </div>
     </div>
 
-    <!-- Scripts: jQuery, Popper, Bootstrap 4 JS, Exif-JS, dan SweetAlert2 -->
+    <!-- Scripts: jQuery, Popper, Bootstrap 4 JS, Proj4, SinormaCoordHelper, dan SweetAlert2 -->
     <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/popper.js@1.16.1/dist/umd/popper.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/exif-js"></script>
+    <script src="{{ url('assets/scripts/proj4.min.js') }}"></script>
+    <script src="{{ url('assets/scripts/sinorma-coordinate-helper.js') }}?v={{ file_exists(public_path('assets/scripts/sinorma-coordinate-helper.js')) ? filemtime(public_path('assets/scripts/sinorma-coordinate-helper.js')) : time() }}"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
     <script>
@@ -621,160 +617,68 @@
         });
 
         // ========================================================
-        // 3. FITUR KAMERA LANGSUNG, GALERI & AUTO GPS REKAM
+        // 3. MODUL TERPADU FOTO DOKUMENTASI & KOORDINAT PINTAR
+        //    (EXIF -> OCR Watermark -> Kompresi Otomatis -> Shareloc/DMS/UTM -> GPS)
         // ========================================================
+        const publicPhotoCoordWidget = (typeof SinormaCoordHelper !== 'undefined')
+            ? SinormaCoordHelper.mountPhotoCoordWidget({
+                photoContainer: '#publicPhotoWidgetContainer',
+                coordContainer: '#publicCoordWidgetContainer',
+                coordInput: '#inputKoordinat',
+                fileInput: '#inputKegiatan',
+                externalGpsButton: '#btnManualGps',
+                hideInlineGpsButton: true,
+                enableGlobalPaste: true,
+                compressUpload: true,
+                autoGpsOnCameraFallback: true,
+                apiEndpoint: "{{ url('/api/coordinate/resolve-link') }}"
+            })
+            : null;
 
-        // A. Fungsi Perekam Koordinat GPS Device Real-Time
-        function captureDeviceGps(label = 'kamera') {
-            if (!navigator.geolocation) {
-                $('#koordinatFeedback').html('<span class="text-warning"><i class="fas fa-exclamation-triangle"></i> Browser/perangkat tidak mendukung Geolocation GPS.</span>');
-                return;
-            }
+        $('#formPublicAlsintan').on('reset', function() {
+            setTimeout(function() {
+                $('#inputSubdistrict').empty().append('<option value="">Pilih Desa...</option>').prop('disabled', true);
+                if (publicPhotoCoordWidget) publicPhotoCoordWidget.reset();
+            }, 10);
+        });
 
-            $('#koordinatFeedback').html('<span class="text-info font-weight-bold"><i class="fas fa-spinner fa-spin mr-1"></i> Mengambil titik koordinat GPS terkini...</span>');
-
-            navigator.geolocation.getCurrentPosition(
-                function(pos) {
-                    const lat = pos.coords.latitude.toFixed(6);
-                    const lon = pos.coords.longitude.toFixed(6);
-                    const acc = Math.round(pos.coords.accuracy);
-                    const coordString = `${lat}, ${lon}`;
-
-                    $('#inputKoordinat').val(coordString).removeClass('text-muted');
-                    $('#koordinatFeedback').html(
-                        `<span class="text-success font-weight-bold"><i class="fas fa-check-circle"></i> Koordinat GPS berhasil terekam (${coordString}) [Akurasi &plusmn;${acc}m]</span>`
-                    );
-                },
-                function(err) {
-                    let msg = 'Gagal mendeteksi lokasi.';
-                    if (err.code === 1) {
-                        msg = 'Izin akses lokasi (GPS) belum diaktifkan pada browser/ponsel Anda.';
-                    } else if (err.code === 2) {
-                        msg = 'Sinyal GPS lokasi tidak tersedia.';
-                    } else if (err.code === 3) {
-                        msg = 'Waktu permintaan GPS habis.';
-                    }
-                    $('#koordinatFeedback').html(
-                        `<span class="text-warning"><i class="fas fa-exclamation-circle"></i> ${msg} Anda dapat mengetik koordinat manual.</span>`
-                    );
-                },
-                {
-                    enableHighAccuracy: true,
-                    timeout: 10000,
-                    maximumAge: 0
-                }
-            );
+        function applyPublicCaptcha(captcha) {
+            if (!captcha || !captcha.token || !captcha.question) return;
+            $('#publicCaptchaToken').val(captcha.token);
+            $('#publicCaptchaQuestion').text(captcha.question);
+            $('#publicCaptchaAnswer').val('');
         }
 
-        // B. Fungsi Ekstraksi Metadata EXIF GPS dari File Foto
-        function extractExifFromPhoto(file, isFromCamera = false) {
-            EXIF.getData(file, function() {
-                const lat = EXIF.getTag(this, "GPSLatitude");
-                const latRef = EXIF.getTag(this, "GPSLatitudeRef");
-                const lon = EXIF.getTag(this, "GPSLongitude");
-                const lonRef = EXIF.getTag(this, "GPSLongitudeRef");
-
-                if (lat && lon) {
-                    const convertToDecimal = (gpsData, ref) => {
-                        let d = gpsData[0].numerator / gpsData[0].denominator;
-                        let m = gpsData[1].numerator / gpsData[1].denominator;
-                        let s = gpsData[2].numerator / gpsData[2].denominator;
-                        let dd = d + (m / 60) + (s / 3600);
-                        if (ref === "S" || ref === "W") dd = dd * -1;
-                        return dd.toFixed(6);
-                    };
-
-                    const latitude = convertToDecimal(lat, latRef);
-                    const longitude = convertToDecimal(lon, lonRef);
-                    const coordStr = `${latitude}, ${longitude}`;
-
-                    $('#inputKoordinat').val(coordStr).removeClass('text-muted');
-                    $('#koordinatFeedback').html(
-                        `<span class="text-success font-weight-bold"><i class="fas fa-check-circle"></i> Koordinat GPS berhasil diekstrak dari geotag foto (${coordStr})!</span>`
-                    );
-                } else {
-                    if (isFromCamera || !$('#inputKoordinat').val()) {
-                        captureDeviceGps(isFromCamera ? 'kamera' : 'galeri');
-                    }
+        $('#btnRefreshPublicCaptcha').on('click', function() {
+            $.get("{{ route('captcha.refresh', ['scope' => 'public_alsintan']) }}", function(res) {
+                if (res && res.captcha) {
+                    applyPublicCaptcha(res.captcha);
+                    $('#publicCaptchaAnswer').focus();
                 }
             });
-        }
-
-        // C. Handler Tombol Buka Kamera Langsung
-        $('#btnBukaKamera').on('click', function() {
-            $('#inputKameraDirect').click();
-        });
-
-        // D. Handler Tombol Pilih dari Galeri
-        $('#btnPilihGaleri').on('click', function() {
-            $('#inputGaleriDirect').click();
-        });
-
-        // E. Handler Tombol Dapatkan GPS Manual
-        $('#btnManualGps').on('click', function() {
-            captureDeviceGps('manual');
-        });
-
-        // F. Proses File Foto Saat Terpilih (Kamera atau Galeri)
-        function processPhotoSelected(file, isCamera = false) {
-            if (!file) return;
-
-            try {
-                const dataTransfer = new DataTransfer();
-                dataTransfer.items.add(file);
-                document.getElementById('inputKegiatan').files = dataTransfer.files;
-            } catch (err) {
-                // Fallback
-            }
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                $('#imgPreview').attr('src', e.target.result);
-                $('#previewBox').removeClass('d-none');
-            };
-            reader.readAsDataURL(file);
-
-            if (isCamera) {
-                captureDeviceGps('kamera');
-                extractExifFromPhoto(file, true);
-            } else {
-                extractExifFromPhoto(file, false);
-            }
-        }
-
-        $('#inputKameraDirect').on('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                processPhotoSelected(file, true);
-            }
-        });
-
-        $('#inputGaleriDirect').on('change', function(e) {
-            const file = e.target.files[0];
-            if (file) {
-                processPhotoSelected(file, false);
-            }
-        });
-
-        $('#btnHapusFoto').on('click', function() {
-            $('#inputKegiatan').val('');
-            $('#inputKameraDirect').val('');
-            $('#inputGaleriDirect').val('');
-            $('#previewBox').addClass('d-none');
-            $('#imgPreview').attr('src', '');
         });
 
         // ========================================================
         // 4. SUBMIT FORM VIA AJAX + SWEETALERT2 FEEDBACK
         // ========================================================
-        $('#formPublicAlsintan').submit(function(e) {
+        $('#formPublicAlsintan').submit(async function(e) {
             e.preventDefault();
 
             let btn = $('#btnSubmitLaporan');
             let originalText = btn.html();
             btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Mengirim Laporan...');
 
+            // Konversi otomatis jika user menempel Shareloc/DMS lalu langsung klik Kirim
+            const rawCoord = ($('#inputKoordinat').val() || '').trim();
+            if (rawCoord && publicPhotoCoordWidget && !/^[-+]?\d{1,2}\.\d+,\s*[-+]?\d{1,3}\.\d+$/.test(rawCoord)) {
+                await publicPhotoCoordWidget.parseCurrentCoordinate();
+            }
+
             let formData = new FormData(this);
+            const selectedPhoto = publicPhotoCoordWidget ? publicPhotoCoordWidget.getFile() : null;
+            if (selectedPhoto) {
+                formData.set('evidence_photo', selectedPhoto);
+            }
 
             $.ajax({
                 url: "{{ route('alsintan.public.store') }}",
@@ -787,6 +691,9 @@
                 },
                 success: function(res) {
                     btn.prop('disabled', false).html(originalText);
+                    if (res && res.captcha) {
+                        applyPublicCaptcha(res.captcha);
+                    }
                     Swal.fire({
                         icon: 'success',
                         title: 'Berhasil Terkirim!',
@@ -794,15 +701,18 @@
                         confirmButtonColor: '#047857',
                         confirmButtonText: 'Selesai'
                     }).then(() => {
+                        const savedToken = $('#publicCaptchaToken').val();
                         $('#formPublicAlsintan')[0].reset();
+                        $('#publicCaptchaToken').val(savedToken);
                         $('#inputSubdistrict').empty().append('<option value="">Pilih Desa...</option>').prop('disabled', true);
-                        $('#koordinatFeedback').html('');
-                        $('#previewBox').addClass('d-none');
-                        $('#imgPreview').attr('src', '');
+                        if (publicPhotoCoordWidget) publicPhotoCoordWidget.reset();
                     });
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).html(originalText);
+                    if (xhr.responseJSON && xhr.responseJSON.captcha) {
+                        applyPublicCaptcha(xhr.responseJSON.captcha);
+                    }
                     let errMsg = 'Terjadi kesalahan saat menyimpan data.';
                     if (xhr.responseJSON && xhr.responseJSON.message) {
                         errMsg = xhr.responseJSON.message;

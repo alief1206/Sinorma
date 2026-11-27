@@ -22,6 +22,16 @@ class FuncController extends Controller
         if (!empty($tokenStr)) {
             $token = PersonalAccessToken::findToken($tokenStr);
             if ($token && $token->tokenable) {
+                $expiration = config('sanctum.expiration');
+                $isExpiredByColumn = $token->expires_at && $token->expires_at->isPast();
+                $isExpiredByConfig = $expiration && $token->created_at && $token->created_at->lte(now()->subMinutes((int) $expiration));
+
+                if ($isExpiredByColumn || $isExpiredByConfig) {
+                    static::$resolvedUser = null;
+                    static::$isResolved = true;
+                    return null;
+                }
+
                 static::$resolvedUser = $token->tokenable;
                 static::$isResolved = true;
                 return static::$resolvedUser;

@@ -71,6 +71,8 @@
 
     <link rel="stylesheet" href="{{ url('assets/styles/file-upload.css') }}">
 
+    <link rel="stylesheet" href="{{ url('assets/styles/sinorma-coordinate-helper.css') }}?v={{ file_exists(public_path('assets/styles/sinorma-coordinate-helper.css')) ? filemtime(public_path('assets/styles/sinorma-coordinate-helper.css')) : time() }}">
+
 
 
     <!-- CSS Custom: Header Transparan Floating & Penyesuaian Layout -->
@@ -1421,12 +1423,20 @@
 
         function getAuthorization() {
 
-            var tokenName = "{{ config('app.api_token', 'sinorma-access-token') }}";
+            // Token autentikasi disimpan dalam cookie HttpOnly terenkripsi oleh server (tidak dapat dibaca JS)
+            return "";
 
-            var token = Cookies.get(tokenName) || Cookies.get('sinorma-access-token');
+        }
 
-            return token ? "Bearer " + token : "";
-
+        if (typeof $ !== 'undefined' && typeof $.ajaxSetup === 'function') {
+            $.ajaxSetup({
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') || ''
+                },
+                xhrFields: {
+                    withCredentials: true
+                }
+            });
         }
 
     </script>
@@ -1454,6 +1464,10 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/js/lightbox.min.js"></script>
 
     <script src="{{ url('assets/scripts/file-upload.js') }}"></script>
+
+    <script src="{{ url('assets/scripts/proj4.min.js') }}"></script>
+
+    <script src="{{ url('assets/scripts/sinorma-coordinate-helper.js') }}?v={{ file_exists(public_path('assets/scripts/sinorma-coordinate-helper.js')) ? filemtime(public_path('assets/scripts/sinorma-coordinate-helper.js')) : time() }}"></script>
 
 
 

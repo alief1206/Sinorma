@@ -103,7 +103,6 @@
 @endpush
 
 @push('script')
-    <script src="https://cdn.jsdelivr.net/npm/exif-js"></script>
     @include('dashboard.js.alsintan')
 @endpush
 
@@ -425,25 +424,25 @@
                     <!-- Bagian 3: Validasi Fisik & Verifikasi -->
                     <div class="border-bottom pb-2 my-3">
                         <span class="badge badge-primary px-2 py-1 mb-1">Bagian 3</span>
-                        <h6 class="font-weight-bold text-dark m-0">Dokumentasi Foto, Geotagging & Status Verifikasi</h6>
+                        <h6 class="font-weight-bold text-dark m-0">Dokumentasi Foto, Geotagging &amp; Status Verifikasi</h6>
                     </div>
                     <div class="row">
-                        <div class="col-md-6 form-group">
-                            <label class="font-weight-bold small text-dark">
-                                Titik Koordinat GPS (Latitude, Longitude)
+                        <div class="col-md-7 form-group">
+                            <label for="coordinate" class="font-weight-bold small text-dark">
+                                Titik Koordinat GPS (Lat, Lng / DMS / UTM / Shareloc WA)
                             </label>
                             <div class="input-group">
-                                <input type="text" class="form-control" id="coordinate" name="coordinate" placeholder="Contoh: -8.3054, 114.2921">
+                                <input type="text" class="form-control" id="coordinate" name="coordinate" placeholder="Contoh: -8.3054, 114.2921 atau link Shareloc WA" autocorrect="off" autocapitalize="none" spellcheck="false">
                                 <div class="input-group-append">
-                                    <button class="btn btn-outline-secondary" type="button" id="btn-get-current-loc" title="Ambil Lokasi Saat Ini">
+                                    <button class="btn btn-outline-success font-weight-bold" type="button" id="btn-get-current-loc" title="Ambil Lokasi Saat Ini">
                                         <i class="fas fa-crosshairs"></i> GPS
                                     </button>
                                 </div>
                             </div>
-                            <small class="text-muted">Klik tombol GPS untuk mengambil koordinat otomatis dari perangkat.</small>
+                            <div id="alsintanCoordHelperContainer"></div>
                         </div>
-                        <div class="col-md-6 form-group">
-                            <label class="font-weight-bold small text-dark">Status Verifikasi <span class="text-danger">*</span></label>
+                        <div class="col-md-5 form-group">
+                            <label for="status_verifikasi" class="font-weight-bold small text-dark">Status Verifikasi <span class="text-danger">*</span></label>
                             <select class="form-control" id="status_verifikasi" name="status_verifikasi" required>
                                 <option value="Terverifikasi">Terverifikasi</option>
                                 <option value="Pending">Pending</option>
@@ -453,31 +452,8 @@
                     </div>
                     <div class="form-group">
                         <label class="font-weight-bold small text-dark">Foto Bukti Fisik / Kegiatan Alsintan</label>
-                        <div class="d-flex flex-wrap align-items-center mb-2">
-                            <button type="button" class="btn btn-sm btn-outline-success font-weight-bold mr-2 mb-1" id="btn-modal-camera">
-                                <i class="fas fa-camera mr-1"></i> Ambil Foto Kamera Langsung
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary font-weight-bold mb-1" id="btn-modal-gallery">
-                                <i class="fas fa-images mr-1"></i> Pilih dari File / Galeri
-                            </button>
-                        </div>
-                        <input type="file" id="modal_camera_direct" accept="image/*" capture="environment" class="d-none">
-                        <input type="file" id="modal_gallery_direct" accept="image/*" class="d-none">
-                        <input type="file" class="d-none" id="evidence_photo" name="evidence_photo" accept="image/jpeg,image/png,image/jpg,image/webp">
-                        <small class="text-muted d-block">Format: JPG, PNG, WEBP. Maks 5MB. Ambil foto kamera langsung otomatis merekam koordinat GPS perangkat.</small>
-                        
-                        <!-- Container Preview -->
-                        <div id="preview-photo-container" class="mt-2 d-none">
-                            <div class="d-flex align-items-center justify-content-between p-1 bg-light rounded border mb-1">
-                                <span class="small font-weight-bold text-success">
-                                    <i class="fas fa-check-circle mr-1"></i> Foto Terpilih
-                                </span>
-                                <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2" id="btn-hapus-foto-modal" title="Hapus Foto">
-                                    <i class="fas fa-trash-alt mr-1"></i> Hapus
-                                </button>
-                            </div>
-                            <img id="preview-photo-img" src="" class="img-thumbnail" style="max-height: 180px; object-fit: contain;">
-                        </div>
+                        <input type="file" class="scw-visually-hidden" tabindex="-1" id="evidence_photo" name="evidence_photo" accept="image/jpeg,image/png,image/jpg,image/webp">
+                        <div id="alsintanPhotoHelperContainer"></div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light">

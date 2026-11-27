@@ -1,5 +1,15 @@
 @push('script')
     <script>
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
         class EmployeeManager {
             constructor() {
                 this.init();
@@ -170,10 +180,16 @@
                             }
                         },
                         {
-                            data: 'name'
+                            data: 'name',
+                            render: function(data) {
+                                return escapeHtml(data || '-');
+                            }
                         },
                         {
-                            data: 'email'
+                            data: 'email',
+                            render: function(data) {
+                                return escapeHtml(data || '-');
+                            }
                         },
                         {
                             data: 'role',
@@ -191,16 +207,17 @@
                             data: 'kategori_jabatan',
                             render: function(data, type, row) {
                                 if (!data) return '<span class="badge badge-light text-muted">-</span>';
+                                const safeJabatan = escapeHtml(data);
                                 if (data === 'Koordinator BPP') {
-                                    return `<span class="badge" style="background-color: #059669; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-user-tie mr-1"></i>${data}</span>`;
+                                    return `<span class="badge" style="background-color: #059669; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-user-tie mr-1"></i>${safeJabatan}</span>`;
                                 } else if (data === 'Dokter Hewan / Medik Veteriner') {
-                                    return `<span class="badge" style="background-color: #0284c7; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-stethoscope mr-1"></i>${data}</span>`;
+                                    return `<span class="badge" style="background-color: #0284c7; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-stethoscope mr-1"></i>${safeJabatan}</span>`;
                                 } else if (data === 'Paramedik / Petugas RPH') {
-                                    return `<span class="badge" style="background-color: #d97706; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-clinic-medical mr-1"></i>${data}</span>`;
+                                    return `<span class="badge" style="background-color: #d97706; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-clinic-medical mr-1"></i>${safeJabatan}</span>`;
                                 } else if (data === 'Staf Teknis Dinas') {
-                                    return `<span class="badge" style="background-color: #64748b; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-building mr-1"></i>${data}</span>`;
+                                    return `<span class="badge" style="background-color: #64748b; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-building mr-1"></i>${safeJabatan}</span>`;
                                 } else {
-                                    return `<span class="badge" style="background-color: #10b981; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-seedling mr-1"></i>${data}</span>`;
+                                    return `<span class="badge" style="background-color: #10b981; color: #fff; font-size: 11px; padding: 4px 8px; border-radius: 6px;"><i class="fas fa-seedling mr-1"></i>${safeJabatan}</span>`;
                                 }
                             }
                         },
@@ -210,7 +227,7 @@
                                 if (data === null || data === undefined) {
                                     return '-'; 
                                 }
-                                return data; 
+                                return escapeHtml(data); 
                             }
                         },
                         // --- TAMBAHAN BARU ---
@@ -221,7 +238,7 @@
                                     return '-'; 
                                 }
                                 // Membuat tampilan menjadi rapi, dipisah koma atau spasi
-                                return data; 
+                                return escapeHtml(data); 
                             }
                         },
                         // ---------------------                        

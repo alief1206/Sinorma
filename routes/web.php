@@ -37,17 +37,18 @@ use Maatwebsite\Excel\Facades\Excel;
 |
 */
 
-Route::get('/test-login', function () {
-    return view('login');
-})->name('test-login');
-
 Route::get('/login', function () {
     return view('auth.login');
 })->name('login');
 
-Route::get('/welcome', function () {
-    return view('welcome');
-})->name('welcome');
+Route::get('/captcha/refresh', function (\Illuminate\Http\Request $request) {
+    $scope = $request->query('scope', 'login');
+    $scope = in_array($scope, ['login', 'public_alsintan'], true) ? $scope : 'login';
+    return response()->json([
+        'status' => true,
+        'captcha' => \App\Services\SimpleCaptchaService::generate($scope),
+    ]);
+})->middleware('throttle:30,1')->name('captcha.refresh');
 
 Route::post('/search-nik', [SearchController::class, 'searchByNik'])
     ->middleware(['check.token', 'permission:1,2', 'throttle:20,1']);
@@ -95,8 +96,6 @@ Route::middleware('check.token')->group(function () {
         Route::get('kantor-pelayanan/facilities-data', [ServiceOfficeController::class, 'getFacilitiesData'])->name('dashboard.service-offices.facilities-data');
         Route::get('kantor-pelayanan/geojson', [ServiceOfficeController::class, 'getGeojson'])->name('dashboard.service-offices.geojson');
         Route::get('kantor-pelayanan/bpp-officers/{id}', [ServiceOfficeController::class, 'getBppOfficers'])->name('dashboard.service-offices.bpp-officers');
-        Route::post('kantor-pelayanan/update-bpp/{id}', [ServiceOfficeController::class, 'updateBpp'])->name('dashboard.service-offices.update-bpp');
-        Route::post('kantor-pelayanan/update-facility/{id}', [ServiceOfficeController::class, 'updateFacility'])->name('dashboard.service-offices.update-facility');
 
         // Route Laporan Alsintan
         // Modul Produksi & Komoditas Pertanian: LTT Terpadu (3 Tab)
@@ -116,24 +115,28 @@ Route::middleware('check.token')->group(function () {
         Route::get('crop-distribution/subdistricts', [CropDistributionController::class, 'getSubdistricts'])->name('dashboard.crop-distribution.subdistricts');
         Route::get('crop-distribution/phenology', [CropDistributionController::class, 'getPhenologyCurve'])->name('dashboard.crop-distribution.phenology');
         Route::get('crop-distribution/export', [CropDistributionController::class, 'export'])->name('dashboard.crop-distribution.export');
-        Route::post('crop-distribution/analyze-parcel', [CropDistributionController::class, 'analyzeParcel'])->name('dashboard.crop-distribution.analyze-parcel');
-        Route::match(['get', 'post'], 'crop-distribution/report-parcel', [CropDistributionController::class, 'reportParcel'])->name('dashboard.crop-distribution.report-parcel');
+        Route::post('crop-distribution/analyze-parcel', [CropDistributionController::class, 'analyzeParcel'])
+            ->middleware('throttle:15,1')
+            ->name('dashboard.crop-distribution.analyze-parcel');
+        Route::post('crop-distribution/report-parcel', [CropDistributionController::class, 'reportParcel'])->name('dashboard.crop-distribution.report-parcel');
 
         // Modul Produksi & Komoditas Pertanian: Pengendalian OPT & EWS
         Route::get('opt-reports', [OptReportController::class, 'index'])->name('dashboard.opt.index');
         Route::get('opt-reports/data', [OptReportController::class, 'getData'])->name('dashboard.opt.data');
         Route::get('opt-reports/weather', [OptReportController::class, 'getWeatherForecast'])->name('dashboard.opt.weather');
-        Route::post('opt-reports/sync-weather', [OptReportController::class, 'syncWeather'])->name('dashboard.opt.sync-weather');
-        Route::post('opt-reports/trigger-ai', [OptReportController::class, 'triggerAi'])->name('dashboard.opt.trigger-ai');
 
         Route::get('laporan-alsintan', [AlsintanReportController::class, 'index'])->name('dashboard.alsintan.index');
         Route::get('laporan-alsintan/export', [AlsintanReportController::class, 'export'])->name('dashboard.alsintan.export');
 
         // Rute Aman Ekspor Data (Hanya dapat diakses setelah login via Cookie Token)
-        Route::get('datafarmer/export', [FarmerController::class, 'export'])->name('auth.datafarmer.export');
+        Route::get('datafarmer/export', [\App\Http\Controllers\Api\FarmerController::class, 'export'])->name('auth.datafarmer.export');
         Route::get('datahelper/export', function () {
-            return Excel::download(new DataHelpExport, 'data_bantuan.xlsx');
+            $user = FuncController::getUser();
+            return Excel::download(new DataHelpExport($user), 'data_bantuan.xlsx');
         })->name('auth.datahelper.export');
+        Route::get('datahelper/failed-import/{filename}', [DataHelpController::class, 'downloadFailedImport'])
+            ->where('filename', '[A-Za-z0-9._-]+')
+            ->name('dashboard.data-support.failed-import');
 
         // Route DTSEN Kemiskinan
         Route::get('dtsen-kemiskinan', [DtsenController::class, 'index'])->name('dashboard.dtsen-kemiskinan');
@@ -152,14 +155,20 @@ Route::middleware('check.token')->group(function () {
         Route::get('fertilizer/monthly-trend', [FertilizerMonitoringController::class, 'getMonthlyTrend'])->name('dashboard.fertilizer.monthly-trend');
         Route::get('fertilizer/village-geojson', [FertilizerMonitoringController::class, 'getVillageGeojson'])->name('dashboard.fertilizer.village-geojson');
         Route::get('fertilizer/kiosks', [FertilizerMonitoringController::class, 'getKiosks'])->name('dashboard.fertilizer.kiosks');
-        Route::get('fertilizer/farmer-ledger', [FertilizerMonitoringController::class, 'getFarmerLedger'])->name('dashboard.fertilizer.farmer-ledger');
+        Route::get('fertilizer/farmer-ledger', [FertilizerMonitoringController::class, 'getFarmerLedger'])
+            ->middleware('throttle:30,1')
+            ->name('dashboard.fertilizer.farmer-ledger');
         Route::get('fertilizer/ndvi-correlation', [FertilizerMonitoringController::class, 'getNdviCorrelation'])->name('dashboard.fertilizer.ndvi-correlation');
         Route::get('fertilizer/spatial-audit', [FertilizerMonitoringController::class, 'getSpatialDoseAudit'])->name('dashboard.fertilizer.spatial-audit');
 
         // Modul Kecerdasan Buatan: AI Spatial Policy Copilot & Voice Narration
         Route::get('ai-spatial-copilot', [AiSpatialCopilotController::class, 'index'])->name('dashboard.ai-copilot.index');
-        Route::post('ai-spatial-copilot/ask', [AiSpatialCopilotController::class, 'ask'])->name('dashboard.ai-copilot.ask');
-        Route::post('ai-spatial-copilot/simulate', [AiSpatialCopilotController::class, 'simulate'])->name('dashboard.ai-copilot.simulate');
+        Route::post('ai-spatial-copilot/ask', [AiSpatialCopilotController::class, 'ask'])
+            ->middleware('throttle:15,1')
+            ->name('dashboard.ai-copilot.ask');
+        Route::post('ai-spatial-copilot/simulate', [AiSpatialCopilotController::class, 'simulate'])
+            ->middleware('throttle:20,1')
+            ->name('dashboard.ai-copilot.simulate');
         Route::get('ai-spatial-copilot/layer-data', [AiSpatialCopilotController::class, 'getLayerData'])->name('dashboard.ai-copilot.layer-data');
 
         // Modul Geospasial: Kesesuaian Lahan & Spasial Komoditas (Produksi & Komoditas Pertanian)
@@ -180,7 +189,6 @@ Route::middleware('check.token')->group(function () {
         Route::get('commodity-prices/market-comparison', [CommodityPriceTrendController::class, 'getMarketComparison'])->name('dashboard.commodity-prices.market-comparison');
         Route::get('commodity-prices/table', [CommodityPriceTrendController::class, 'getCommodityTable'])->name('dashboard.commodity-prices.table');
         Route::get('commodity-prices/export', [CommodityPriceTrendController::class, 'exportCsv'])->name('dashboard.commodity-prices.export');
-        Route::post('commodity-prices/sync', [CommodityPriceTrendController::class, 'syncLatest'])->name('dashboard.commodity-prices.sync');
 
         Route::get('profile', function () {
             $user = FuncController::getUser();
@@ -191,9 +199,24 @@ Route::middleware('check.token')->group(function () {
         Route::get('about', [AboutController::class, 'index'])->name('dashboard.about');
     });
 
-    // Group khusus Permission 1
+    // Group khusus Permission 1 (Admin Kabupaten)
     Route::middleware(['permission:1'])->prefix('dashboard')->group(function () {
         Route::get('/', [HomeController::class, 'dashboard'])->name('dashboard.index');
+
+        // Perubahan Data Kantor Pelayanan & Penunjukan Koordinator/Petugas (Khusus Admin)
+        Route::post('kantor-pelayanan/update-bpp/{id}', [ServiceOfficeController::class, 'updateBpp'])->name('dashboard.service-offices.update-bpp');
+        Route::post('kantor-pelayanan/update-facility/{id}', [ServiceOfficeController::class, 'updateFacility'])->name('dashboard.service-offices.update-facility');
+
+        // Trigger Sinkronisasi Eksternal & AI Batch (Khusus Admin + Rate Limit)
+        Route::post('opt-reports/sync-weather', [OptReportController::class, 'syncWeather'])
+            ->middleware('throttle:5,1')
+            ->name('dashboard.opt.sync-weather');
+        Route::post('opt-reports/trigger-ai', [OptReportController::class, 'triggerAi'])
+            ->middleware('throttle:5,1')
+            ->name('dashboard.opt.trigger-ai');
+        Route::post('commodity-prices/sync', [CommodityPriceTrendController::class, 'syncLatest'])
+            ->middleware('throttle:3,1')
+            ->name('dashboard.commodity-prices.sync');
 
         // Rute Aman Impor Pegawai (Khusus Admin / Permission 1)
         Route::post('employee/import', [EmployeeController::class, 'import'])->name('auth.employee.import');

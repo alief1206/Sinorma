@@ -269,6 +269,14 @@ class ServiceOfficeController extends Controller
      */
     public function updateBpp(Request $request, $id)
     {
+        $authUser = $request->user() ?: FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Hanya Administrator Kabupaten yang memiliki wewenang mengubah data BPP dan Koordinator.',
+            ], 403);
+        }
+
         $bpp = BppCenter::find($id);
         if (!$bpp) {
             return response()->json([
@@ -326,6 +334,14 @@ class ServiceOfficeController extends Controller
      */
     public function updateFacility(Request $request, $id)
     {
+        $authUser = $request->user() ?: FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Hanya Administrator Kabupaten yang memiliki wewenang mengubah data Unit Layanan.',
+            ], 403);
+        }
+
         $facility = ServiceFacility::find($id);
         if (!$facility) {
             return response()->json([

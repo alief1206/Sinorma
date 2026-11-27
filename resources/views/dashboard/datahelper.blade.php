@@ -47,8 +47,6 @@
 
 @push('script')
     @include('dashboard.js.datahelper')
-    <!-- Load Library EXIF-JS untuk membaca data GPS pada foto -->
-    <script src="https://cdn.jsdelivr.net/npm/exif-js"></script>
 @endpush
 
 @section('content')
@@ -333,30 +331,37 @@
                             </select>
                         </div>
 
-                        <!-- 🆕 INPUT KOORDINAT DENGAN REALTIME SPATIAL BOUNDARY VALIDATION -->
+                        <!-- 🆕 INPUT KOORDINAT PINTAR + REALTIME SPATIAL BOUNDARY VALIDATION -->
                         <div class="mb-3">
                             <label for="inputKoordinat" class="form-label font-weight-bold">
-                                Titik Koordinat <span class="text-muted small font-weight-normal">(opsional)</span>
+                                Titik Koordinat <span class="text-muted small font-weight-normal">(opsional &mdash; dukung LatLng, DMS, UTM, Shareloc WA)</span>
                             </label>
                             <div class="input-group">
                                 <input type="text" class="form-control" id="inputKoordinat" name="koordinat" 
-                                       placeholder="Contoh: -8.428564, 114.230966"
-                                       pattern="^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$"
-                                       title='Format: "latitude, longitude" contoh "-8.428564, 114.230966". Boleh dikosongi jika tidak ada koordinat presisi.'>
+                                       placeholder="Contoh: -8.428564, 114.230966 atau tempel link Shareloc WA"
+                                       autocorrect="off" autocapitalize="none" spellcheck="false"
+                                       title='Masukkan Lat, Lng, DMS, UTM, atau link Google Maps / Shareloc WA. Boleh dikosongi jika tidak ada koordinat presisi.'>
                                 <div class="input-group-append" id="bantuan-coord-status-addon" style="display: none;">
                                     <span class="input-group-text bg-white" id="bantuan-coord-status-icon"></span>
+                                </div>
+                                <div class="input-group-append">
+                                    <button type="button" class="btn btn-outline-success font-weight-bold" id="btn-bantuan-gps" title="Ambil Lokasi GPS Saya">
+                                        <i class="fas fa-crosshairs"></i> GPS
+                                    </button>
                                 </div>
                             </div>
                             <div id="bantuan-coord-feedback" class="mt-1" style="display: none; font-size: 12px; font-weight: 500;"></div>
                             <small class="form-text text-muted" id="koordinat-hint">
-                                <i class="fas fa-info-circle"></i> Opsional. Pakai koma sebagai pemisah. Ketik spasi saja juga otomatis jadi koma. Jika dikosongkan, peta otomatis pakai titik desa.
+                                <i class="fas fa-info-circle"></i> Opsional. Jika dikosongkan, peta otomatis pakai titik desa.
                             </small>
                             <small id="koordinat-feedback" class="form-text" style="display: none;"></small>
+                            <div id="bantuanCoordHelperContainer"></div>
                         </div>
 
                         <div class="mb-3">
-                            <label for="inputKegiatan" class="form-label">Foto Kegiatan</label>
-                            <input type="file" class="form-control" id="inputKegiatan" name="picture" accept="image/*">
+                            <label class="form-label font-weight-bold">Foto Kegiatan / Dokumentasi Bantuan</label>
+                            <input type="file" class="scw-visually-hidden" tabindex="-1" id="inputKegiatan" name="picture" accept="image/jpeg,image/png,image/jpg,image/gif,image/webp">
+                            <div id="bantuanPhotoHelperContainer"></div>
                         </div>
 
                         <div class="modal-footer">

@@ -16,12 +16,15 @@ class CheckToken
      *
      * @param  \Closure(\Illuminate\Http\Request): (\Symfony\Component\HttpFoundation\Response)  $next
      */
-    protected $listRoutes = [
-        'auth.*',
+    protected $guestOnlyRoutes = [
+        'auth.login',
+        'login',
     ];
 
-    protected $protectedRoutes = [
-        'dashboard.*',
+    protected $publicRoutes = [
+        'home',
+        'auth.login',
+        'login',
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -36,15 +39,15 @@ class CheckToken
         }
 
         if (!$hasValidToken) {
-            if ($request->expectsJson()) {
-                return response()->json(['message' => 'Sesi login telah berakhir. Silakan login kembali.'], 401);
-            }
-            if ($this->routeMatches($routeName, $this->protectedRoutes)) {
+            if (!$this->routeMatches($routeName, $this->publicRoutes)) {
+                if ($request->expectsJson()) {
+                    return response()->json(['message' => 'Sesi login telah berakhir. Silakan login kembali.'], 401);
+                }
                 return redirect()->route('auth.login')
                     ->withCookie(Cookie::forget($cookieKey))
                     ->withCookie(Cookie::forget('sinorma-access-token'));
             }
-        } elseif ($this->routeMatches($routeName, $this->listRoutes)) {
+        } elseif ($this->routeMatches($routeName, $this->guestOnlyRoutes)) {
             return redirect()->route('dashboard.index');
         }
 

@@ -131,7 +131,7 @@
     $kerentananLabel = $p['kerentanan_label'] ?? '-';
     $cropHistory = $p['crop_history'] ?? [];
     $chartTimeline = $p['chart_timeline'] ?? [];
-    $rotationPattern = $p['rotation_pattern'] ?? 'Padi Sawah (MT1) &rarr; Padi/Horti (MT2) &rarr; Palawija/Bera (MT3)';
+    $rotationPattern = $p['rotation_pattern'] ?? 'Padi Sawah (MT1) → Padi/Horti (MT2) → Palawija/Bera (MT3)';
     $sourceLabel = $p['source_label'] ?? 'Satelit Sentinel-2 & Database Spasial';
     $isLive = !empty($p['is_live_satellite']);
     $currentCrop = $p['current_crop_status'] ?? null;
@@ -361,7 +361,7 @@
                     <i class="fas fa-sync-alt text-primary mr-1"></i> Pola Rotasi Tanaman Lahan:
                 </div>
                 <div class="font-weight-bold text-success mb-2" style="font-size: 0.92rem;">
-                    {!! $rotationPattern !!}
+                    {{ html_entity_decode(strip_tags((string) $rotationPattern), ENT_QUOTES, 'UTF-8') }}
                 </div>
                 <div class="text-muted small" style="line-height: 1.5;">
                     Indeks Pertanaman (IP): <strong>{{ $p['rotations_summary']['indeks_pertanaman'] ?? '2.75' }}</strong>.<br>

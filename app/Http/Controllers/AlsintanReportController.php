@@ -6,6 +6,7 @@ use App\Exports\AlsintanReportExport;
 use App\Models\AlsintanReport;
 use App\Models\District;
 use App\Models\Subdistrict;
+use App\Services\SimpleCaptchaService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -42,6 +43,11 @@ class AlsintanReportController extends Controller
     public function apiIndex(Request $request): JsonResponse
     {
         $query = AlsintanReport::query();
+
+        $userDistrictName = $this->resolveRestrictedDistrictName($request);
+        if ($userDistrictName !== null) {
+            $query->whereRaw('LOWER(TRIM(kecamatan)) = ?', [mb_strtolower(trim($userDistrictName), 'UTF-8')]);
+        }
 
         // 1. Search Global
         $search = $request->input('search.value');
@@ -110,21 +116,19 @@ class AlsintanReportController extends Controller
             10 => 'id',
         ];
 
-        $orderColIndex = $request->input('order.0.column', 1);
-        $orderDir = $request->input('order.0.dir', 'desc');
+        $orderColIndex = (int) $request->input('order.0.column', 1);
+        $rawOrderDir = strtolower((string) $request->input('order.0.dir', 'desc'));
+        $orderDir = in_array($rawOrderDir, ['asc', 'desc'], true) ? $rawOrderDir : 'desc';
         $orderCol = $columns[$orderColIndex] ?? 'report_date';
 
-        $start = (int) $request->input('start', 0);
-        $length = (int) $request->input('length', 10);
+        $start = max(0, (int) $request->input('start', 0));
+        $rawLength = (int) $request->input('length', 10);
+        $length = max(1, min($rawLength > 0 ? $rawLength : 10, 250));
 
-        if ($length > 0) {
-            $data = $query->orderBy($orderCol, $orderDir)
-                ->skip($start)
-                ->take($length)
-                ->get();
-        } else {
-            $data = $query->orderBy($orderCol, $orderDir)->get();
-        }
+        $data = $query->orderBy($orderCol, $orderDir)
+            ->skip($start)
+            ->take($length)
+            ->get();
 
         // Tambahkan atribut photo_url
         $data->each(function ($item) {
@@ -145,9 +149,14 @@ class AlsintanReportController extends Controller
     /**
      * API Detail Laporan (Show)
      */
-    public function show($id): JsonResponse
+    public function show(Request $request, $id): JsonResponse
     {
         $report = AlsintanReport::findOrFail($id);
+
+        if ($denied = $this->ensureDistrictAccess($request, $report->kecamatan)) {
+            return $denied;
+        }
+
         $report->photo_url = $report->photo_url;
 
         return response()->json([
@@ -191,6 +200,15 @@ class AlsintanReportController extends Controller
 
         $data = $validator->validated();
 
+        if ($denied = $this->ensureDistrictAccess($request, $data['kecamatan'])) {
+            return $denied;
+        }
+
+        $authUser = $request->user() ?: FuncController::getUser();
+        if ($authUser && (int) $authUser->role !== 1) {
+            $data['status_verifikasi'] = 'Pending';
+        }
+
         if ($request->hasFile('evidence_photo')) {
             $data['evidence_photo'] = $this->handleUploadPhoto($request->file('evidence_photo'));
         }
@@ -211,6 +229,10 @@ class AlsintanReportController extends Controller
     {
         $report = AlsintanReport::findOrFail($id);
 
+        if ($denied = $this->ensureDistrictAccess($request, $report->kecamatan)) {
+            return $denied;
+        }
+
         $validator = Validator::make($request->all(), [
             'alsintan_name'     => 'required|string|max:255',
             'kelompok_tani'     => 'required|string|max:255',
@@ -225,7 +247,7 @@ class AlsintanReportController extends Controller
             'report_date'       => 'required|date',
             'user_and_location' => 'required|string',
             'rental_fee'        => 'nullable|numeric|min:0',
-            'coordinate'        => 'nullable|string',
+            'coordinate'        => 'nullable|string|max:255',
             'status_verifikasi' => 'required|in:Pending,Terverifikasi,Ditolak',
             'evidence_photo'    => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
         ]);
@@ -239,6 +261,16 @@ class AlsintanReportController extends Controller
         }
 
         $data = $validator->validated();
+
+        if ($denied = $this->ensureDistrictAccess($request, $data['kecamatan'])) {
+            return $denied;
+        }
+
+        $authUser = $request->user() ?: FuncController::getUser();
+        if ($authUser && (int) $authUser->role !== 1) {
+            // Petugas Kecamatan tidak berwenang memverifikasi/menolak status secara sepihak
+            $data['status_verifikasi'] = $report->status_verifikasi;
+        }
 
         if ($request->hasFile('evidence_photo')) {
             // Hapus foto lama jika ada
@@ -258,10 +290,18 @@ class AlsintanReportController extends Controller
     }
 
     /**
-     * API Hapus Laporan
+     * API Hapus Laporan (Khusus Admin Kabupaten)
      */
-    public function destroy($id): JsonResponse
+    public function destroy(Request $request, $id): JsonResponse
     {
+        $authUser = $request->user() ?: FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Hanya Administrator Kabupaten yang berwenang menghapus laporan alsintan.',
+            ], 403);
+        }
+
         $report = AlsintanReport::findOrFail($id);
 
         if ($report->evidence_photo) {
@@ -281,8 +321,9 @@ class AlsintanReportController extends Controller
      */
     public function export(Request $request)
     {
+        $restrictedDistrict = $this->resolveRestrictedDistrictName($request);
         $filters = [
-            'kecamatan'         => $request->input('kecamatan'),
+            'kecamatan'         => $restrictedDistrict ?? $request->input('kecamatan'),
             'desa'              => $request->input('desa'),
             'condition'         => $request->input('condition'),
             'status_verifikasi' => $request->input('status_verifikasi'),
@@ -302,8 +343,9 @@ class AlsintanReportController extends Controller
     public function publicCreate(): View
     {
         $districts = District::orderBy('name')->get();
+        $captcha = SimpleCaptchaService::generate('public_alsintan');
 
-        return view('public.laporan_alsintan', compact('districts'));
+        return view('public.laporan_alsintan', compact('districts', 'captcha'));
     }
 
     /**
@@ -333,6 +375,21 @@ class AlsintanReportController extends Controller
      */
     public function publicStore(Request $request): JsonResponse
     {
+        // Verifikasi CAPTCHA perkalian sederhana untuk form publik
+        $captchaValid = SimpleCaptchaService::verify(
+            $request->input('captcha_token'),
+            $request->input('captcha_answer'),
+            'public_alsintan'
+        );
+
+        if (!$captchaValid) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Jawaban verifikasi perkalian salah atau kedaluwarsa. Silakan hitung ulang.',
+                'captcha' => SimpleCaptchaService::generate('public_alsintan'),
+            ], 422);
+        }
+
         $validator = Validator::make($request->all(), [
             'alsintan_name'     => 'required|string|max:255',
             'district'          => 'required_without:kecamatan|string|max:100',
@@ -357,6 +414,7 @@ class AlsintanReportController extends Controller
                 'status'  => false,
                 'message' => $validator->errors()->first(),
                 'errors'  => $validator->errors(),
+                'captcha' => SimpleCaptchaService::generate('public_alsintan'),
             ], 422);
         }
 
@@ -368,7 +426,7 @@ class AlsintanReportController extends Controller
         $rawKecamatan = $request->input('district') ?? $request->input('kecamatan');
         $rawDesa = $request->input('subdistrict') ?? $request->input('desa');
 
-        // Sanitasi teks input publik untuk mencegah Stored XSS
+        // Sanitasi teks input publik untuk mencegah Stored XSS & karakter injeksi
         $alsintanName    = strip_tags(trim((string)$request->alsintan_name));
         $kecamatan       = strip_tags(trim((string)$rawKecamatan));
         $desa            = strip_tags(trim((string)$rawDesa));
@@ -376,6 +434,10 @@ class AlsintanReportController extends Controller
         $maintenanceDone = strip_tags(trim((string)$request->maintenance_done));
         $userAndLocation = strip_tags(trim((string)$request->user_and_location));
         $description     = $request->filled('description') ? strip_tags(trim((string)$request->description)) : null;
+        $rawCoordinate   = $request->filled('coordinate') ? trim(strip_tags((string)$request->coordinate)) : null;
+        $safeCoordinate  = ($rawCoordinate && preg_match('/^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$/', $rawCoordinate))
+            ? $rawCoordinate
+            : null;
 
         $report = AlsintanReport::create([
             'bantuan_id'        => null,
@@ -393,7 +455,7 @@ class AlsintanReportController extends Controller
             'user_and_location' => $userAndLocation,
             'rental_fee'        => $request->rental_fee ?? 0,
             'evidence_photo'    => $photoName,
-            'coordinate'        => $request->coordinate,
+            'coordinate'        => $safeCoordinate,
             'status_verifikasi' => 'Pending', // Default ke Pending agar ditinjau oleh Admin
         ]);
 
@@ -401,6 +463,7 @@ class AlsintanReportController extends Controller
             'status'  => true,
             'message' => 'Laporan pemanfaatan alsintan berhasil dikirim. Terima kasih atas partisipasi Anda!',
             'data'    => $report,
+            'captcha' => SimpleCaptchaService::generate('public_alsintan'),
         ]);
     }
 
@@ -458,5 +521,30 @@ class AlsintanReportController extends Controller
                 File::delete($p);
             }
         }
+    }
+
+    private function resolveRestrictedDistrictName(Request $request): ?string
+    {
+        $user = $request->user() ?: FuncController::getUser();
+        if ($user && (int) $user->role === 2 && !empty($user->id_district)) {
+            $district = District::find($user->id_district);
+            return $district ? $district->name : '__INVALID_DISTRICT__';
+        }
+        return null;
+    }
+
+    private function ensureDistrictAccess(Request $request, ?string $targetKecamatan): ?JsonResponse
+    {
+        $allowedDistrict = $this->resolveRestrictedDistrictName($request);
+        if ($allowedDistrict === null) {
+            return null;
+        }
+        if (mb_strtolower(trim((string) $targetKecamatan), 'UTF-8') !== mb_strtolower(trim($allowedDistrict), 'UTF-8')) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Anda tidak memiliki hak akses laporan alsintan di luar wilayah tugas Anda.',
+            ], 403);
+        }
+        return null;
     }
 }

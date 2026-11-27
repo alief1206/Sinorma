@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>Login Petugas - SINORMATANI Pemkab Banyuwangi</title>
     <link rel="shortcut icon" href="/images/logo-banyuwangi.png" type="image/png">
     
@@ -355,6 +356,10 @@
         </div>
 
         <!-- Form Login -->
+        @php
+            $initialShowCaptcha = \App\Services\SimpleCaptchaService::requiresLoginCaptcha(request()->ip());
+            $initialCaptcha = $initialShowCaptcha ? \App\Services\SimpleCaptchaService::generate('login') : null;
+        @endphp
         <form id="formLogin" onsubmit="return false;">
             
             <!-- Email Input -->
@@ -379,6 +384,27 @@
                     <button type="button" class="btn-eye-toggle" id="btnTogglePassword" title="Lihat/Sembunyikan Sandi" tabindex="-1">
                         <i class="fas fa-eye" id="toggleIcon"></i>
                     </button>
+                </div>
+            </div>
+
+            <!-- Kotak CAPTCHA Adaptif (Muncul otomatis setelah 3x gagal login) -->
+            <div id="loginCaptchaBox" class="mt-3 mb-2 p-3 rounded" style="background-color: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 12px; {{ $initialShowCaptcha ? '' : 'display: none;' }}">
+                <div class="d-flex align-items-center justify-content-between mb-2">
+                    <label for="captcha_answer" class="form-label-custom mb-0" style="color: #14532d;">
+                        <i class="fas fa-shield-alt text-success"></i> Verifikasi Keamanan
+                    </label>
+                    <button type="button" id="btnRefreshLoginCaptcha" class="btn btn-sm py-0 px-2" style="font-size: 0.72rem; color: #15803d; background: #ffffff; border: 1px solid #bbf7d0; border-radius: 8px;" title="Ganti soal">
+                        <i class="fas fa-sync-alt"></i> Ganti Soal
+                    </button>
+                </div>
+                <div class="d-flex align-items-center" style="gap: 10px;">
+                    <div id="loginCaptchaQuestion" class="font-weight-bold text-center px-3 py-2" style="background: #14532d; color: #ffffff; border-radius: 10px; font-size: 0.95rem; letter-spacing: 1px; min-width: 110px; user-select: none;">
+                        {{ $initialCaptcha['question'] ?? '' }}
+                    </div>
+                    <input type="hidden" id="captcha_token" name="captcha_token" value="{{ $initialCaptcha['token'] ?? '' }}">
+                    <div class="input-custom-wrap flex-grow-1">
+                        <input type="text" inputmode="numeric" pattern="[0-9]*" id="captcha_answer" name="captcha_answer" class="form-control-custom" placeholder="Hasil angka..." autocomplete="off">
+                    </div>
                 </div>
             </div>
 
@@ -445,17 +471,37 @@
             });
 
             // 3. Trigger submit saat menekan tombol "Enter" (IME Composition Safe)
-            $('#email, #password').on('keydown', function(e) {
+            $('#email, #password, #captcha_answer').on('keydown', function(e) {
                 if ((e.key === 'Enter' || e.which === 13) && !e.isComposing && e.keyCode !== 229) {
                     e.preventDefault();
                     $('#btnLogin').trigger('click');
                 }
             });
 
+            function applyLoginCaptcha(captcha) {
+                if (!captcha || !captcha.token || !captcha.question) return;
+                $('#captcha_token').val(captcha.token);
+                $('#loginCaptchaQuestion').text(captcha.question);
+                $('#captcha_answer').val('');
+                $('#loginCaptchaBox').slideDown(180);
+            }
+
+            $('#btnRefreshLoginCaptcha').on('click', function() {
+                $.get("{{ route('captcha.refresh', ['scope' => 'login']) }}", function(res) {
+                    if (res && res.captcha) {
+                        applyLoginCaptcha(res.captcha);
+                        $('#captcha_answer').focus();
+                    }
+                });
+            });
+
             // 4. Logika Login
             $('#btnLogin').on('click', function(e) {
                 const email = $.trim($('[name=email]').val());
                 const password = $('[name=password]').val();
+                const captchaVisible = $('#loginCaptchaBox').is(':visible');
+                const captchaToken = $('#captcha_token').val();
+                const captchaAnswer = $.trim($('#captcha_answer').val());
 
                 if (!email) {
                     toastr.warning('Silakan masukkan alamat email dinas Anda.');
@@ -467,11 +513,20 @@
                     $('[name=password]').focus();
                     return;
                 }
+                if (captchaVisible && !captchaAnswer) {
+                    toastr.warning('Silakan isi jawaban verifikasi keamanan terlebih dahulu.');
+                    $('#captcha_answer').focus();
+                    return;
+                }
 
                 const data = {
                     email: email,
                     password: password
                 };
+                if (captchaVisible) {
+                    data.captcha_token = captchaToken;
+                    data.captcha_answer = captchaAnswer;
+                }
 
                 const btn = $(this);
                 const btnText = $('#btnText');
@@ -485,17 +540,7 @@
                 const url = `{{ route('api.login') }}`;
                 apiRequest('POST', url, data, (res) => {
                     if (res && res.status) {
-                        const isHttps = window.location.protocol === 'https:';
-                        const cookieOpts = {
-                            expires: 10,
-                            path: '/',
-                            secure: isHttps,
-                            sameSite: 'Lax'
-                        };
-                        const tokenKey = '{{ config("app.api_token", "sinorma-access-token") }}';
-                        Cookies.set(tokenKey, res.data.token, cookieOpts);
-                        Cookies.set('sinorma-access-token', res.data.token, cookieOpts);
-
+                        // Cookie autentikasi HttpOnly & terenkripsi diset langsung oleh server pada response header Set-Cookie
                         toastr.success('Login berhasil! Mengalihkan ke dashboard...');
                         
                         setTimeout(function() {
@@ -510,6 +555,9 @@
                         }, 500);
 
                     } else {
+                        if (res && res.captcha_required && res.captcha) {
+                            applyLoginCaptcha(res.captcha);
+                        }
                         toastr.error(res.message || 'Login gagal. Periksa kembali email dan password.');
                         btn.prop('disabled', false);
                         btnIcon.attr('class', 'fas fa-sign-in-alt');
@@ -520,6 +568,9 @@
                     btnIcon.attr('class', 'fas fa-sign-in-alt');
                     btnText.text(originalText);
                     const res = xhr.responseJSON;
+                    if (res && res.captcha_required && res.captcha) {
+                        applyLoginCaptcha(res.captcha);
+                    }
                     if (res && res.message) {
                         toastr.error(res.message);
                     } else {

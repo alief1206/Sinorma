@@ -3070,8 +3070,7 @@ KEMBALIKAN HANYA FORMAT JSON VALID DENGAN SKEMA:
         $planData = null;
         try {
             $url = "https://generativelanguage.googleapis.com/v1beta/models/{$activeModel}:generateContent?key={$this->apiKey}";
-            $res = Http::withoutVerifying()
-                ->withHeaders(['Content-Type' => 'application/json'])
+            $res = Http::withHeaders(['Content-Type' => 'application/json'])
                 ->timeout(25)
                 ->post($url, [
                     'contents' => [
@@ -3622,8 +3621,7 @@ KEMBALIKAN HANYA FORMAT JSON VALID DENGAN SKEMA:
         foreach ($candidateModels as $modelCandidate) {
             $url = "https://generativelanguage.googleapis.com/v1beta/models/{$modelCandidate}:generateContent?key={$this->apiKey}";
             try {
-                $response = Http::withoutVerifying()
-                    ->withHeaders(['Content-Type' => 'application/json'])
+                $response = Http::withHeaders(['Content-Type' => 'application/json'])
                     ->timeout(45)
                     ->post($url, [
                         'contents' => [
@@ -4083,8 +4081,7 @@ FORMAT OUTPUT (KEMBALIKAN HANYA JSON VALID TANPA MARKDOWN BACKTICKS):
             $url = "https://generativelanguage.googleapis.com/v1beta/models/{$modelCandidate}:generateContent?key={$this->apiKey}";
 
             try {
-                $response = Http::withoutVerifying()
-                    ->withHeaders(['Content-Type' => 'application/json'])
+                $response = Http::withHeaders(['Content-Type' => 'application/json'])
                     ->timeout(45)
                     ->post($url, [
                         'contents' => [

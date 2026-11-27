@@ -12,6 +12,6 @@ class EncryptCookies extends Middleware
      * @var array<int, string>
      */
     protected $except = [
-        'sinorma-access-token',
+        // Semua cookie termasuk token autentikasi wajib terenkripsi
     ];
 }

@@ -1,5 +1,15 @@
 @push('script')
     <script>
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
         class FarmerManager {
             constructor() {
                 this.init();
@@ -144,7 +154,7 @@
                     }
                     $('#desil').prop('disabled', false);
                     if (data.desil) {
-                        $('#desil-status-label').html('<span class="text-success font-weight-bold">Desil ' + data.desil + '</span>');
+                        $('#desil-status-label').html('<span class="text-success font-weight-bold">Desil ' + escapeHtml(data.desil) + '</span>');
                     } else {
                         $('#desil-status-label').html('<span class="text-muted">Non-DTSEN</span>');
                     }
@@ -402,27 +412,36 @@
                         },
                         {
                             data: null,
-                            render: res => res.subdistrict && res.subdistrict.district ? res.subdistrict.district.name : '-'
+                            render: res => escapeHtml(res.subdistrict && res.subdistrict.district ? res.subdistrict.district.name : '-')
                         },
                         {
                             data: null,
-                            render: res => res.subdistrict ? res.subdistrict.name : '-'
+                            render: res => escapeHtml(res.subdistrict ? res.subdistrict.name : '-')
                         },
                         {
                             data: 'farmer_group',
-                            render: data => data ? data : '-'
+                            render: data => escapeHtml(data ? data : '-')
                         },
-                        { data: 'name' },
-                        { data: 'nik' },
+                        {
+                            data: 'name',
+                            render: data => escapeHtml(data ? data : '-')
+                        },
+                        {
+                            data: 'nik',
+                            render: data => escapeHtml(data ? data : '-')
+                        },
                         {
                             data: 'desil',
                             class: 'text-center col-desil',
-                            render: data => data ? `<strong>${data}</strong>` : '-'
+                            render: data => data ? `<strong>${escapeHtml(data)}</strong>` : '-'
                         },
-                        { data: 'address' },
+                        {
+                            data: 'address',
+                            render: data => escapeHtml(data ? data : '-')
+                        },
                         {
                             data: 'subsektor',
-                            render: data => data ? data : '-'
+                            render: data => escapeHtml(data ? data : '-')
                         },
                         {
                             data: 'land_area',
@@ -433,15 +452,15 @@
                         },
                         {
                             data: 'komoditas_mt1',
-                            render: data => data ? data : '-'
+                            render: data => escapeHtml(data ? data : '-')
                         },
                         {
                             data: 'komoditas_mt2',
-                            render: data => data ? data : '-'
+                            render: data => escapeHtml(data ? data : '-')
                         },
                         {
                             data: 'komoditas_mt3',
-                            render: data => data ? data : '-'
+                            render: data => escapeHtml(data ? data : '-')
                         },
                         {
                             data: null,
@@ -453,7 +472,7 @@
                                     </a>
                                 `;
                                 let btn_pupuk = `
-                                    <a class="btn btn-action-table btn-action-green btn-pupuk" href="{{ route('dashboard.fertilizer.index') }}?nik=${res.nik}" target="_blank" title="Buku Kontrol Pupuk Bersubsidi (e-RDKK & iPubers)" style="background-color: #059669; border-color: #059669; margin: 0 3px;">
+                                    <a class="btn btn-action-table btn-action-green btn-pupuk" href="{{ route('dashboard.fertilizer.index') }}?nik=${encodeURIComponent(res.nik || '')}" target="_blank" title="Buku Kontrol Pupuk Bersubsidi (e-RDKK & iPubers)" style="background-color: #059669; border-color: #059669; margin: 0 3px;">
                                         <i class="fas fa-leaf text-white" style="font-size: 12px;"></i>
                                     </a>
                                 `;

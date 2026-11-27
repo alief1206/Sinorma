@@ -35,8 +35,12 @@ class DtsenController extends Controller
 
     public function mismatchTop(Request $request): JsonResponse
     {
-        $districtId = $request->input('district_id');
-        $cacheKey = 'dtsen_mismatchtop_' . ($districtId ?: 'all');
+        $user = FuncController::getUser();
+        $districtId = $request->filled('district_id') ? (int) $request->input('district_id') : null;
+        if ($user && (int) $user->role === 2 && !empty($user->id_district)) {
+            $districtId = (int) $user->id_district;
+        }
+        $cacheKey = 'dtsen_mismatchtop_' . ($districtId ? (string) $districtId : 'all');
 
         $data = Cache::remember($cacheKey, 86400, function () use ($districtId) {
             return DB::table('farmers as f')
@@ -72,8 +76,12 @@ class DtsenController extends Controller
 
     public function miniStats(Request $request): JsonResponse
     {
-        $districtId = $request->input('district_id');
-        $cacheKey = 'dtsen_ministats_' . ($districtId ?: 'all');
+        $user = FuncController::getUser();
+        $districtId = $request->filled('district_id') ? (int) $request->input('district_id') : null;
+        if ($user && (int) $user->role === 2 && !empty($user->id_district)) {
+            $districtId = (int) $user->id_district;
+        }
+        $cacheKey = 'dtsen_ministats_' . ($districtId ? (string) $districtId : 'all');
 
         $data = Cache::remember($cacheKey, 86400, function () use ($districtId) {
             $farmerBase = DB::table('farmers as f')
@@ -129,6 +137,14 @@ class DtsenController extends Controller
         ]);
 
         $nik = $request->input('nik');
+        $user = FuncController::getUser();
+
+        \Illuminate\Support\Facades\Log::info('DTSEN NIK lookup', [
+            'user_id' => $user?->id,
+            'role' => $user?->role,
+            'nik_masked' => substr($nik, 0, 6) . '******' . substr($nik, -4),
+            'ip' => $request->ip(),
+        ]);
 
         $dtsen = DB::table('DTSEN')
             ->select('id', 'nik', 'name', 'district', 'subdistrict', 'age', 'desil')
@@ -138,6 +154,26 @@ class DtsenController extends Controller
         $farmer = Farmer::with(['subdistrict.district', 'farmerGroup'])
             ->where('nik', $nik)
             ->first();
+
+        if ($user && (int) $user->role === 2 && !empty($user->id_district)) {
+            $allowedDistrict = DB::table('districts')->where('id', (int) $user->id_district)->value('name');
+            $farmerDistrictId = ($farmer && $farmer->subdistrict) ? (int) $farmer->subdistrict->id_district : null;
+            $dtsenDistrict = $dtsen ? mb_strtolower(trim((string) $dtsen->district), 'UTF-8') : null;
+            $allowedDistrictLower = mb_strtolower(trim((string) $allowedDistrict), 'UTF-8');
+
+            if ($farmer && $farmerDistrictId !== (int) $user->id_district) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Anda tidak memiliki hak akses memeriksa NIK di luar wilayah tugas Anda.',
+                ], 403);
+            }
+            if (!$farmer && $dtsen && $allowedDistrictLower !== '' && $dtsenDistrict !== $allowedDistrictLower) {
+                return response()->json([
+                    'status' => false,
+                    'message' => 'Anda tidak memiliki hak akses memeriksa NIK di luar wilayah tugas Anda.',
+                ], 403);
+            }
+        }
 
         $helps = [];
         if ($farmer) {

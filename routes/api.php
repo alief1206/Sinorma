@@ -4,6 +4,7 @@ use App\Exports\DataFarmers;
 use App\Exports\DataHelpExport;
 use App\Http\Controllers\AlsintanReportController;
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\CoordinateHelperController;
 use App\Http\Controllers\Api\DataHelpController;
 use App\Http\Controllers\Api\DistricController;
 use App\Http\Controllers\Api\EmployeeController;
@@ -34,6 +35,9 @@ Route::get('distric', [DistricController::class, 'index']);
 Route::get('subdistric', [SubdistricController::class, 'index']);
 Route::post('farmer-groups-check-coordinate', [FarmerGroupController::class, 'checkCoordinateBoundary']);
 Route::get('farmer-groups-check-coordinate', [FarmerGroupController::class, 'checkCoordinateBoundary']);
+Route::post('coordinate/resolve-link', [CoordinateHelperController::class, 'resolveLink'])
+    ->middleware('throttle:20,1')
+    ->name('api.coordinate.resolve-link');
 
 Route::middleware(['auth:sanctum'])->name('api.')->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
@@ -84,12 +88,12 @@ Route::middleware(['auth:sanctum'])->name('api.')->group(function () {
     Route::get('ambil-desa', [SubdistricController::class, 'index']);
     Route::get('getStatus/{programId}', [ProgramController::class, 'getStatusByProgram']);
 
-    // 📍 RUTE IMPORT DATA
-    Route::post('farmers/import', [FarmerController::class, 'import'])->name('farmers.import');
-    Route::post('datahelper/import', [DataHelpController::class, 'import'])->name('datahelper.import');
-
     // 🛡️ RUTE KHUSUS ADMINISTRATOR (ROLE: 1)
     Route::middleware(['role:1'])->group(function () {
+        // 📍 RUTE IMPORT DATA MASSAL (Khusus Admin)
+        Route::post('farmers/import', [FarmerController::class, 'import'])->name('farmers.import');
+        Route::post('datahelper/import', [DataHelpController::class, 'import'])->name('datahelper.import');
+
         Route::apiResource('distric', DistricController::class)->except(['index']);
         Route::apiResource('subdistric', SubdistricController::class)->except(['index']);
         Route::post('programs', [ProgramController::class, 'store'])->name('programs.store');

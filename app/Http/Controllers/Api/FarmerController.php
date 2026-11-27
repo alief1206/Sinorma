@@ -195,12 +195,12 @@ class FarmerController extends Controller
     public function store(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'name'           => 'required',
+            'name'           => 'required|string|max:255',
             'nik'            => 'required|digits:16|unique:farmers',
-            'land_area'      => 'required|numeric',
-            'address'        => 'required',
-            'id_subdistrict' => 'required',
-            'farmer_group'   => 'required',
+            'land_area'      => 'required|numeric|min:0',
+            'address'        => 'required|string|max:500',
+            'id_subdistrict' => 'required|integer|exists:subdistricts,id',
+            'farmer_group'   => 'required|string|max:255',
             // Validasi opsional
             'desil'          => 'nullable|integer|min:1|max:10',
             'subsektor'      => 'nullable|string|max:50',
@@ -215,6 +215,18 @@ class FarmerController extends Controller
                 'message' => Str::ucfirst($validator->errors()->first()),
                 'data'    => null
             ], 422);
+        }
+
+        $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($user && (int) $user->role === 2 && !empty($user->id_district)) {
+            $sub = DB::table('subdistricts')->where('id', (int) $request->id_subdistrict)->first();
+            if (!$sub || (int) $sub->id_district !== (int) $user->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak memiliki hak akses untuk menambah petani di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
         }
 
         // Ambil id_farmer_group dari nama poktan (jika ada)
@@ -264,9 +276,9 @@ class FarmerController extends Controller
         }
 
         $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
-        if ($user && $user->role != 1 && !empty($user->id_district)) {
-            $districtId = $farmer->subdistrict ? $farmer->subdistrict->id_district : null;
-            if ($districtId && $districtId != $user->id_district) {
+        if ($user && (int) $user->role !== 1 && !empty($user->id_district)) {
+            $districtId = $farmer->subdistrict ? (int) $farmer->subdistrict->id_district : null;
+            if ($districtId !== (int) $user->id_district) {
                 return response()->json([
                     'status'  => false,
                     'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
@@ -276,12 +288,12 @@ class FarmerController extends Controller
         }
 
         $validator = Validator::make($request->all(), [
-            'name'           => 'required',
+            'name'           => 'required|string|max:255',
             'nik'            => 'required|digits:16|unique:farmers,nik,' . $id,
-            'land_area'      => 'required|numeric',
-            'id_subdistrict' => 'required',
-            'address'        => 'required',
-            'farmer_group'   => 'required',
+            'land_area'      => 'required|numeric|min:0',
+            'id_subdistrict' => 'required|integer|exists:subdistricts,id',
+            'address'        => 'required|string|max:500',
+            'farmer_group'   => 'required|string|max:255',
             // Validasi opsional
             'desil'          => 'nullable|integer|min:1|max:10',
             'subsektor'      => 'nullable|string|max:50',
@@ -296,6 +308,17 @@ class FarmerController extends Controller
                 'message' => Str::ucfirst($validator->errors()->first()),
                 'data'    => null
             ], 422);
+        }
+
+        if ($user && (int) $user->role !== 1 && !empty($user->id_district)) {
+            $targetSub = DB::table('subdistricts')->where('id', (int) $request->id_subdistrict)->first();
+            if (!$targetSub || (int) $targetSub->id_district !== (int) $user->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak dapat memindahkan petani ke desa di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
         }
 
         // Resolve farmer_group_id untuk konsistensi FK
@@ -348,9 +371,9 @@ class FarmerController extends Controller
         }
 
         $user = request()->user() ?: \App\Http\Controllers\FuncController::getUser();
-        if ($user && $user->role != 1 && !empty($user->id_district)) {
-            $districtId = $farmer->subdistrict ? $farmer->subdistrict->id_district : null;
-            if ($districtId && $districtId != $user->id_district) {
+        if ($user && (int) $user->role !== 1 && !empty($user->id_district)) {
+            $districtId = $farmer->subdistrict ? (int) $farmer->subdistrict->id_district : null;
+            if ($districtId !== (int) $user->id_district) {
                 return response()->json([
                     'status'  => false,
                     'message' => 'Anda tidak memiliki hak akses untuk menghapus data di luar wilayah tugas Anda.',
@@ -372,9 +395,17 @@ class FarmerController extends Controller
 
     public function import(Request $request)
     {
-        ini_set('memory_limit', '-1');
-        ini_set('max_execution_time', 0);
-        set_time_limit(0);
+        $authUser = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Hanya Administrator Kabupaten yang memiliki wewenang untuk mengimpor data petani.',
+                'data'    => null
+            ], 403);
+        }
+
+        ini_set('memory_limit', '512M');
+        set_time_limit(300);
 
         $validator = Validator::make($request->all(), [
             'file' => 'required|file|mimes:xlsx|max:20128',
@@ -390,7 +421,7 @@ class FarmerController extends Controller
 
         try {
             $file = $request->file('file');
-            $fileName = time() . '_farmer_data_' . Str::random(8) . '.' . $file->getClientOriginalExtension();
+            $fileName = time() . '_farmer_data_' . Str::random(8) . '.xlsx';
             $destDir = storage_path('app/imports');
             if (!\Illuminate\Support\Facades\File::isDirectory($destDir)) {
                 \Illuminate\Support\Facades\File::makeDirectory($destDir, 0750, true);
@@ -406,9 +437,10 @@ class FarmerController extends Controller
                 'data'    => null
             ], 200);
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal mengimpor data petani: ' . $e->getMessage());
             return response()->json([
                 'status'  => false,
-                'message' => 'Terjadi kesalahan saat mengimpor data: ' . $e->getMessage(),
+                'message' => 'Terjadi kesalahan saat mengimpor data. Silakan periksa format berkas Excel Anda.',
                 'data'    => null
             ], 500);
         }
@@ -457,16 +489,24 @@ class FarmerController extends Controller
                 $query->where('subdistricts.id_district', $user->id_district);
             }
 
-            $query->chunk(2000, function($farmers) use ($file) {
+            $sanitizeCsv = function ($val): string {
+                $str = (string) ($val ?? '');
+                if ($str !== '' && preg_match('/^[=+\-@\t\r]/', $str)) {
+                    return "'" . $str;
+                }
+                return $str;
+            };
+
+            $query->chunk(2000, function($farmers) use ($file, $sanitizeCsv) {
                 foreach ($farmers as $farmer) {
                     fputcsv($file, [
                         "'" . ($farmer->nik ?? ''),
-                        $farmer->name ?? '',
-                        $farmer->farmer_group ?? '',
+                        $sanitizeCsv($farmer->name ?? ''),
+                        $sanitizeCsv($farmer->farmer_group ?? ''),
                         $farmer->land_area ?? 0,
-                        $farmer->nama_kecamatan ?? '',
-                        $farmer->nama_desa ?? '',
-                        $farmer->address ?? '',
+                        $sanitizeCsv($farmer->nama_kecamatan ?? ''),
+                        $sanitizeCsv($farmer->nama_desa ?? ''),
+                        $sanitizeCsv($farmer->address ?? ''),
                     ]);
                 }
                 

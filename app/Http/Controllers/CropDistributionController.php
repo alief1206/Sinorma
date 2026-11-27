@@ -174,16 +174,27 @@ class CropDistributionController extends Controller
         $analysis = $this->service->getDistributionAnalysis($year, $season, $category, $district, $desa);
         $isDrillDown = !empty($district);
 
+        $safeSeason = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $season) ?: 'ALL';
+        $safeDistrict = preg_replace('/[^A-Za-z0-9_-]/', '_', (string) $district);
+
         $filename = $isDrillDown
-            ? "sebaran_komoditas_desa_{$district}_{$year}_{$season}.csv"
-            : "sebaran_komoditas_banyuwangi_{$year}_{$season}.csv";
+            ? "sebaran_komoditas_desa_{$safeDistrict}_{$year}_{$safeSeason}.csv"
+            : "sebaran_komoditas_banyuwangi_{$year}_{$safeSeason}.csv";
 
         $headers = [
             'Content-Type'        => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ];
 
-        return response()->stream(function () use ($analysis, $isDrillDown, $year, $season, $district) {
+        $sanitizeCsv = function ($val): string {
+            $str = (string) ($val ?? '');
+            if ($str !== '' && preg_match('/^[=+\-@\t\r]/', $str)) {
+                return "'" . $str;
+            }
+            return $str;
+        };
+
+        return response()->stream(function () use ($analysis, $isDrillDown, $year, $season, $district, $sanitizeCsv) {
             $handle = fopen('php://output', 'w');
 
             if ($isDrillDown) {
@@ -198,11 +209,11 @@ class CropDistributionController extends Controller
                 foreach ($analysis['villages'] as $v) {
                     fputcsv($handle, [
                         $year,
-                        $season,
-                        $district,
-                        $v['desa'],
-                        $v['dominant']['name'],
-                        $v['horti_utama'],
+                        $sanitizeCsv($season),
+                        $sanitizeCsv($district),
+                        $sanitizeCsv($v['desa']),
+                        $sanitizeCsv($v['dominant']['name']),
+                        $sanitizeCsv($v['horti_utama']),
                         $v['luas_total_ha'],
                         $v['luas_padi_ha'],
                         $v['luas_horti_ha'],
@@ -213,7 +224,7 @@ class CropDistributionController extends Controller
                         $v['mean_ndvi'],
                         $v['mean_lswi'],
                         $v['flooding_detected'] ? 'Terdeteksi (Genangan Sawah)' : 'Bebas Genangan (Kering/Mulsa)',
-                        $v['phenology_pattern'],
+                        $sanitizeCsv($v['phenology_pattern']),
                         $v['estimasi_petani'],
                         $v['confidence_score'],
                     ]);
@@ -230,10 +241,10 @@ class CropDistributionController extends Controller
                 foreach ($analysis['districts'] as $r) {
                     fputcsv($handle, [
                         $year,
-                        $season,
-                        $r['kecamatan'],
-                        $r['subsektor'],
-                        $r['horti_utama'],
+                        $sanitizeCsv($season),
+                        $sanitizeCsv($r['kecamatan']),
+                        $sanitizeCsv($r['subsektor']),
+                        $sanitizeCsv($r['horti_utama']),
                         $r['luas_total_ha'],
                         $r['luas_padi_ha'],
                         $r['luas_horti_ha'],
@@ -244,7 +255,7 @@ class CropDistributionController extends Controller
                         $r['mean_ndvi'],
                         $r['mean_lswi'],
                         $r['flooding_detected'] ? 'Terdeteksi' : 'Tidak Terdeteksi (Kering/Mulsa)',
-                        $r['phenology_pattern'],
+                        $sanitizeCsv($r['phenology_pattern']),
                         $r['estimasi_petani'],
                     ]);
                 }

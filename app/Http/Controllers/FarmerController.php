@@ -19,7 +19,7 @@ class FarmerController extends Controller
 
         // Jika user tidak login, redirect ke halaman login
         if (!$user) {
-            return redirect()->route('test-login')->withErrors(['message' => 'Anda harus login terlebih dahulu']);
+            return redirect()->route('auth.login')->withErrors(['message' => 'Anda harus login terlebih dahulu']);
         }
 
         // Hitung statistik agregat langsung di SQL agar tidak memuat ratusan ribu model Eloquent ke memori
@@ -63,12 +63,16 @@ class FarmerController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'nik' => 'required|numeric|unique:farmers,nik',
-            'id_subdistrict' => 'required',
-            'land_area' => 'required|numeric',
-            'address' => 'required|string',
-            'kel-tani' => 'required|string',
+            'nik' => 'required|digits:16|unique:farmers,nik',
+            'id_subdistrict' => 'required|integer|exists:subdistricts,id',
+            'land_area' => 'required|numeric|min:0',
+            'address' => 'required|string|max:500',
+            'kel-tani' => 'required|string|max:255',
         ]);
+
+        if ($denied = $this->ensureSubdistrictAllowed((int) $request->id_subdistrict)) {
+            return $denied;
+        }
 
         $farmer = Farmer::create([
             'name' => $request->name,
@@ -93,7 +97,12 @@ class FarmerController extends Controller
      */
     public function show($id)
     {
-        $farmer = Farmer::findOrFail($id);
+        $farmer = Farmer::with('subdistrict')->findOrFail($id);
+
+        if ($denied = $this->ensureFarmerAllowed($farmer)) {
+            return $denied;
+        }
+
         return response()->json([
             'data' => $farmer
         ]);
@@ -111,22 +120,28 @@ class FarmerController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    // app/Http/Controllers/FarmerController.php
-
     public function update(Request $request, $id)
     {
+        // Temukan data yang akan di-update dan verifikasi hak akses wilayah
+        $farmer = Farmer::with('subdistrict')->findOrFail($id);
+
+        if ($denied = $this->ensureFarmerAllowed($farmer)) {
+            return $denied;
+        }
+
         // Validasi data input
         $request->validate([
             'name' => 'required|string|max:255',
-            'nik' => 'required|numeric|unique:farmers,nik,' . $id,
-            'id_subdistrict' => 'required',
-            'land_area' => 'required|numeric',
-            'address' => 'required|string',
-            'kel-tani' => 'required|string',
+            'nik' => 'required|digits:16|unique:farmers,nik,' . $id,
+            'id_subdistrict' => 'required|integer|exists:subdistricts,id',
+            'land_area' => 'required|numeric|min:0',
+            'address' => 'required|string|max:500',
+            'kel-tani' => 'required|string|max:255',
         ]);
 
-        // Temukan data yang akan di-update
-        $farmer = Farmer::findOrFail($id);
+        if ($denied = $this->ensureSubdistrictAllowed((int) $request->id_subdistrict)) {
+            return $denied;
+        }
 
         // Update data di database
         $farmer->update([
@@ -150,12 +165,46 @@ class FarmerController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    // app/Http/Controllers/FarmerController.php
     public function destroy($id)
     {
-        $farmer = Farmer::findOrFail($id);
+        $farmer = Farmer::with('subdistrict')->findOrFail($id);
+
+        if ($denied = $this->ensureFarmerAllowed($farmer)) {
+            return $denied;
+        }
+
         $farmer->delete();
 
         return response()->json(['success' => 'Data berhasil dihapus']);
+    }
+
+    private function ensureFarmerAllowed(Farmer $farmer)
+    {
+        $user = FuncController::getUser();
+        if ($user && (int) $user->role === 2 && !empty($user->id_district)) {
+            $districtId = $farmer->subdistrict ? (int) $farmer->subdistrict->id_district : null;
+            if ($districtId !== (int) $user->id_district) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
+                ], 403);
+            }
+        }
+        return null;
+    }
+
+    private function ensureSubdistrictAllowed(int $subdistrictId)
+    {
+        $user = FuncController::getUser();
+        if ($user && (int) $user->role === 2 && !empty($user->id_district)) {
+            $sub = DB::table('subdistricts')->where('id', $subdistrictId)->first();
+            if (!$sub || (int) $sub->id_district !== (int) $user->id_district) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda tidak memiliki hak akses untuk menetapkan desa di luar wilayah tugas Anda.',
+                ], 403);
+            }
+        }
+        return null;
     }
 }

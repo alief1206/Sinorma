@@ -16,17 +16,37 @@ class FarmerGapAnalysisController extends Controller
      */
     public function index(Request $request)
     {
-        $cacheKey = 'fga_' . md5(json_encode($request->all()));
+        $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        $restrictedDistrictId = ($user && (int) $user->role === 2 && !empty($user->id_district))
+            ? (int) $user->id_district
+            : null;
 
-        return Cache::remember($cacheKey, now()->addMinutes(15), function () use ($request) {
-            return $this->build($request);
+        $normalizedKeyParams = [
+            'desil_band'       => (string) $request->input('desil_band', ''),
+            'desil_categories' => $this->csvString($request->input('desil_categories')),
+            'subsektor'        => $this->csvString($request->input('subsektor')),
+            'komoditas_mt1'    => $this->csvString($request->input('komoditas_mt1')),
+            'komoditas_mt2'    => $this->csvString($request->input('komoditas_mt2')),
+            'komoditas_mt3'    => $this->csvString($request->input('komoditas_mt3')),
+            'id_districts'     => $restrictedDistrictId ? [$restrictedDistrictId] : $this->csvInt($request->input('id_districts')),
+            'id_subdistricts'  => $this->csvInt($request->input('id_subdistricts')),
+            'sample_limit'     => max(1, min((int) $request->input('sample_limit', 25), 50)),
+            'restricted_dist'  => $restrictedDistrictId,
+        ];
+
+        $cacheKey = 'fga_v2_' . md5(json_encode($normalizedKeyParams));
+
+        $payload = Cache::remember($cacheKey, now()->addMinutes(15), function () use ($request, $restrictedDistrictId) {
+            return $this->buildPayload($request, $restrictedDistrictId);
         });
+
+        return response()->json($payload);
     }
 
     /**
      * Logic utama pemrosesan data analisis gap petani & peta spasial.
      */
-    private function build(Request $request): \Illuminate\Http\JsonResponse
+    private function buildPayload(Request $request, ?int $restrictedDistrictId = null): array
     {
         $desilBand        = $request->input('desil_band');              // Fallback legacy "rendah|menengah|tinggi"
         // 3a) Tambah input baru desil_categories (Multi-select)
@@ -35,9 +55,9 @@ class FarmerGapAnalysisController extends Controller
         $mt1Arr           = $this->csvString($request->input('komoditas_mt1'));
         $mt2Arr           = $this->csvString($request->input('komoditas_mt2'));
         $mt3Arr           = $this->csvString($request->input('komoditas_mt3'));
-        $districtIds      = $this->csvInt($request->input('id_districts'));
+        $districtIds      = $restrictedDistrictId ? [$restrictedDistrictId] : $this->csvInt($request->input('id_districts'));
         $subIdsIn         = $this->csvInt($request->input('id_subdistricts'));
-        $sampleLimit      = (int) $request->input('sample_limit', 25);
+        $sampleLimit      = max(1, min((int) $request->input('sample_limit', 25), 50));
 
         // Fallback mapping dari parameter desil_band lama jika desil_categories tidak diisi
         if (empty($desilCategories) && $desilBand) {
@@ -141,10 +161,14 @@ class FarmerGapAnalysisController extends Controller
             $sampArr = [];
             foreach ($samples as $r) {
                 [$lat, $lng] = $this->jitter($centroid['lat'], $centroid['lng']);
+                $rawNik = (string) ($r->nik ?? '');
+                $maskedNik = strlen($rawNik) >= 10
+                    ? substr($rawNik, 0, 6) . str_repeat('*', max(0, strlen($rawNik) - 10)) . substr($rawNik, -4)
+                    : ($rawNik !== '' ? '****' : '-');
                 $sampArr[] = [
                     'id'        => (int) $r->id,
                     'name'      => $r->name,
-                    'nik'       => $r->nik,
+                    'nik'       => $maskedNik,
                     'poktan'    => $r->poktan ?: '-',
                     'desil'     => $r->desil !== null ? (int) $r->desil : null,
                     'subsector' => $r->subsektor ?: '-',
@@ -209,7 +233,7 @@ class FarmerGapAnalysisController extends Controller
                 ->values();
         }
 
-        return response()->json([
+        return [
             'status'  => 'success',
             'summary' => [
                 'total_petani'       => $totalPetani,
@@ -222,7 +246,7 @@ class FarmerGapAnalysisController extends Controller
             ],
             'dropdown_values' => $dropdowns,
             'data'            => $data,
-        ]);
+        ];
     }
 
     // Helper CSV untuk ID/Integer (Kecamatan / Desa)

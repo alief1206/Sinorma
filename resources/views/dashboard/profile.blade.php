@@ -98,6 +98,20 @@
                         </div>
 
                         <div class="form-row mt-2">
+                            <div class="form-group col-md-12 mb-3">
+                                <label for="current_password" class="font-weight-bold text-dark small text-uppercase" style="letter-spacing: 0.5px;">
+                                    Password Saat Ini
+                                </label>
+                                <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text bg-light border-right-0 text-muted"><i class="fas fa-lock"></i></span>
+                                    </div>
+                                    <input type="password" class="form-control border-left-0" id="current_password" name="current_password" placeholder="Wajib diisi apabila Anda ingin mengganti kata sandi">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-row mt-1">
                             <div class="form-group col-md-6 mb-3">
                                 <label for="password" class="font-weight-bold text-dark small text-uppercase" style="letter-spacing: 0.5px;">
                                     Password Baru

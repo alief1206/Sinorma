@@ -62,13 +62,14 @@
                     if ($('#inputKoordinat').length) {
                         $('#inputKoordinat').val('').css({ 'border-color': '', 'border-width': '', 'background-color': '' });
                     }
+                    if (window.datahelperPhotoWidget) {
+                        window.datahelperPhotoWidget.reset();
+                    }
                     hideCoordinateFeedback();
                     $('#bantuan-coord-status-addon').hide();
                     $('#bantuan-coord-feedback').hide().empty();
                     $('#koordinat-hint').html(
-                        '<i class="fas fa-info-circle"></i> Opsional. Pakai koma sebagai pemisah. ' +
-                        'Ketik spasi saja juga otomatis jadi koma. ' +
-                        'Jika dikosongkan, peta otomatis pakai titik desa.'
+                        '<i class="fas fa-info-circle"></i> Opsional. Jika dikosongkan, peta otomatis pakai titik desa.'
                     ).removeClass('text-success text-warning text-danger').addClass('text-muted');
                     
                     // Reset petani
@@ -111,51 +112,40 @@
                     }
                 });
 
-                // AUTO EXTRACT EXIF GPS FOTO KEGIATAN
-                $(document).on('change', '#inputKegiatan', function(e) {
-                    const file = e.target.files[0];
-                    if (!file) return;
-
-                    $('#inputKoordinat').val('Sedang mengekstrak koordinat GPS...').addClass('text-muted');
-
-                    EXIF.getData(file, function() {
-                        const lat = EXIF.getTag(this, "GPSLatitude");
-                        const latRef = EXIF.getTag(this, "GPSLatitudeRef");
-                        const lon = EXIF.getTag(this, "GPSLongitude");
-                        const lonRef = EXIF.getTag(this, "GPSLongitudeRef");
-
-                        if (lat && lon) {
-                            const convertToDecimal = (gpsData, ref) => {
-                                let d = gpsData[0].numerator / gpsData[0].denominator;
-                                let m = gpsData[1].numerator / gpsData[1].denominator;
-                                let s = gpsData[2].numerator / gpsData[2].denominator;
-                                let dd = d + (m / 60) + (s / 3600);
-                                if (ref === "S" || ref === "W") dd = dd * -1;
-                                return dd.toFixed(6);
-                            };
-
-                            const latitude = convertToDecimal(lat, latRef);
-                            const longitude = convertToDecimal(lon, lonRef);
-
-                            $('#inputKoordinat').val(`${latitude}, ${longitude}`).removeClass('text-muted').trigger('blur');
-                            setTimeout(verifyBantuanCoordinateBoundary, 350);
-                        } else {
-                            $('#inputKoordinat').val('').removeClass('text-muted')
-                                .attr('placeholder', 'Foto tidak memiliki data GPS. Silakan isi manual.');
+                // MODUL TERPADU FOTO KEGIATAN + EKSTRAKSI EXIF/OCR + KOMPRESI + KOORDINAT PINTAR
+                if (typeof SinormaCoordHelper !== 'undefined' && $('#bantuanPhotoHelperContainer').length) {
+                    window.datahelperPhotoWidget = SinormaCoordHelper.mountPhotoCoordWidget({
+                        photoContainer: '#bantuanPhotoHelperContainer',
+                        coordContainer: '#bantuanCoordHelperContainer',
+                        coordInput: '#inputKoordinat',
+                        fileInput: '#inputKegiatan',
+                        externalGpsButton: '#btn-bantuan-gps',
+                        hideInlineGpsButton: true,
+                        pasteScopeModal: '#modalCRUD',
+                        compact: true,
+                        compressUpload: true,
+                        autoGpsOnCameraFallback: true,
+                        apiEndpoint: "{{ url('/api/coordinate/resolve-link') }}",
+                        onCoordinateChange: function () {
                             hideCoordinateFeedback();
-                            if (typeof verifyBantuanCoordinateBoundary === 'function') verifyBantuanCoordinateBoundary();
+                            setTimeout(verifyBantuanCoordinateBoundary, 120);
                         }
                     });
-                });
+                }
 
                 // SIMPAN DATA BANTUAN
-                $(document).on('click', '.btn-tambah-data', (e) => {
+                $(document).on('click', '.btn-tambah-data', async (e) => {
                     e.preventDefault();
                     const button = $(e.currentTarget);
                     if (button.hasClass('disabled')) return;
                     button.addClass('disabled');
 
                     setLoading(button, true);
+
+                    const rawCoord = ($('#modalCRUD [name=koordinat]').val() || '').trim();
+                    if (rawCoord && window.datahelperPhotoWidget && !COORD_PATTERN.test(rawCoord)) {
+                        await window.datahelperPhotoWidget.parseCurrentCoordinate();
+                    }
 
                     const data = {
                         farmer_id: $('#modalCRUD [name=farmer_id]').val(),
@@ -165,7 +155,6 @@
                         status: $('#modalCRUD [name=status]').val(),
                         satuan: $('#modalCRUD [name=satuan]').val(),
                         koordinat: $('#modalCRUD [name=koordinat]').val(),
-                        picture: $('#modalCRUD [name=picture]').val(),
                         district_id: $('#modalCRUD [name=district_id]').val() || '',
                         subdistrict_id: $('#modalCRUD [name=subdistrict_id]').val() || '',
                     };
@@ -180,6 +169,13 @@
                 $(document).on('click', '.btn-ubah', (e) => {
                     const data = decodeData($(e.currentTarget).attr('data-bantuan'));
                     this.currentDataHelper = data;
+
+                    if (window.datahelperPhotoWidget) {
+                        window.datahelperPhotoWidget.reset();
+                        if (data.picture && data.picture !== 'null' && String(data.picture).trim() !== '') {
+                            window.datahelperPhotoWidget.setExistingPhoto('/uploads/' + encodeURIComponent(String(data.picture).trim()), 'Foto Kegiatan Tersimpan');
+                        }
+                    }
 
                     $('#modalCRUD [name=unit]').val(data.unit);
                     $('#modalCRUD [name=year]').val(data.year);
@@ -217,13 +213,18 @@
                 });
 
                 // UPDATE DATA BANTUAN
-                $(document).on('click', '.btn-ubah-data', (e) => {
+                $(document).on('click', '.btn-ubah-data', async (e) => {
                     e.preventDefault();
                     const button = $(e.currentTarget);
                     if (button.hasClass('disabled')) return;
                     button.addClass('disabled');
 
                     setLoading(button, true);
+
+                    const rawCoord = ($('#modalCRUD [name=koordinat]').val() || '').trim();
+                    if (rawCoord && window.datahelperPhotoWidget && !COORD_PATTERN.test(rawCoord)) {
+                        await window.datahelperPhotoWidget.parseCurrentCoordinate();
+                    }
 
                     const data = {
                         unit: $('#modalCRUD [name=unit]').val(),
@@ -235,8 +236,11 @@
                         subdistrict_id: $('#modalCRUD [name=subdistrict_id]').val() || '',
                     };
 
+                    const widgetFile = window.datahelperPhotoWidget ? window.datahelperPhotoWidget.getFile() : null;
                     const fileInput = $('#modalCRUD [name=picture]').prop('files');
-                    if (fileInput.length > 0) {
+                    if (widgetFile instanceof File) {
+                        data.picture = widgetFile;
+                    } else if (fileInput && fileInput.length > 0) {
                         data.picture = fileInput[0];
                     }
 
@@ -463,12 +467,15 @@
                 let formData = new FormData();
 
                 for (let key in data) {
-                    if (data.hasOwnProperty(key)) {
+                    if (data.hasOwnProperty(key) && key !== 'picture') {
                         formData.append(key, data[key]);
                     }
                 }
+                const widgetFile = window.datahelperPhotoWidget ? window.datahelperPhotoWidget.getFile() : null;
                 let pictureInput = document.querySelector('input[name="picture"]');
-                if (pictureInput && pictureInput.files.length > 0) {
+                if (widgetFile instanceof File) {
+                    formData.append('picture', widgetFile);
+                } else if (pictureInput && pictureInput.files.length > 0) {
                     formData.append('picture', pictureInput.files[0]);
                 }
 
@@ -495,7 +502,7 @@
                 const url = `{{ route('api.datahelper.update', ['datahelper' => ':datahelper']) }}`.replace(':datahelper', id);
                 let formData = new FormData();
                 for (const key in data) {
-                    if (data.hasOwnProperty(key)) {
+                    if (data.hasOwnProperty(key) && key !== 'picture') {
                         formData.append(key, data[key]);
                     }
                 }
@@ -955,20 +962,26 @@
         $(document).on('blur', '#inputKoordinat', function () {
             const $field = $(this);
             const original = $field.val();
+            if (!original || original.trim() === '') {
+                hideCoordinateFeedback();
+                verifyBantuanCoordinateBoundary();
+                return;
+            }
+
+            // Jika format non-DD (Shareloc URL, DMS, UTM, TM3), biarkan SinormaCoordHelper mengonversi
+            if (/https?:\/\/|°|UTM|TM-?3/i.test(original)) {
+                hideCoordinateFeedback();
+                return;
+            }
+
             const cleaned = sanitizeCoordinate(original);
-            
-            if (original && original.trim() !== '') {
-                if (cleaned && cleaned !== original.trim()) {
-                    $field.val(cleaned);
-                    showCoordinateFeedback('success', 
-                        `<i class="fas fa-magic"></i> Otomatis dikoreksi menjadi: <code>${escapeHtml(cleaned)}</code>`);
-                } else if (cleaned) {
-                    showCoordinateFeedback('success', 
-                        `<i class="fas fa-check-circle"></i> Format koordinat valid`);
-                } else {
-                    showCoordinateFeedback('warning',
-                        `<i class="fas fa-exclamation-triangle"></i> Tidak bisa dikoreksi otomatis. Kosongkan jika tidak ada koordinat presisi, atau masukkan format <code>lat, lng</code>`);
-                }
+            if (cleaned && cleaned !== original.trim()) {
+                $field.val(cleaned);
+                showCoordinateFeedback('success',
+                    `<i class="fas fa-magic"></i> Otomatis dikoreksi menjadi: <code>${escapeHtml(cleaned)}</code>`);
+            } else if (cleaned) {
+                showCoordinateFeedback('success',
+                    `<i class="fas fa-check-circle"></i> Format koordinat valid`);
             } else {
                 hideCoordinateFeedback();
             }
@@ -981,12 +994,17 @@
             const val = $(this).val().trim();
             const $hint = $('#koordinat-hint');
             if (val === '') {
-                $hint.html('<i class="fas fa-info-circle"></i> Opsional. Pakai koma sebagai pemisah. Ketik spasi saja juga otomatis jadi koma. Jika dikosongkan, peta otomatis pakai titik desa.');
+                $hint.html('<i class="fas fa-info-circle"></i> Opsional. Jika dikosongkan, peta otomatis pakai titik desa.');
                 $hint.removeClass('text-danger text-warning text-success').addClass('text-muted');
                 hideCoordinateFeedback();
             } else if (COORD_PATTERN.test(val)) {
                 $hint.html('<i class="fas fa-check-circle text-success"></i> Format valid');
                 $hint.removeClass('text-danger text-warning text-muted').addClass('text-success');
+                hideCoordinateFeedback();
+                verifyBantuanCoordinateBoundary();
+            } else if (/https?:\/\/|°|UTM|TM-?3/i.test(val)) {
+                $hint.html('<i class="fas fa-magic text-info"></i> Terdeteksi format Shareloc / DMS / Proyeksi — klik <strong>Konversi</strong> atau keluar kolom untuk konversi otomatis.');
+                $hint.removeClass('text-danger text-warning text-success').addClass('text-muted');
                 hideCoordinateFeedback();
             } else {
                 const preview = sanitizeCoordinate(val);
@@ -994,12 +1012,10 @@
                     $hint.html(`<i class="fas fa-magic text-warning"></i> Akan otomatis dikoreksi menjadi: <code>${escapeHtml(preview)}</code>`);
                     $hint.removeClass('text-danger text-muted text-success').addClass('text-warning');
                 } else {
-                    $hint.html(`<i class="fas fa-times-circle text-danger"></i> Format tidak dikenali. Ketik: <code>-8.428564, 114.230966</code>`);
-                    $hint.removeClass('text-muted text-warning text-success').addClass('text-danger');
+                    $hint.html('<i class="fas fa-info-circle"></i> Format fleksibel: LatLng, DMS, UTM, atau link Shareloc WA.');
+                    $hint.removeClass('text-danger text-warning text-success').addClass('text-muted');
                 }
             }
-
-            verifyBantuanCoordinateBoundary();
         });
 
         // ==========================================

@@ -177,7 +177,7 @@ $(document).ready(function () {
                     } else if (data === 'Ditolak') {
                         return '<span class="badge-soft-danger"><i class="fas fa-times mr-1"></i>Ditolak</span>';
                     }
-                    return data;
+                    return escapeHtml(data || '-');
                 }
             },
             {
@@ -342,124 +342,22 @@ $(document).ready(function () {
         window.location.href = "{{ route('dashboard.alsintan.export') }}?" + params;
     });
 
-    // 7. Preview & Kamera Langsung Foto Dokumentasi serta Auto Rekam GPS
-    $('#btn-modal-camera').on('click', function () {
-        $('#modal_camera_direct').click();
-    });
-
-    $('#btn-modal-gallery').on('click', function () {
-        $('#modal_gallery_direct').click();
-    });
-
-    $('#btn-hapus-foto-modal').on('click', function () {
-        $('#evidence_photo').val('');
-        $('#modal_camera_direct').val('');
-        $('#modal_gallery_direct').val('');
-        $('#preview-photo-container').addClass('d-none');
-        $('#preview-photo-img').attr('src', '');
-    });
-
-    function processModalPhoto(file, isCamera) {
-        if (!file) return;
-
-        try {
-            var dt = new DataTransfer();
-            dt.items.add(file);
-            document.getElementById('evidence_photo').files = dt.files;
-        } catch (e) {}
-
-        var reader = new FileReader();
-        reader.onload = function (e) {
-            $('#preview-photo-img').attr('src', e.target.result);
-            $('#preview-photo-container').removeClass('d-none');
-        };
-        reader.readAsDataURL(file);
-
-        // Jika foto diambil langsung dari kamera, rekam otomatis koordinat GPS perangkat
-        if (isCamera) {
-            recordDeviceGps();
-        }
-
-        // Cek Geotag EXIF jika foto memiliki metadata GPS
-        if (typeof EXIF !== 'undefined') {
-            EXIF.getData(file, function () {
-                var lat = EXIF.getTag(this, "GPSLatitude");
-                var latRef = EXIF.getTag(this, "GPSLatitudeRef");
-                var lon = EXIF.getTag(this, "GPSLongitude");
-                var lonRef = EXIF.getTag(this, "GPSLongitudeRef");
-
-                if (lat && lon) {
-                    var toDecimal = function (gpsData, ref) {
-                        var d = gpsData[0].numerator / gpsData[0].denominator;
-                        var m = gpsData[1].numerator / gpsData[1].denominator;
-                        var s = gpsData[2].numerator / gpsData[2].denominator;
-                        var dd = d + (m / 60) + (s / 3600);
-                        if (ref === "S" || ref === "W") dd = dd * -1;
-                        return dd.toFixed(6);
-                    };
-                    var coord = toDecimal(lat, latRef) + ', ' + toDecimal(lon, lonRef);
-                    $('#coordinate').val(coord);
-                    toastr.success('Koordinat GPS berhasil diekstrak dari geotag foto: ' + coord);
-                }
-            });
-        }
-    }
-
-    function recordDeviceGps() {
-        if (navigator.geolocation) {
-            navigator.geolocation.getCurrentPosition(function (pos) {
-                var lat = pos.coords.latitude.toFixed(6);
-                var lng = pos.coords.longitude.toFixed(6);
-                $('#coordinate').val(lat + ', ' + lng);
-                toastr.success('Koordinat GPS berhasil terekam saat memotret: ' + lat + ', ' + lng);
-            }, function (err) {
-                toastr.warning('GPS tidak dapat diakses otomatis: ' + err.message);
-            }, {
-                enableHighAccuracy: true,
-                timeout: 10000,
-                maximumAge: 0
-            });
-        }
-    }
-
-    $('#modal_camera_direct').on('change', function () {
-        var file = this.files[0];
-        if (file) processModalPhoto(file, true);
-    });
-
-    $('#modal_gallery_direct').on('change', function () {
-        var file = this.files[0];
-        if (file) processModalPhoto(file, false);
-    });
-
-    $('#evidence_photo').on('change', function () {
-        var file = this.files[0];
-        if (file) processModalPhoto(file, false);
-    });
-
-    // 8. Ambil Titik Koordinat GPS Device Manual
-    $('#btn-get-current-loc').on('click', function () {
-        var $btn = $(this);
-        if (navigator.geolocation) {
-            $btn.html('<i class="fas fa-spinner fa-spin"></i>').prop('disabled', true);
-            navigator.geolocation.getCurrentPosition(function (pos) {
-                var lat = pos.coords.latitude.toFixed(6);
-                var lng = pos.coords.longitude.toFixed(6);
-                $('#coordinate').val(lat + ', ' + lng);
-                $btn.html('<i class="fas fa-crosshairs"></i> GPS').prop('disabled', false);
-                toastr.success('Koordinat GPS berhasil diperoleh: ' + lat + ', ' + lng);
-            }, function (err) {
-                $btn.html('<i class="fas fa-crosshairs"></i> GPS').prop('disabled', false);
-                toastr.warning('Tidak dapat mengakses GPS: ' + err.message);
-            }, {
-                enableHighAccuracy: true,
-                timeout: 10000,
-                maximumAge: 0
-            });
-        } else {
-            toastr.error('Browser ini tidak mendukung Geolocation GPS.');
-        }
-    });
+    // 7 & 8. Modul Terpadu Foto Dokumentasi + EXIF/OCR + Kompresi Otomatis + Koordinat Pintar + GPS
+    window.alsintanPhotoWidget = (typeof SinormaCoordHelper !== 'undefined' && $('#alsintanPhotoHelperContainer').length)
+        ? SinormaCoordHelper.mountPhotoCoordWidget({
+            photoContainer: '#alsintanPhotoHelperContainer',
+            coordContainer: '#alsintanCoordHelperContainer',
+            coordInput: '#coordinate',
+            fileInput: '#evidence_photo',
+            externalGpsButton: '#btn-get-current-loc',
+            hideInlineGpsButton: true,
+            pasteScopeModal: '#modalAlsintanForm',
+            compact: true,
+            compressUpload: true,
+            autoGpsOnCameraFallback: true,
+            apiEndpoint: "{{ url('/api/coordinate/resolve-link') }}"
+        })
+        : null;
 
     // 9. Tombol Tambah Data Manual
     $('#btn-add-modal').on('click', function () {
@@ -468,10 +366,9 @@ $(document).ready(function () {
         $('#form_method').val('POST');
         $('#modalAlsintanTitle').html('<i class="fas fa-plus-circle mr-2"></i> Tambah Data Laporan Alsintan');
         $('#form-error-alert').addClass('d-none').html('');
-        $('#preview-photo-container').addClass('d-none');
-        $('#preview-photo-img').attr('src', '');
-        $('#modal_camera_direct').val('');
-        $('#modal_gallery_direct').val('');
+        if (window.alsintanPhotoWidget) {
+            window.alsintanPhotoWidget.reset();
+        }
 
         $('#kecamatan').val('').trigger('change.select2');
         $('#desa').html('<option value="">-- Pilih Desa --</option>').val('').trigger('change.select2');
@@ -490,6 +387,9 @@ $(document).ready(function () {
         $('#modalAlsintanTitle').html('<i class="fas fa-edit mr-2"></i> Edit Laporan Alsintan');
         $('#form_method').val('PUT');
         $('#alsintan_id').val(id);
+        if (window.alsintanPhotoWidget) {
+            window.alsintanPhotoWidget.reset();
+        }
 
         apiRequest("GET", "{{ url('api/alsintan-reports') }}/" + id, {}, function (res) {
             if (res.status && res.data) {
@@ -513,12 +413,9 @@ $(document).ready(function () {
                 var districtId = $('#kecamatan').find(':selected').data('id');
                 loadModalDesa(districtId, d.desa);
 
-                // Preview Foto jika ada
-                if (d.photo_url) {
-                    $('#preview-photo-img').attr('src', d.photo_url);
-                    $('#preview-photo-container').removeClass('d-none');
-                } else {
-                    $('#preview-photo-container').addClass('d-none');
+                // Preview Foto tersimpan jika ada
+                if (window.alsintanPhotoWidget) {
+                    window.alsintanPhotoWidget.setExistingPhoto(d.photo_url || null, 'Foto Tersimpan Saat Ini');
                 }
 
                 $('#modalAlsintanForm').modal('show');
@@ -531,22 +428,32 @@ $(document).ready(function () {
     });
 
     // 11. Submit Form Tambah / Edit
-    $('#form-alsintan').on('submit', function (e) {
+    $('#form-alsintan').on('submit', async function (e) {
         e.preventDefault();
         var $btnSubmit = $('#btn-submit-form');
         var method = $('#form_method').val();
         var id = $('#alsintan_id').val();
 
+        $btnSubmit.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...');
+        $('#form-error-alert').addClass('d-none').html('');
+
+        // Konversi otomatis jika user menempel Shareloc/DMS lalu langsung klik Simpan
+        var rawCoord = ($('#coordinate').val() || '').trim();
+        if (rawCoord && window.alsintanPhotoWidget && !/^[-+]?\d{1,2}\.\d+,\s*[-+]?\d{1,3}\.\d+$/.test(rawCoord)) {
+            await window.alsintanPhotoWidget.parseCurrentCoordinate();
+        }
+
         var formData = new FormData(this);
+        var selectedPhoto = window.alsintanPhotoWidget ? window.alsintanPhotoWidget.getFile() : null;
+        if (selectedPhoto instanceof File) {
+            formData.set('evidence_photo', selectedPhoto);
+        }
         var targetUrl = "{{ route('api.alsintan.store') }}";
 
         if (method === 'PUT' && id) {
             targetUrl = "{{ url('api/alsintan-reports') }}/" + id;
             formData.append('_method', 'PUT');
         }
-
-        $btnSubmit.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...');
-        $('#form-error-alert').addClass('d-none').html('');
 
         $.ajax({
             url: targetUrl,
@@ -570,20 +477,21 @@ $(document).ready(function () {
                     showConfirmButton: false
                 });
             } else {
-                $('#form-error-alert').removeClass('d-none').html(res.message || 'Gagal menyimpan data.');
+                $('#form-error-alert').removeClass('d-none').text(res.message || 'Gagal menyimpan data.');
             }
         }).fail(function (xhr) {
             $btnSubmit.prop('disabled', false).html('<i class="fas fa-save mr-1"></i> Simpan Data');
             var errorMsg = 'Terjadi kesalahan sistem.';
             if (xhr.responseJSON) {
                 if (xhr.responseJSON.errors) {
-                    var errors = Object.values(xhr.responseJSON.errors).flat();
-                    errorMsg = errors.join('<br>');
+                    var errors = Object.values(xhr.responseJSON.errors).flat().map(escapeHtml);
+                    $('#form-error-alert').removeClass('d-none').html(errors.join('<br>'));
+                    return;
                 } else if (xhr.responseJSON.message) {
                     errorMsg = xhr.responseJSON.message;
                 }
             }
-            $('#form-error-alert').removeClass('d-none').html(errorMsg);
+            $('#form-error-alert').removeClass('d-none').text(errorMsg);
         });
     });
 
@@ -643,9 +551,11 @@ $(document).ready(function () {
 
                 // Foto Dokumentasi
                 if (d.photo_url) {
+                    const safePhotoUrl = escapeHtml(encodeURI(String(d.photo_url)));
+                    const safePhotoTitle = escapeHtml((d.alsintan_name || '') + ' - ' + (d.kelompok_tani || ''));
                     $('#detail-photo-wrapper').html(`
-                        <a href="${d.photo_url}" data-lightbox="detail-photo-view" data-title="${d.alsintan_name} - ${d.kelompok_tani}">
-                            <img src="${d.photo_url}" class="img-fluid rounded shadow-sm border" style="max-height: 220px; object-fit: contain;">
+                        <a href="${safePhotoUrl}" data-lightbox="detail-photo-view" data-title="${safePhotoTitle}">
+                            <img src="${safePhotoUrl}" class="img-fluid rounded shadow-sm border" style="max-height: 220px; object-fit: contain;">
                         </a>
                         <small class="text-muted d-block mt-1"><i class="fas fa-search-plus mr-1"></i>Klik foto untuk memperbesar</small>
                     `);

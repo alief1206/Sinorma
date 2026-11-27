@@ -6,6 +6,7 @@
 
             const data = {
                 name: $('[name=name]').val(),
+                current_password: $('[name=current_password]').val(),
                 password: $('[name=password]').val(),
                 password_confirmation: $('[name=password_confirmation]').val(),
             };

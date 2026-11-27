@@ -67,10 +67,8 @@ class CommodityPriceTrendController extends Controller
 
     public function getOverviewStats(Request $request): JsonResponse
     {
-        $pasarKode = trim((string) ($request->input('pasar_kode') ?? '0'));
-        if ($pasarKode === '') {
-            $pasarKode = '0';
-        }
+        $rawPasar = trim((string) ($request->input('pasar_kode') ?? '0'));
+        $pasarKode = preg_match('/^\d{1,6}$/', $rawPasar) ? $rawPasar : '0';
 
         $data = Cache::remember("siskaperbapo_overview_{$pasarKode}", 1800, function () use ($pasarKode) {
             $latestDate = DB::table('commodity_market_prices')
@@ -460,11 +458,10 @@ class CommodityPriceTrendController extends Controller
 
     public function getCommodityTable(Request $request): JsonResponse
     {
-        $pasarKode = trim((string) ($request->input('pasar_kode') ?? '0'));
-        if ($pasarKode === '') {
-            $pasarKode = '0';
-        }
+        $rawPasar = trim((string) ($request->input('pasar_kode') ?? '0'));
+        $pasarKode = preg_match('/^\d{1,6}$/', $rawPasar) ? $rawPasar : '0';
         $sektor = trim((string) ($request->input('sektor') ?? ''));
+        $sektor = isset(self::SEKTOR_GROUPS[$sektor]) ? $sektor : '';
         $kelompok = trim((string) ($request->input('kelompok') ?? ''));
 
         $cacheKey = "siskaperbapo_table_v2_{$pasarKode}_" . md5($sektor . '|' . $kelompok);
@@ -581,6 +578,14 @@ class CommodityPriceTrendController extends Controller
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
 
+            $sanitizeCsv = function ($val): string {
+                $str = (string) ($val ?? '');
+                if ($str !== '' && preg_match('/^[=+\-@\t\r]/', $str)) {
+                    return "'" . $str;
+                }
+                return $str;
+            };
+
             if ($granularity === 'daily') {
                 fputcsv($out, ['Tanggal', 'Pasar Kode', 'Pasar Nama', 'Kelompok', 'Kategori', 'Komoditas', 'Satuan', 'Harga (Rp)']);
                 $q = DB::table('commodity_market_prices')
@@ -593,7 +598,7 @@ class CommodityPriceTrendController extends Controller
                 if ($pasarKode !== '') $q->where('pasar_kode', $pasarKode);
 
                 foreach ($q->cursor() as $r) {
-                    fputcsv($out, [$r->tanggal, $r->pasar_kode, $r->pasar_nama, $r->kelompok, $r->kategori_nama, $r->komoditas, $r->satuan, $r->harga_rp]);
+                    fputcsv($out, [$r->tanggal, $sanitizeCsv($r->pasar_kode), $sanitizeCsv($r->pasar_nama), $sanitizeCsv($r->kelompok), $sanitizeCsv($r->kategori_nama), $sanitizeCsv($r->komoditas), $sanitizeCsv($r->satuan), $r->harga_rp]);
                 }
             } elseif ($granularity === 'weekly') {
                 fputcsv($out, ['Periode Minggu (ISO)', 'Pasar Kode', 'Pasar Nama', 'Kelompok', 'Kategori', 'Komoditas', 'Satuan', 'Rata-rata (Rp)', 'Min (Rp)', 'Max (Rp)', 'Hari Tercatat']);
@@ -609,7 +614,7 @@ class CommodityPriceTrendController extends Controller
                 if ($pasarKode !== '') $q->where('pasar_kode', $pasarKode);
 
                 foreach ($q->cursor() as $r) {
-                    fputcsv($out, [$r->periode_minggu, $r->pasar_kode, $r->pasar_nama, $r->kelompok, $r->kategori_nama, $r->komoditas, $r->satuan, $r->harga_rata_rp, $r->harga_min_rp, $r->harga_max_rp, $r->hari_tercatat]);
+                    fputcsv($out, [$r->periode_minggu, $sanitizeCsv($r->pasar_kode), $sanitizeCsv($r->pasar_nama), $sanitizeCsv($r->kelompok), $sanitizeCsv($r->kategori_nama), $sanitizeCsv($r->komoditas), $sanitizeCsv($r->satuan), $r->harga_rata_rp, $r->harga_min_rp, $r->harga_max_rp, $r->hari_tercatat]);
                 }
             } else {
                 fputcsv($out, ['Periode Bulan', 'Pasar Kode', 'Pasar Nama', 'Kelompok', 'Kategori', 'Komoditas', 'Satuan', 'Rata-rata (Rp)', 'Min (Rp)', 'Max (Rp)', 'Hari Tercatat']);
@@ -620,7 +625,7 @@ class CommodityPriceTrendController extends Controller
                 if ($pasarKode !== '') $q->where('pasar_kode', $pasarKode);
 
                 foreach ($q->cursor() as $r) {
-                    fputcsv($out, [$r->periode_bulan, $r->pasar_kode, $r->pasar_nama, $r->kelompok, $r->kategori_nama, $r->komoditas, $r->satuan, $r->harga_rata_rp, $r->harga_min_rp, $r->harga_max_rp, $r->hari_tercatat]);
+                    fputcsv($out, [$r->periode_bulan, $sanitizeCsv($r->pasar_kode), $sanitizeCsv($r->pasar_nama), $sanitizeCsv($r->kelompok), $sanitizeCsv($r->kategori_nama), $sanitizeCsv($r->komoditas), $sanitizeCsv($r->satuan), $r->harga_rata_rp, $r->harga_min_rp, $r->harga_max_rp, $r->hari_tercatat]);
                 }
             }
             fclose($out);
@@ -629,6 +634,14 @@ class CommodityPriceTrendController extends Controller
 
     public function syncLatest(Request $request): JsonResponse
     {
+        $authUser = $request->user() ?: FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Hanya Administrator Kabupaten yang berwenang menjalankan sinkronisasi harga.',
+            ], 403);
+        }
+
         @set_time_limit(180);
 
         $latestDate = DB::table('commodity_market_prices')
@@ -651,10 +664,10 @@ class CommodityPriceTrendController extends Controller
         ]);
 
         if ($exitCode !== 0) {
+            \Illuminate\Support\Facades\Log::error('Gagal sinkronisasi SISKAPERBAPO', ['output' => trim(Artisan::output())]);
             return response()->json([
                 'success' => false,
                 'message' => 'Gagal menarik data terbaru dari SISKAPERBAPO.',
-                'output' => trim(Artisan::output()),
             ], 500);
         }
 

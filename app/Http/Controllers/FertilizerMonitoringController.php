@@ -32,12 +32,13 @@ class FertilizerMonitoringController extends Controller
      */
     public function getStats(Request $request): JsonResponse
     {
-        $year = (int) $request->input('year', 2026);
-        $districtId = $request->input('district_id');
-        $subdistrictId = $request->input('subdistrict_id');
-        $kioskCode = $request->input('kiosk_code');
+        $year = max(2020, min(2035, (int) $request->input('year', 2026)));
+        $districtId = $request->filled('district_id') ? (int) $request->input('district_id') : null;
+        $subdistrictId = $request->filled('subdistrict_id') ? (int) $request->input('subdistrict_id') : null;
+        $rawKiosk = trim((string) $request->input('kiosk_code', ''));
+        $kioskCode = ($rawKiosk !== '' && preg_match('/^[A-Za-z0-9._-]{1,50}$/', $rawKiosk)) ? $rawKiosk : null;
 
-        $cacheKey = "fert_stats_v2_{$year}_{$districtId}_{$subdistrictId}_{$kioskCode}";
+        $cacheKey = 'fert_stats_v2_' . md5("{$year}|{$districtId}|{$subdistrictId}|{$kioskCode}");
 
         $result = Cache::remember($cacheKey, 1800, function () use ($year, $districtId, $subdistrictId, $kioskCode) {
             // 1. Ambil Kuota Resmi dari SK Dinas / Bupati (district_fertilizer_allocations)
@@ -287,11 +288,11 @@ class FertilizerMonitoringController extends Controller
      */
     public function getKioskComparison(Request $request): JsonResponse
     {
-        $year = (int) $request->input('year', 2026);
-        $districtId = $request->input('district_id');
-        $search = trim($request->input('search', ''));
+        $year = max(2020, min(2035, (int) $request->input('year', 2026)));
+        $districtId = $request->filled('district_id') ? (int) $request->input('district_id') : null;
+        $search = trim((string) $request->input('search', ''));
 
-        $cacheKey = "fert_kiosk_comparison_v4_{$year}_{$districtId}";
+        $cacheKey = "fert_kiosk_comparison_v4_{$year}_" . ($districtId ?: 'all');
 
         $data = Cache::remember($cacheKey, 1800, function () use ($year, $districtId) {
             // 1. Ambil Data Kios
@@ -472,11 +473,11 @@ class FertilizerMonitoringController extends Controller
      */
     public function getMonthlyTrend(Request $request): JsonResponse
     {
-        $year = (int) $request->input('year', 2026);
-        $districtId = $request->input('district_id');
-        $subdistrictId = $request->input('subdistrict_id');
+        $year = max(2020, min(2035, (int) $request->input('year', 2026)));
+        $districtId = $request->filled('district_id') ? (int) $request->input('district_id') : null;
+        $subdistrictId = $request->filled('subdistrict_id') ? (int) $request->input('subdistrict_id') : null;
 
-        $cacheKey = "fert_monthly_{$year}_{$districtId}_{$subdistrictId}";
+        $cacheKey = "fert_monthly_{$year}_" . ($districtId ?: 'all') . '_' . ($subdistrictId ?: 'all');
 
         $trend = Cache::remember($cacheKey, 1800, function () use ($year, $districtId, $subdistrictId) {
             $query = DB::table('fertilizer_redemptions as fr')
@@ -536,10 +537,10 @@ class FertilizerMonitoringController extends Controller
      */
     public function getVillageGeojson(Request $request): JsonResponse
     {
-        $year = (int) $request->input('year', 2026);
-        $districtId = $request->input('district_id');
+        $year = max(2020, min(2035, (int) $request->input('year', 2026)));
+        $districtId = $request->filled('district_id') ? (int) $request->input('district_id') : null;
 
-        $cacheKey = "fert_village_geojson_v3_{$year}_{$districtId}";
+        $cacheKey = "fert_village_geojson_v3_{$year}_" . ($districtId ?: 'all');
 
         $features = Cache::remember($cacheKey, 1800, function () use ($year, $districtId) {
             // 1. Agregasi e-RDKK per Desa
@@ -712,10 +713,10 @@ class FertilizerMonitoringController extends Controller
      */
     public function getKiosks(Request $request): JsonResponse
     {
-        $districtId = $request->input('district_id');
-        $year = (int) $request->input('year', 2026);
+        $districtId = $request->filled('district_id') ? (int) $request->input('district_id') : null;
+        $year = max(2020, min(2035, (int) $request->input('year', 2026)));
 
-        $cacheKey = "fert_kiosks_marker_v4_{$year}_{$districtId}";
+        $cacheKey = "fert_kiosks_marker_v4_{$year}_" . ($districtId ?: 'all');
 
         $result = Cache::remember($cacheKey, 1800, function () use ($year, $districtId) {
             $query = DB::table('retail_kiosks as k')
@@ -900,6 +901,13 @@ class FertilizerMonitoringController extends Controller
 
         $farmerQuery = Farmer::with(['farmerGroup', 'subdistrict.district']);
 
+        $user = FuncController::getUser();
+        if ($user && (int) $user->role === 2 && !empty($user->id_district)) {
+            $farmerQuery->whereHas('subdistrict', function ($q) use ($user) {
+                $q->where('id_district', $user->id_district);
+            });
+        }
+
         if ($nik !== '') {
             $farmerQuery->where('nik', $nik);
         } else {
@@ -1000,10 +1008,10 @@ class FertilizerMonitoringController extends Controller
      */
     public function getNdviCorrelation(Request $request): JsonResponse
     {
-        $year = (int) $request->input('year', 2026);
-        $districtId = $request->input('district_id');
+        $year = max(2020, min(2035, (int) $request->input('year', 2026)));
+        $districtId = $request->filled('district_id') ? (int) $request->input('district_id') : null;
 
-        $cacheKey = "fert_ndvi_corr_v2_{$year}_{$districtId}";
+        $cacheKey = "fert_ndvi_corr_v2_{$year}_" . ($districtId ?: 'all');
 
         $result = Cache::remember($cacheKey, 1800, function () use ($year, $districtId) {
             // 1. Penebusan Bulanan dari iPubers

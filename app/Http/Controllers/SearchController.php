@@ -11,13 +11,29 @@ class SearchController extends Controller
     {
         // Validasi input NIK
         $request->validate([
-            'nik' => 'required|numeric',
+            'nik' => 'required|digits:16',
+        ]);
+
+        $user = FuncController::getUser();
+
+        \Illuminate\Support\Facades\Log::info('Search NIK lookup', [
+            'user_id' => $user?->id,
+            'role' => $user?->role,
+            'nik_masked' => substr((string) $request->nik, 0, 6) . '******' . substr((string) $request->nik, -4),
+            'ip' => $request->ip(),
         ]);
 
         // Query pencarian ke database berdasarkan NIK
-        $data = Farmer::with(['subdistrict.district', 'dataHelps.program'])
-            ->where('nik', $request->nik)
-            ->first();
+        $query = Farmer::with(['subdistrict.district', 'dataHelps.program'])
+            ->where('nik', $request->nik);
+
+        if ($user && (int) $user->role === 2 && !empty($user->id_district)) {
+            $query->whereHas('subdistrict', function ($q) use ($user) {
+                $q->where('id_district', $user->id_district);
+            });
+        }
+
+        $data = $query->first();
 
         if ($data) {
             $bantuan = $data->dataHelps->map(function ($dataHelp) {

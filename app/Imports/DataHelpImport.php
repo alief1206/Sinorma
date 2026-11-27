@@ -112,7 +112,7 @@ class DataHelpImport implements ToCollection, WithChunkReading, ShouldQueue
             $this->bulkInsert();
         }
 
-        Excel::store(new FailedDataExport($failedData), 'exports/' . $this->failedFileName, 'public');
+        Excel::store(new FailedDataExport($failedData), 'private/exports/' . $this->failedFileName, 'local');
     }
 
     // Tentukan jumlah baris per chunk

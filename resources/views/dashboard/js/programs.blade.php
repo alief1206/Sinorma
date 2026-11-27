@@ -239,18 +239,18 @@
                             render: function(data, type, row) {
                                 let tahunData = data ?? (row.tahun ?? null);
                                 if (tahunData) {
-                                    return `<strong class="text-dark" style="font-size: 13.5px;">${tahunData}</strong>`;
+                                    return `<strong class="text-dark" style="font-size: 13.5px;">${escapeHtml(tahunData)}</strong>`;
                                 }
                                 let matchYear = row.name ? row.name.match(/\d{4}/) : null;
-                                return matchYear ? `<strong class="text-dark">${matchYear[0]}</strong>` : '<span class="text-muted">-</span>';
+                                return matchYear ? `<strong class="text-dark">${escapeHtml(matchYear[0])}</strong>` : '<span class="text-muted">-</span>';
                             },
                             className: 'text-center'
                         },
                         {
                             data: 'color',
                             render: function(data) {
-                                let warnaData = data || '#cccccc';
-                                return `<div style="width: 24px; height: 24px; background-color: ${warnaData}; border: 1px solid #ddd; margin: 0 auto; border-radius: 4px; cursor: pointer;" title="${warnaData}"></div>`;
+                                let warnaData = /^#[0-9A-Fa-f]{3,6}$/.test(String(data || '')) ? String(data) : '#cccccc';
+                                return `<div style="width: 24px; height: 24px; background-color: ${warnaData}; border: 1px solid #ddd; margin: 0 auto; border-radius: 4px; cursor: pointer;" title="${escapeHtml(warnaData)}"></div>`;
                             }
                         },
                         {

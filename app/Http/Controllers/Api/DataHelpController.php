@@ -158,9 +158,9 @@ class DataHelpController extends Controller
 
         $totalRecords = $query->count();
 
-        if ($length > 0 && $length <= 50000) {
-            $query->skip($start)->take($length);
-        }
+        $start = max(0, $start);
+        $safeLength = $length > 0 ? min($length, 5000) : 100;
+        $query->skip($start)->take($safeLength);
 
         $data = $query->get();
 
@@ -314,12 +314,16 @@ class DataHelpController extends Controller
             ], 422);
         }
 
-        $helper = DataHelper::find($id);
+        $helper = DataHelper::with(['farmer.subdistrict', 'farmerGroup.subdistrict'])->find($id);
         if (!$helper) {
             return response()->json([
                 'status'  => false,
                 'message' => 'Data bantuan tidak ditemukan.',
             ], 404);
+        }
+
+        if ($denied = $this->ensureHelperDistrictAccess($request, $helper)) {
+            return $denied;
         }
 
         $coordinate = $this->sanitizeCoordinate(
@@ -369,7 +373,7 @@ class DataHelpController extends Controller
                 'max:255',
                 'regex:/^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$/'
             ],
-            'picture'    => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
+            'picture'    => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
         ], $this->coordinateValidationMessages());
 
         if ($validator->fails()) {
@@ -378,6 +382,19 @@ class DataHelpController extends Controller
                 'message' => Str::ucfirst($validator->errors()->first()),
                 'data'    => null
             ], 422);
+        }
+
+        $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($user && (int) $user->role !== 1 && !empty($user->id_district)) {
+            $farmer = \App\Models\Farmer::with('subdistrict')->find((int) $request->farmer_id);
+            $farmerDistrictId = ($farmer && $farmer->subdistrict) ? (int) $farmer->subdistrict->id_district : null;
+            if ($farmerDistrictId !== (int) $user->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak memiliki hak akses menambah bantuan untuk petani di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
         }
 
         // Sanitize Auto-Fix: koreksi kesalahan input umum
@@ -392,11 +409,21 @@ class DataHelpController extends Controller
 
         if ($request->hasFile('picture')) {
             $file = $request->file('picture');
-            $cleanExt = strtolower($file->getClientOriginalExtension());
-            $allowed = ['jpg', 'jpeg', 'png', 'gif'];
+            $cleanExt = strtolower($file->extension() ?: $file->getClientOriginalExtension());
+            $allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
             $ext = in_array($cleanExt, $allowed, true) ? $cleanExt : 'jpg';
             $filename = time() . '_' . Str::random(16) . '.' . $ext;
-            $file->move(public_path('uploads'), $filename);
+            $uploadDir = public_path('uploads');
+            if (!is_dir($uploadDir)) {
+                @mkdir($uploadDir, 0755, true);
+            }
+            $file->move($uploadDir, $filename);
+            $cpanelDir = base_path('../public_html/uploads');
+            $primaryFile = $uploadDir . '/' . $filename;
+            $cpanelFile = $cpanelDir . '/' . $filename;
+            if (is_file($primaryFile) && is_dir($cpanelDir) && $primaryFile !== $cpanelFile) {
+                @copy($primaryFile, $cpanelFile);
+            }
             $data['picture'] = $filename;
         }
 
@@ -411,21 +438,13 @@ class DataHelpController extends Controller
 
     public function show(string $id)
     {
-        $data = DataHelper::with('farmer.subdistrict')->find($id);
+        $data = DataHelper::with(['farmer.subdistrict', 'farmerGroup.subdistrict'])->find($id);
         if (!$data) {
             return Response::json(['message' => 'Data not found'], 404);
         }
 
-        $user = request()->user() ?: \App\Http\Controllers\FuncController::getUser();
-        if ($user && $user->role != 1 && !empty($user->id_district)) {
-            $districtId = ($data->farmer && $data->farmer->subdistrict) ? (int) $data->farmer->subdistrict->id_district : null;
-            if ($districtId !== (int) $user->id_district) {
-                return response()->json([
-                    'status'  => false,
-                    'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
-                    'data'    => null
-                ], 403);
-            }
+        if ($denied = $this->ensureHelperDistrictAccess(request(), $data)) {
+            return $denied;
         }
 
         return Response::json($data);
@@ -452,7 +471,7 @@ class DataHelpController extends Controller
                 'max:255',
                 'regex:/^[-+]?([1-8]?\d(\.\d+)?|90(\.0+)?),\s*[-+]?(180(\.0+)?|((1[0-7]\d)|([1-9]?\d))(\.\d+)?)$/'
             ],
-            'picture'   => 'nullable|image|mimes:jpeg,png,jpg,gif|max:5120',
+            'picture'   => 'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:5120',
         ], $this->coordinateValidationMessages());
 
         if ($validator->fails()) {
@@ -463,39 +482,49 @@ class DataHelpController extends Controller
             ], 422);
         }
 
-        $helper = DataHelper::with('farmer.subdistrict')->find($id);
+        $helper = DataHelper::with(['farmer.subdistrict', 'farmerGroup.subdistrict'])->find($id);
         if (!$helper) {
             return response()->json(['error' => 'Data not found'], 404);
         }
 
-        $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
-        if ($user && $user->role != 1 && !empty($user->id_district)) {
-            $districtId = ($helper->farmer && $helper->farmer->subdistrict) ? (int) $helper->farmer->subdistrict->id_district : null;
-            if ($districtId !== (int) $user->id_district) {
-                return response()->json([
-                    'status'  => false,
-                    'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
-                    'data'    => null
-                ], 403);
-            }
+        if ($denied = $this->ensureHelperDistrictAccess($request, $helper)) {
+            return $denied;
         }
 
-        // Ambil hanya field fillable + sanitize koordinat
+        // Ambil hanya field fillable + sanitize koordinat (cegah Role 2 memindahkan farmer_id / farmer_group_id ke wilayah lain)
         $fillable = (new DataHelper)->getFillable();
         $updateData = $request->only($fillable);
+        $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($user && (int) $user->role !== 1 && !empty($user->id_district)) {
+            unset($updateData['farmer_id'], $updateData['farmer_group_id']);
+        }
         $updateData['koordinat'] = $this->sanitizeCoordinate($request->input('koordinat'));
 
         if ($request->hasFile('picture')) {
-            if ($helper->picture && file_exists(public_path('uploads/' . $helper->picture))) {
-                @unlink(public_path('uploads/' . $helper->picture));
+            if ($helper->picture && file_exists(public_path('uploads/' . basename($helper->picture)))) {
+                @unlink(public_path('uploads/' . basename($helper->picture)));
+            }
+            $cpanelOld = base_path('../public_html/uploads/' . basename((string) $helper->picture));
+            if ($helper->picture && file_exists($cpanelOld)) {
+                @unlink($cpanelOld);
             }
 
             $file = $request->file('picture');
-            $cleanExt = strtolower($file->getClientOriginalExtension());
-            $allowed = ['jpg', 'jpeg', 'png', 'gif'];
+            $cleanExt = strtolower($file->extension() ?: $file->getClientOriginalExtension());
+            $allowed = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
             $ext = in_array($cleanExt, $allowed, true) ? $cleanExt : 'jpg';
             $filename = time() . '_' . Str::random(16) . '.' . $ext;
-            $file->move(public_path('uploads'), $filename);
+            $uploadDir = public_path('uploads');
+            if (!is_dir($uploadDir)) {
+                @mkdir($uploadDir, 0755, true);
+            }
+            $file->move($uploadDir, $filename);
+            $cpanelDir = base_path('../public_html/uploads');
+            $primaryFile = $uploadDir . '/' . $filename;
+            $cpanelFile = $cpanelDir . '/' . $filename;
+            if (is_file($primaryFile) && is_dir($cpanelDir) && $primaryFile !== $cpanelFile) {
+                @copy($primaryFile, $cpanelFile);
+            }
             $updateData['picture'] = $filename;
         }
 
@@ -508,29 +537,21 @@ class DataHelpController extends Controller
         ], 200);
     }
 
-    public function destroy($id)
+    public function destroy(Request $request, $id)
     {
-        $helper = DataHelper::with('farmer.subdistrict')->find($id);
+        $helper = DataHelper::with(['farmer.subdistrict', 'farmerGroup.subdistrict'])->find($id);
         if (!$helper) {
             return response()->json(['error' => 'Data not found'], 404);
         }
 
-        $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
-        if ($user && $user->role != 1 && !empty($user->id_district)) {
-            $districtId = ($helper->farmer && $helper->farmer->subdistrict) ? (int) $helper->farmer->subdistrict->id_district : null;
-            if ($districtId !== (int) $user->id_district) {
-                return response()->json([
-                    'status'  => false,
-                    'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
-                    'data'    => null
-                ], 403);
-            }
+        if ($denied = $this->ensureHelperDistrictAccess($request, $helper)) {
+            return $denied;
         }
 
         if ($helper->picture) {
-            $filePath = public_path('uploads/' . $helper->picture);
+            $filePath = public_path('uploads/' . basename($helper->picture));
 
-// Berkas dibiarkan untuk diproses oleh queue worker
+            // Berkas dibiarkan untuk diproses oleh queue worker
         }
 
         $helper->delete();
@@ -542,6 +563,15 @@ class DataHelpController extends Controller
 
     public function import(Request $request)
     {
+        $authUser = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Hanya Administrator Kabupaten yang memiliki wewenang mengimpor data bantuan.',
+                'data'    => null
+            ], 403);
+        }
+
         ini_set('memory_limit', '512M');
         set_time_limit(300);
 
@@ -558,7 +588,7 @@ class DataHelpController extends Controller
 
         try {
             $file = $request->file('file');
-            $fileName = time() . '_data_support_' . Str::random(8) . '.' . $file->getClientOriginalExtension();
+            $fileName = time() . '_data_support_' . Str::random(12) . '.xlsx';
             $destDir = storage_path('app/imports');
             if (!\Illuminate\Support\Facades\File::isDirectory($destDir)) {
                 \Illuminate\Support\Facades\File::makeDirectory($destDir, 0750, true);
@@ -566,11 +596,11 @@ class DataHelpController extends Controller
             $file->move($destDir, $fileName);
             $filePath = $destDir . DIRECTORY_SEPARATOR . $fileName;
 
-            $failedFileName = 'failed_data_' . date('Y-m-d_His') . '.xlsx';
+            $failedFileName = 'failed_data_' . date('Y-m-d_His') . '_' . Str::random(12) . '.xlsx';
             $import = new DataHelpImport($failedFileName);
             Excel::queueImport($import, $filePath);
 
-            $failedFileUrl = url('storage/exports/' . $failedFileName);
+            $failedFileUrl = route('dashboard.data-support.failed-import', ['filename' => $failedFileName]);
 
             return response()->json([
                 'status'  => true,
@@ -580,12 +610,57 @@ class DataHelpController extends Controller
                 ]
             ], 200);
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal mengimpor data bantuan: ' . $e->getMessage());
             return response()->json([
                 'status'  => false,
-                'message' => 'Terjadi kesalahan saat mengimpor data: ' . $e->getMessage(),
+                'message' => 'Terjadi kesalahan saat mengimpor data. Silakan periksa format berkas Excel Anda.',
                 'data'    => null
             ], 500);
         }
+    }
+
+    /**
+     * Unduh file hasil baris gagal impor secara aman dari storage privat (Khusus Admin Role 1).
+     */
+    public function downloadFailedImport(Request $request, string $filename)
+    {
+        $authUser = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if (!$authUser || (int) $authUser->role !== 1) {
+            abort(403, 'Hanya Administrator yang berwenang mengunduh berkas ini.');
+        }
+
+        $safeName = basename($filename);
+        if ($safeName !== $filename || !preg_match('/^failed_data_[A-Za-z0-9_-]+\.xlsx$/', $safeName)) {
+            abort(404);
+        }
+
+        $path = storage_path('app/private/exports/' . $safeName);
+        if (!\Illuminate\Support\Facades\File::exists($path)) {
+            abort(404);
+        }
+
+        return response()->download($path, $safeName);
+    }
+
+    private function ensureHelperDistrictAccess(Request $request, DataHelper $helper)
+    {
+        $user = $request->user() ?: \App\Http\Controllers\FuncController::getUser();
+        if ($user && (int) $user->role !== 1 && !empty($user->id_district)) {
+            $districtId = ($helper->farmer && $helper->farmer->subdistrict)
+                ? (int) $helper->farmer->subdistrict->id_district
+                : (($helper->farmerGroup && $helper->farmerGroup->subdistrict)
+                    ? (int) $helper->farmerGroup->subdistrict->id_district
+                    : null);
+
+            if ($districtId !== (int) $user->id_district) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Anda tidak memiliki hak akses data di luar wilayah tugas Anda.',
+                    'data'    => null
+                ], 403);
+            }
+        }
+        return null;
     }
 
     // ==========================================

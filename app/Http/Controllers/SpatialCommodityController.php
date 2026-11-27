@@ -215,12 +215,13 @@ class SpatialCommodityController extends Controller
 
                 // 2a. Lahan LP2B/LBS Ringkasan Hamparan Per Desa (Hybrid Drill Down Overview - Gabungan Poligon lp2b_2026 disimplifikasi 15m)
                 case 'lp2b_desa':
-                    $cacheKey = 'lp2b_desa_geojson_raw_v2_' . ($districtId ?: 'all');
-                    $rawPayload = Cache::rememberForever($cacheKey, function () use ($districtId) {
+                    $safeDistId = (!empty($districtId) && is_numeric($districtId)) ? (int) $districtId : null;
+                    $cacheKey = 'lp2b_desa_geojson_raw_v2_' . ($safeDistId ?: 'all');
+                    $rawPayload = Cache::remember($cacheKey, 86400, function () use ($safeDistId) {
                         $query = DB::table('lp2b_desa_2026')
                             ->whereNotNull('geojson');
-                        if (!empty($districtId)) {
-                            $dist = District::find($districtId);
+                        if (!empty($safeDistId)) {
+                            $dist = District::find($safeDistId);
                             if ($dist) {
                                 $query->where('district_id', $dist->id);
                             }
@@ -469,11 +470,13 @@ class SpatialCommodityController extends Controller
                     // Opsi A2: Untuk overview global seluruh kabupaten (tanpa filter bbox/kecamatan),
                     // lakukan simplifikasi ~15 meter + cache agar ringan di semua level zoom (~1.2 MB).
                     if (!$bboxParam && empty($districtId)) {
-                        $cacheKey = 'tutupan_big_geojson_15m_v1_' . ($katParam ?: 'all');
-                        $rawPayload = Cache::rememberForever($cacheKey, function () use ($katParam) {
+                        $allowedKat = ['ladang', 'perkebunan', 'kebun', 'tegalan'];
+                        $safeKat = ($katParam && in_array($katParam, $allowedKat, true)) ? $katParam : 'all';
+                        $cacheKey = 'tutupan_big_geojson_15m_v1_' . $safeKat;
+                        $rawPayload = Cache::remember($cacheKey, 86400, function () use ($safeKat) {
                             $query = SpasialTutupanLahanBig::query();
-                            if ($katParam) {
-                                $query->where('kategori', $katParam);
+                            if ($safeKat !== 'all') {
+                                $query->where('kategori', $safeKat);
                             }
 
                             $rows = $query->limit(2500)->get([
@@ -658,10 +661,11 @@ class SpatialCommodityController extends Controller
             ]);
 
         } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Gagal memuat GeoJSON SpatialCommodity: ' . $e->getMessage());
             return response()->json([
                 'type' => 'FeatureCollection',
                 'error' => true,
-                'message' => 'Gagal memuat GeoJSON: ' . $e->getMessage(),
+                'message' => 'Gagal memuat data lapisan spasial GeoJSON.',
                 'features' => [],
             ], 500);
         }
