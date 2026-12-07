@@ -115,6 +115,9 @@
             <h3 class="page-title font-weight-bold m-0" style="color: #0f172a; font-size: 1.65rem; letter-spacing: 0.5px;">LAPORAN PEMANFAATAN ALSINTAN</h3>
         </div>
         <div class="d-flex align-items-center flex-wrap gap-2 mt-3 mt-md-0">
+            <a href="{{ route('dashboard.drone-alsintan.index') }}" class="btn btn-outline-success font-weight-bold mr-2">
+                <i class="fas fa-helicopter mr-1.5"></i> Armada Drone &amp; Peta
+            </a>
             <button type="button" class="btn btn-action-green mr-2" id="btn-add-modal">
                 <i class="fas fa-plus-circle mr-1.5"></i> Tambah Data Manual
             </button>

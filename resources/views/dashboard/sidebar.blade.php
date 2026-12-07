@@ -427,6 +427,13 @@
                 </a>
             </li>
             <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/drone-alsintan*') ? 'active' : '' }}" href="{{ url('dashboard/drone-alsintan') }}">
+                    <i class="material-icons">flight_takeoff</i>
+                    <span>Armada Drone &amp; Peta</span>
+                    <span class="sidebar-badge-pill sidebar-badge-gold">Drone</span>
+                </a>
+            </li>
+            <li class="nav-item">
                 <a class="nav-link {{ Request::is('dashboard/fertilizer*') ? 'active' : '' }}" href="{{ route('dashboard.fertilizer.index') }}" title="Monitoring Usulan e-RDKK & Realisasi Penebusan Pupuk Subsidi">
                     <i class="material-icons" style="color: #059669;">inventory_2</i>
                     <span>Pupuk Bersubsidi</span>
@@ -566,6 +573,13 @@
                     <i class="material-icons">build_circle</i>
                     <span>Laporan Alsintan</span>
                     <span class="sidebar-badge-pill sidebar-badge-emerald">Form</span>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link {{ Request::is('dashboard/drone-alsintan*') ? 'active' : '' }}" href="{{ url('dashboard/drone-alsintan') }}">
+                    <i class="material-icons">flight_takeoff</i>
+                    <span>Armada Drone &amp; Peta</span>
+                    <span class="sidebar-badge-pill sidebar-badge-gold">Drone</span>
                 </a>
             </li>
             <li class="nav-item">

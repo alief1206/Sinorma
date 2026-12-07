@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\EmployeeController;
 use App\Http\Controllers\AiSpatialCopilotController;
 use App\Http\Controllers\AlsintanReportController;
 use App\Http\Controllers\CommodityPriceTrendController;
+use App\Http\Controllers\DroneAlsintanController;
 use App\Http\Controllers\CropDistributionController;
 use App\Http\Controllers\DtsenController;
 use App\Http\Controllers\FarmerController;
@@ -127,6 +128,13 @@ Route::middleware('check.token')->group(function () {
 
         Route::get('laporan-alsintan', [AlsintanReportController::class, 'index'])->name('dashboard.alsintan.index');
         Route::get('laporan-alsintan/export', [AlsintanReportController::class, 'export'])->name('dashboard.alsintan.export');
+
+        // Modul Armada Drone Alsintan & Peta Analitik Telemetri
+        Route::get('drone-alsintan', [DroneAlsintanController::class, 'index'])->name('dashboard.drone-alsintan.index');
+        Route::get('drone-alsintan/analytics', [DroneAlsintanController::class, 'getAnalytics'])->name('dashboard.drone-alsintan.analytics');
+        Route::get('drone-alsintan/geojson', [DroneAlsintanController::class, 'getGeojson'])->name('dashboard.drone-alsintan.geojson');
+        Route::get('drone-alsintan/missions', [DroneAlsintanController::class, 'getMissionsTable'])->name('dashboard.drone-alsintan.missions');
+        Route::get('drone-alsintan/mission-tracks/{id}', [DroneAlsintanController::class, 'getMissionTracks'])->name('dashboard.drone-alsintan.mission-tracks');
 
         // Rute Aman Ekspor Data (Hanya dapat diakses setelah login via Cookie Token)
         Route::get('datafarmer/export', [\App\Http\Controllers\Api\FarmerController::class, 'export'])->name('auth.datafarmer.export');
