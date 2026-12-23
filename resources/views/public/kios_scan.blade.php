@@ -178,10 +178,20 @@
                             <span class="text-muted d-block">Kelompok Tani:</span>
                             <span class="fw-semibold text-dark" id="resPoktan">-</span>
                         </div>
-                        <div class="col-12">
+                        <div class="col-12 col-sm-6">
                             <span class="text-muted d-block">Wilayah / Target Kios:</span>
                             <span class="fw-semibold text-dark" id="resWilayah">-</span>
                         </div>
+                        <div class="col-12 col-sm-6">
+                            <span class="text-muted d-block">Klasifikasi Desil / Masa Berlaku:</span>
+                            <span class="badge bg-info text-dark" id="resDesilLabel">-</span>
+                            <small class="text-muted ms-1" id="resEndDate"></small>
+                        </div>
+                    </div>
+
+                    <!-- Catatan Prioritas Desil 1-2 (KUR / Hibah Saprodi) -->
+                    <div id="boxDesilPriorityNote" class="alert alert-info py-2 px-3 small mb-3 d-none">
+                        <i class="fas fa-hand-holding-heart me-1"></i> <span id="resCapitalNote"></span>
                     </div>
 
                     <!-- Kotak Alokasi Pupuk Sah -->
@@ -275,15 +285,29 @@
                         $('#resMaskedNik').text(d.masked_nik);
                         $('#resPoktan').text(d.poktan);
                         $('#resWilayah').text('Desa ' + d.desa + ', Kec. ' + d.kecamatan);
+                        $('#resDesilLabel').text(d.desil_label || '-');
+                        $('#resEndDate').text(d.end_date ? '(s.d. ' + d.end_date + ')' : '');
                         $('#resItemName').text(d.item_name);
                         $('#resQuantity').text(d.quantity + ' ' + d.unit_satuan);
 
+                        if (d.capital_note) {
+                            $('#resCapitalNote').text(d.capital_note);
+                            $('#boxDesilPriorityNote').removeClass('d-none');
+                        } else {
+                            $('#boxDesilPriorityNote').addClass('d-none');
+                        }
+
                         if (d.can_redeem) {
-                            $('#badgeVoucherStatus').removeClass('bg-warning bg-danger').addClass('bg-success').text('AKTIF / SIAP TEBUS');
+                            $('#badgeVoucherStatus').removeClass('bg-warning bg-danger text-dark').addClass('bg-success').text('AKTIF / SIAP TEBUS');
                             $('#boxRedeemAction').removeClass('d-none');
                             $('#boxAlreadyRedeemed').addClass('d-none');
+                        } else if (d.status === 'EXPIRED') {
+                            $('#badgeVoucherStatus').removeClass('bg-success bg-warning text-dark').addClass('bg-danger').text('KEDALUWARSA');
+                            $('#boxRedeemAction').addClass('d-none');
+                            $('#boxAlreadyRedeemed').removeClass('d-none');
+                            $('#resRedeemedInfo').html('Voucher ini telah melewati masa berlaku dan tidak dapat ditebus.');
                         } else {
-                            $('#badgeVoucherStatus').removeClass('bg-success').addClass('bg-warning text-dark').text(d.status);
+                            $('#badgeVoucherStatus').removeClass('bg-success bg-danger').addClass('bg-warning text-dark').text(d.status);
                             $('#boxRedeemAction').addClass('d-none');
                             $('#boxAlreadyRedeemed').removeClass('d-none');
                             $('#resRedeemedInfo').html('Telah ditebus pada tanggal: <strong>' + (d.redeemed_at || '-') + '</strong>');

@@ -8,6 +8,7 @@ use App\Models\AssistanceVoucher;
 use App\Models\DataHelper;
 use App\Models\FarmerGroup;
 use App\Models\Program;
+use App\Models\RetailKiosk;
 use App\Services\VoucherSecurityService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -757,9 +758,20 @@ class DataHelpController extends Controller
             }
         }
 
+        // Cek apakah masa berlaku voucher sudah kedaluwarsa
+        $isExpired = $voucher->status === 'EXPIRED'
+            || ($voucher->status === 'ACTIVE' && $voucher->end_date && now()->startOfDay()->gt($voucher->end_date));
+        if ($isExpired && $voucher->status === 'ACTIVE') {
+            $voucher->update(['status' => 'EXPIRED']);
+        }
+
+        $farmer = $voucher->farmer;
+        $desil = $farmer ? VoucherSecurityService::resolveDesil($farmer->desil, $farmer->nik) : null;
+        $desilInfo = VoucherSecurityService::classifyDesil($desil);
+
         return response()->json([
             'status'     => true,
-            'message'    => 'Voucher terverifikasi sah.',
+            'message'    => $isExpired ? 'Voucher telah melewati batas masa berlaku (EXPIRED).' : 'Voucher terverifikasi sah.',
             'data'       => [
                 'voucher_code'    => $voucher->voucher_code,
                 'voucher_type'    => $voucher->voucher_type,
@@ -767,14 +779,20 @@ class DataHelpController extends Controller
                 'quantity'        => $voucher->quantity,
                 'unit_satuan'     => $voucher->unit_satuan,
                 'status'          => $voucher->status,
-                'farmer_name'     => optional($voucher->farmer)->name ?? 'Petani Penerima',
-                'masked_nik'      => VoucherSecurityService::maskNik(optional($voucher->farmer)->nik),
-                'poktan'          => optional($voucher->farmer->farmerGroup)->name ?? $voucher->target_location,
-                'desa'            => optional($voucher->farmer->subdistrict)->name ?? '-',
-                'kecamatan'       => optional(optional($voucher->farmer->subdistrict)->district)->name ?? '-',
+                'farmer_name'     => optional($farmer)->name ?? 'Petani Penerima',
+                'masked_nik'      => VoucherSecurityService::maskNik(optional($farmer)->nik),
+                'desil'           => $desilInfo['desil'],
+                'desil_label'     => $desilInfo['label'],
+                'scheme_tier'     => $desilInfo['tier'],
+                'scheme_label'    => $desilInfo['scheme'],
+                'capital_note'    => $desilInfo['capital_note'],
+                'poktan'          => optional(optional($farmer)->farmerGroup)->name ?? $voucher->target_location,
+                'desa'            => optional(optional($farmer)->subdistrict)->name ?? '-',
+                'kecamatan'       => optional(optional(optional($farmer)->subdistrict)->district)->name ?? '-',
+                'end_date'        => optional($voucher->end_date)->format('d M Y'),
                 'redeemed_at'     => optional($voucher->redeemed_at)->format('d M Y H:i'),
                 'bukti_foto_url'  => $voucher->photo_url,
-                'can_redeem'      => ($voucher->status === 'ACTIVE'),
+                'can_redeem'      => ($voucher->status === 'ACTIVE' && !$isExpired),
             ],
         ]);
     }
@@ -787,6 +805,7 @@ class DataHelpController extends Controller
         $validator = Validator::make($request->all(), [
             'voucher_code' => 'required|string',
             'token'        => 'nullable|string',
+            'kiosk_code'   => 'nullable|string|max:100',
             'kios_name'    => 'nullable|string|max:255',
             'catatan'      => 'nullable|string|max:500',
             'bukti_foto'   => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
@@ -799,7 +818,19 @@ class DataHelpController extends Controller
             ], 422);
         }
 
-        return DB::transaction(function () use ($request) {
+        // Validasi kode kios resmi PIHC jika dikirim
+        $kioskRecord = null;
+        if ($request->filled('kiosk_code')) {
+            $kioskRecord = RetailKiosk::where('code', trim($request->kiosk_code))->first();
+            if (!$kioskRecord) {
+                return response()->json([
+                    'status'  => false,
+                    'message' => 'Kode kios pengecer tidak terdaftar pada master kios resmi PIHC Kabupaten Banyuwangi.',
+                ], 422);
+            }
+        }
+
+        return DB::transaction(function () use ($request, $kioskRecord) {
             $voucher = AssistanceVoucher::where('voucher_code', trim($request->voucher_code))
                 ->lockForUpdate()
                 ->first();
@@ -811,11 +842,18 @@ class DataHelpController extends Controller
                 ], 404);
             }
 
+            if ($voucher->status === 'ACTIVE' && $voucher->end_date && now()->startOfDay()->gt($voucher->end_date)) {
+                $voucher->update(['status' => 'EXPIRED']);
+            }
+
             if ($voucher->status !== 'ACTIVE') {
                 $tgl = optional($voucher->redeemed_at)->format('d M Y H:i') ?? 'sebelumnya';
+                $msg = $voucher->status === 'EXPIRED'
+                    ? 'Masa berlaku voucher ini telah kedaluwarsa (EXPIRED) dan tidak dapat ditebus.'
+                    : "Voucher ini berstatus {$voucher->status} dan sudah pernah ditebus pada {$tgl}. Penebusan ganda ditolak demi keamanan!";
                 return response()->json([
                     'status'  => false,
-                    'message' => "Voucher ini berstatus {$voucher->status} dan sudah pernah ditebus pada {$tgl}. Penebusan ganda ditolak demi keamanan!",
+                    'message' => $msg,
                 ], 422);
             }
 
@@ -837,8 +875,10 @@ class DataHelpController extends Controller
                 $file->move(public_path('uploads'), $photoName);
             }
 
-            $kios = $request->input('kios_name', 'Kios Resmi');
-            $catatan = $request->input('catatan', 'Penebusan pupuk bersubsidi sah');
+            $kios = $kioskRecord
+                ? "{$kioskRecord->name} ({$kioskRecord->code})"
+                : strip_tags(trim((string) $request->input('kios_name', 'Kios Resmi')));
+            $catatan = strip_tags(trim((string) $request->input('catatan', 'Penebusan pupuk bersubsidi sah')));
 
             $voucher->update([
                 'status'            => 'REDEEMED',

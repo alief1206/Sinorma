@@ -2083,6 +2083,16 @@
                                 <td id="lblVoucherWilayah" class="fw-semibold text-dark">-</td>
                             </tr>
                             <tr>
+                                <td class="fw-bold text-secondary">Status Desil / Skema</td>
+                                <td>:</td>
+                                <td><span class="badge bg-info text-dark" id="lblVoucherDesil">-</span></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-secondary">Luas Lahan Sah</td>
+                                <td>:</td>
+                                <td id="lblVoucherLandArea" class="fw-semibold text-dark">-</td>
+                            </tr>
+                            <tr>
                                 <td class="fw-bold text-secondary">Alokasi Pupuk</td>
                                 <td>:</td>
                                 <td id="lblVoucherItemName" class="fw-bold text-success">-</td>
@@ -2108,7 +2118,11 @@
                         <code class="d-block text-truncate text-muted small mt-1" id="lblVoucherSignature" style="font-size: 0.65rem;">-</code>
                     </div>
 
-                    <div class="alert alert-info py-2 px-3 mt-3 mb-0 small border-0 bg-info-subtle text-info-emphasis">
+                    <div id="boxCapitalSupportNote" class="alert alert-warning py-2 px-3 mt-3 mb-0 small border-0 d-none">
+                        <i class="fas fa-hand-holding-heart me-1"></i> <span id="lblCapitalSupportNote"></span>
+                    </div>
+
+                    <div class="alert alert-info py-2 px-3 mt-2 mb-0 small border-0 bg-info-subtle text-info-emphasis">
                         <i class="fas fa-info-circle me-1"></i> Tunjukkan tampilan layar HP atau cetakan voucher ini kepada pemilik Kios Pengecer Resmi untuk penebusan pupuk fisik.
                     </div>
                 </div>
@@ -2222,7 +2236,16 @@
                         $('#lblVoucherMaskedNik').text(v.masked_nik);
                         $('#lblVoucherPoktan').text(v.farmer_group || '-');
                         $('#lblVoucherWilayah').text('Desa ' + (v.desa || '-') + ', Kec. ' + (v.kecamatan || '-'));
+                        $('#lblVoucherDesil').text(v.desil_label || '-');
+                        $('#lblVoucherLandArea').text((v.registered_area || 0) + ' Ha (Maks. 2,00 Ha)');
                         $('#lblVoucherItemName').text(v.item_name);
+
+                        if (v.capital_note) {
+                            $('#lblCapitalSupportNote').text(v.capital_note);
+                            $('#boxCapitalSupportNote').removeClass('d-none');
+                        } else {
+                            $('#boxCapitalSupportNote').addClass('d-none');
+                        }
                         $('#lblVoucherQuantity').text(v.quantity);
                         $('#lblVoucherValidDates').text((v.start_date || 'Hari ini') + ' s.d. ' + (v.end_date || '3 Bulan'));
                         $('#lblVoucherSignature').text(v.signature_hash || '-');

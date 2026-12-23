@@ -87,6 +87,7 @@ class SearchController extends Controller
                 'allocations'       => $allocationsSummary,
                 'has_allocations'   => $allocationsSummary->count() > 0,
                 'active_voucher'    => $voucherData,
+                'eligibility'       => VoucherSecurityService::evaluateSubsidyEligibility($data),
             ]);
         } else {
             return response()->json([
@@ -139,19 +140,33 @@ class SearchController extends Controller
             }
         }
 
-        // Cek jika sudah memiliki voucher aktif
+        // Cek jika sudah memiliki voucher aktif (atau sudah ditebus)
         $existing = AssistanceVoucher::where('farmer_id', $farmer->id)
             ->where('voucher_type', 'PUPUK_SUBSIDI')
             ->latest()
             ->first();
 
+        // Evaluasi kelayakan Desil DTSEN, Batas Maksimal 2 Ha, Status Subsidi Poktan, & Sisa Kuota Riil
+        $eligibility = VoucherSecurityService::evaluateSubsidyEligibility($farmer);
+        if (!$eligibility['eligible']) {
+            return response()->json([
+                'status'     => false,
+                'message'    => $eligibility['reason'],
+                'desil_info' => $eligibility['desil_info'],
+            ], 422);
+        }
+
         if ($existing) {
             if ($existing->status === 'ACTIVE') {
-                return response()->json([
-                    'status'  => true,
-                    'message' => 'E-Voucher pupuk bersubsidi Anda sudah aktif dan siap digunakan!',
-                    'voucher' => $this->formatVoucherPayload($existing, $farmer),
-                ]);
+                if ($existing->end_date && now()->startOfDay()->gt($existing->end_date)) {
+                    $existing->update(['status' => 'EXPIRED']);
+                } else {
+                    return response()->json([
+                        'status'  => true,
+                        'message' => 'E-Voucher pupuk bersubsidi Anda sudah aktif dan siap digunakan!',
+                        'voucher' => $this->formatVoucherPayload($existing, $farmer, $eligibility),
+                    ]);
+                }
             } elseif ($existing->status === 'REDEEMED') {
                 $tgl = optional($existing->redeemed_at)->format('d M Y H:i') ?? '-';
                 return response()->json([
@@ -161,18 +176,17 @@ class SearchController extends Controller
             }
         }
 
-        // Hitung estimasi jatah pupuk berdasarkan luas lahan sah (standar e-RDKK)
-        $totalArea = (float)($farmer->total_land_area ?: $farmer->land_area ?: 0.5);
-        $ureaKg    = max(25, round($totalArea * 250, 0)); // Dosis standar ~250 kg/Ha
-        $npkKg     = max(20, round($totalArea * 200, 0)); // Dosis standar ~200 kg/Ha
-        $totalKg   = $ureaKg + $npkKg;
-        $itemName  = "Pupuk Bersubsidi: Urea ({$ureaKg} kg) & NPK Phonska ({$npkKg} kg)";
+        $totalKg  = $eligibility['total_kg'];
+        $itemName = $eligibility['item_name'];
 
         $voucherCode = VoucherSecurityService::generateCode('PUPUK_SUBSIDI');
         $desaName    = optional($farmer->subdistrict)->name ?? 'Banyuwangi';
         $kecName     = optional(optional($farmer->subdistrict)->district)->name ?? 'Banyuwangi';
         $poktanName  = $farmer->farmer_group ?: (optional($farmer->farmerGroup)->name ?? 'Kelompok Tani');
-        $targetLoc   = "Kios Resmi Desa {$desaName}, Kec. {$kecName} - Poktan {$poktanName}";
+        $kiosTarget  = $eligibility['kiosk_name']
+            ? "{$eligibility['kiosk_name']}" . ($eligibility['kiosk_code'] ? " ({$eligibility['kiosk_code']})" : '')
+            : "Kios Resmi Desa {$desaName}, Kec. {$kecName}";
+        $targetLoc   = "{$kiosTarget} - Poktan {$poktanName}";
 
         $signature = VoucherSecurityService::generateSignature(
             $voucherCode,
@@ -181,11 +195,12 @@ class SearchController extends Controller
             $targetLoc
         );
 
+        $desilLabel = $eligibility['desil_info']['label'] ?? '-';
         $voucher = AssistanceVoucher::create([
             'voucher_code'      => $voucherCode,
             'farmer_id'         => $farmer->id,
             'voucher_type'      => 'PUPUK_SUBSIDI',
-            'reference_id'      => optional($farmer->allocations->first())->id,
+            'reference_id'      => $eligibility['reference_id'],
             'item_name'         => $itemName,
             'start_date'        => now()->toDateString(),
             'end_date'          => now()->addMonths(3)->toDateString(),
@@ -195,22 +210,25 @@ class SearchController extends Controller
             'coordinate'        => null,
             'status'            => 'ACTIVE',
             'signature_hash'    => $signature,
-            'catatan_transaksi' => 'Diterbitkan mandiri oleh Petani via Portal SILILA / SINORMA TANI.',
+            'catatan_transaksi' => "Diterbitkan mandiri oleh Petani ({$desilLabel}, Lahan: {$eligibility['registered_area']} Ha).",
             'ip_address'        => $request->ip(),
         ]);
 
         return response()->json([
             'status'  => true,
             'message' => 'E-Voucher pupuk bersubsidi berhasil diterbitkan! Silakan simpan barcode ini untuk ditebus di kios.',
-            'voucher' => $this->formatVoucherPayload($voucher, $farmer),
+            'voucher' => $this->formatVoucherPayload($voucher, $farmer, $eligibility),
         ], 201);
     }
 
     /**
      * Format Payload Respons E-Voucher untuk Tampilan Barcode & Slip
      */
-    private function formatVoucherPayload(AssistanceVoucher $voucher, Farmer $farmer): array
+    private function formatVoucherPayload(AssistanceVoucher $voucher, Farmer $farmer, ?array $eligibility = null): array
     {
+        $eligibility ??= VoucherSecurityService::evaluateSubsidyEligibility($farmer);
+        $desilInfo = $eligibility['desil_info'];
+
         return [
             'voucher_code'      => $voucher->voucher_code,
             'farmer_name'       => $farmer->name,
@@ -218,6 +236,13 @@ class SearchController extends Controller
             'farmer_group'      => $farmer->farmer_group ?: optional($farmer->farmerGroup)->name,
             'desa'              => optional($farmer->subdistrict)->name,
             'kecamatan'         => optional(optional($farmer->subdistrict)->district)->name,
+            'registered_area'   => $eligibility['registered_area'],
+            'desil'             => $desilInfo['desil'],
+            'desil_label'       => $desilInfo['label'],
+            'scheme_tier'       => $desilInfo['tier'],
+            'scheme_label'      => $desilInfo['scheme'],
+            'capital_note'      => $desilInfo['capital_note'],
+            'kiosk_code'        => $eligibility['kiosk_code'],
             'item_name'         => $voucher->item_name,
             'quantity'          => $voucher->quantity . ' ' . $voucher->unit_satuan,
             'target_location'   => $voucher->target_location,
